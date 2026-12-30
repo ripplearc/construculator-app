@@ -37,6 +37,26 @@
         <regex pattern="final failure\? =&gt; _clashOf\(failure, insideABracket: false\)," dotAll="true" id="calculator_state.toast.clash_of_the_failed_step">
             <mutation text="final failure? =&gt; _clashOf(failure, insideABracket: true),"/>
         </regex>
+        <!-- Decision tree rows 554, 611 and 644: an edit while an operator
+             waits for its number -->
+        <regex pattern="if \(notice == TapeNotice\.editClosedOperatorNeedsANumber\) \{\s*return _toastOfTheWaitingOperator;\s*\}" dotAll="true" id="calculator_state.toast.waiting_operator_in_an_edit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(notice == TapeNotice\.editClosedAnswerNeedsANumber\) \{\s*return CalculatorTypeANumberFirstToast\(" dotAll="true" id="calculator_state.toast.answer_tapped_in_an_edit">
+            <mutation text="if (notice == TapeNotice.editClosedAnswerNeedsANumber) { return CalculatorEqualsNeedsANumberToast("/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.typeADivisorFirst\), _, _\)\s*when tape\.editing == null =&gt;\s*const CalculatorTypeADivisorFirstToast\(\)," dotAll="true" id="calculator_state.toast.type_a_divisor_first">
+            <mutation text=""/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.typeADivisorFirst), _, _) =&gt; const CalculatorTypeADivisorFirstToast(),"/>
+        </regex>
+        <regex pattern="final nothingToCompute = before\.tape\.runningTotal is ChainFailed\s*\? null\s*: before\._nothingToComputeToast;" dotAll="true" id="calculator_state.toast.waiting_operator_words">
+            <mutation text="final CalculatorToast? nothingToCompute = null;"/>
+            <mutation text="final nothingToCompute = before._nothingToComputeToast;"/>
+            <mutation text="final nothingToCompute = _nothingToComputeToast;"/>
+        </regex>
+        <regex pattern="final ValueChip last =&gt; last\.copyWith\(isActive: true\)," dotAll="true" id="calculator_state.toast.waiting_operator_sealed_value">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

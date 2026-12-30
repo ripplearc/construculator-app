@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A CHIP EDITED WHILE AN OPERATOR WAITS FOR ITS NUMBER (CA-1623,
+         decision tree rows 554, 611 and 644). The ids that end in .repaired
+         are rules of the large files whose text no longer matches. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="switch \(active\) \{\s*ValueChip\(operator: _\?, :final entry\) =&gt; entry\.isEmpty," dotAll="true" id="tape.ends_with_operator.any_operator_chip.repaired">
+            <mutation text="switch (active) { ValueChip(operator: _?) =&gt; true,"/>
+        </regex>
+        <regex pattern="_operatorWaitsBehindTheEdit \|\|\s*switch" dotAll="true" id="tape_waiting_operator.ends_with_operator_in_an_edit">
+            <mutation text="switch"/>
+        </regex>
+        <regex pattern="final last\? =&gt; _isAnEmptyStep\(last\)," dotAll="true" id="tape_waiting_operator.last_chip_reads_as_waiting">
+            <mutation text="_? =&gt; true,"/>
+            <mutation text="_? =&gt; false,"/>
+        </regex>
+        <regex pattern="if \(active != null \|\| !_operatorWaitsBehindTheEdit\) return this;" dotAll="true" id="tape_waiting_operator.operator_never_waits_again">
+            <mutation text="return this;"/>
+            <mutation text="if (!_operatorWaitsBehindTheEdit) return this;"/>
+        </regex>
+        <regex pattern="\(:final index, chip: _\) =&gt;\s*index &lt; chips\.length - 1 &amp;&amp;\s*!_isAnEmptyStep\(chips\[index \+ 1\]\) &amp;&amp;\s*\(chips\[index \+ 1\] is ResultChip \|\|\s*_needsAValueBefore\(chips\[index \+ 1\]\)\)," dotAll="true" id="tape_edit.unfinished.trig_last_chip_let_out.repaired">
+            <mutation text="(:final index, chip: _) =&gt; true,"/>
+            <mutation text="(:final index, chip: _) =&gt; false,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1 &amp;&amp; !_isAnEmptyStep(chips[index + 1]) &amp;&amp; _needsAValueBefore(chips[index + 1]),"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1 &amp;&amp; !_isAnEmptyStep(chips[index + 1]) &amp;&amp; chips[index + 1] is ResultChip,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1 &amp;&amp; (chips[index + 1] is ResultChip || _needsAValueBefore(chips[index + 1])),"/>
+        </regex>
+        <regex pattern="_leadsOn\(chips\[end \+ 1\]\) &amp;&amp;\s*!_isAnEmptyStep\(chips\[end \+ 1\]\)\) \{" dotAll="true" id="tape_waiting_operator.clash_hidden_by_the_operator">
+            <mutation text="_leadsOn(chips[end + 1])) {"/>
+        </regex>
+        <regex pattern="TapeRefused\(reason: TapeRefusal\.operatorNeedsANumber\)\s*when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.editClosedOperatorNeedsANumber\)," dotAll="true" id="tape_waiting_operator.equals_closes_in_silence">
+            <mutation text=""/>
+            <mutation text="TapeRefused(reason: TapeRefusal.operatorNeedsANumber) =&gt; TapeChanged(tape, notice: TapeNotice.editClosedOperatorNeedsANumber),"/>
+        </regex>
+        <regex pattern="TapeChanged\(:final tape, removed: \[\]\)\s*when tape\.endsWithOperator &amp;&amp; !tape\._hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.editClosedOperatorNeedsANumber\)," dotAll="true" id="tape_waiting_operator.bracket_closes_in_silence">
+            <mutation text=""/>
+            <mutation text="TapeChanged(:final tape, removed: []) when tape.endsWithOperator =&gt; TapeChanged(tape, notice: TapeNotice.editClosedOperatorNeedsANumber),"/>
+        </regex>
+        <regex pattern="final TapeChanged closed when closed\.tape\.endsWithOperator =&gt; closed," dotAll="true" id="tape_waiting_operator.bracket_edit_refused">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\(tape\) =&gt; tape\.endsWithOperator\s*\? TapeChanged\(tape, notice: TapeNotice\.editClosedAnswerNeedsANumber\)\s*: tape\.landAnswer\(" dotAll="true" id="tape_waiting_operator.answer_tap">
+            <mutation text="(tape) =&gt; tape.landAnswer("/>
+            <mutation text="(tape) =&gt; tape.endsWithOperator ? TapeChanged(tape) : tape.landAnswer("/>
+        </regex>
+        <regex pattern="tape = _withOperatorSetAside\(current\);" dotAll="true" id="tape_waiting_operator.tap_refused">
+            <mutation text="return const TapeRefused(TapeRefusal.typeANumberFirst);"/>
+        </regex>
+        <regex pattern="!chip\.isEditing &amp;&amp; _isAnEmptyStep\(chip\);" dotAll="true" id="tape_edit.tap.operator_wait_editing_too.repaired">
+            <mutation text="_isAnEmptyStep(chip);"/>
+        </regex>
+        <regex pattern="if \(index == chips\.length - 1 \|\| !_waitsForItsNumber\(waiting\)\) \{" dotAll="true" id="tape_waiting_operator.tap_on_another_chip">
+            <mutation text="if (!_waitsForItsNumber(waiting)) {"/>
+            <mutation text="if (index == chips.length - 1) {"/>
+            <mutation text="if (true) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="if \(tape\.active case final waiting\?\) \{\s*if \(index == chips\.length - 1 \|\| !_waitsForItsNumber\(waiting\)\) \{\s*return _changed\(tape, removed: removed\);\s*\}\s*tape = tape\._withOperatorSetAside\(waiting\);\s*\}" dotAll="true" id="tape_edit_recompute.zero_divisor.tap_opens_second_chip.repaired">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return _changed\(tape\._withOperatorWaitingAgain\(\), removed: removed\);" dotAll="true" id="tape_waiting_operator.after_a_removed_step">
+            <mutation text="return _changed(tape, removed: removed);"/>
+        </regex>
+        <regex pattern="tape\._withOperatorWaitingAgain\(\),\s*notice: notice," dotAll="true" id="tape_waiting_operator.after_a_closed_bracket">
+            <mutation text="tape, notice: notice,"/>
+        </regex>
+        <regex pattern="return \(tape: tape\._withOperatorWaitingAgain\(\), removed: removed\);" dotAll="true" id="tape_waiting_operator.after_a_seal">
+            <mutation text="return (tape: tape, removed: removed);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_waiting_operator" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_edit_waiting_operator_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart test/libraries/calculator_engine/units/tape_bracket_edit_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_results_test.dart test/libraries/calculator_engine/units/tape_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

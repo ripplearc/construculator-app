@@ -6106,6 +6106,18 @@ abstract class AppLocalizations {
   /// **'Type the number after {operator}, then press ( ).'**
   String calculatorToastTypeANumberThenBracketBody(String operator);
 
+  /// Red Alert title when a chip is tapped while ÷ still waits for its divisor (decision tree row 554; UX Design Doc Section 5.1)
+  ///
+  /// In en, this message translates to:
+  /// **'Type a divisor first'**
+  String get calculatorToastTypeADivisorFirstTitle;
+
+  /// Red Alert body when a chip is tapped while ÷ still waits for its divisor (decision tree row 554; UX Design Doc Section 5.1)
+  ///
+  /// In en, this message translates to:
+  /// **'Or press + to change the ÷'**
+  String get calculatorToastTypeADivisorFirstBody;
+
   /// Red Alert title when the bracket key is pressed while a chip is being edited (UX Design Doc Section 5.5, row "Edit cannot be abandoned")
   ///
   /// In en, this message translates to:

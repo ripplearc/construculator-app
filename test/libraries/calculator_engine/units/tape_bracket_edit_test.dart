@@ -449,10 +449,17 @@ void main() {
     });
 
     test('a tap while an operator still waits for its number after the '
-        'bracket is refused for that number, as any tap is', () {
+        'bracket reopens the bracket, and the operator waits again once it '
+        'closes (decision tree row 611)', () {
       final tape = press(const Tape(), '2 + ( 3 ( ×');
 
-      expect(tape.tapChip(1), const TapeRefused(TapeRefusal.typeANumberFirst));
+      final reopened = tape.tapChip(1) as TapeChanged;
+      expect(reopened.notice, TapeNotice.editingThisGroup);
+      expect(texts(reopened.tape), ['2', '+(3', '×']);
+      expect(reopened.tape.openBracketIndex, 1);
+      final closed = press(reopened.tape, '4 (');
+      expect(texts(closed), ['2', '+(34)', '×']);
+      expect(texts(press(closed, '2 =')), ['2', '+(34)', '×2', 'Calc72']);
     });
 
     test('with two brackets side by side a tap reopens the one tapped, and '

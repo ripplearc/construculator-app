@@ -878,14 +878,6 @@ void main() {
       );
     });
 
-    test('a tap while an operator still waits for its number is refused, '
-        'since the operator chip is an empty value (Section 5)', () {
-      final tape = press(const Tape(), '1 8 ft +');
-
-      expect(tape.tapChip(0), const TapeRefused(TapeRefusal.typeANumberFirst));
-      expect(texts(tape), ['18ft', '+']);
-    });
-
     test('( inside a chip edit is refused with its own reason, on a filled '
         'and on an emptied edit, and the edit stays open with its value (B3; '
         'product decision of 13 November 2026)', () {
@@ -919,8 +911,8 @@ void main() {
       expect(texts(edited), ['10', '÷', 'Calc2.5']);
       expect(
         press(const Tape(), '1 8 ft +').tapChip(0),
-        const TapeRefused(TapeRefusal.typeANumberFirst),
-        reason: 'only ÷ asks for a divisor; + asks for a number',
+        isA<TapeChanged>(),
+        reason: 'only ÷ refuses the tap (decision tree rows 554 and 611)',
       );
     });
 
@@ -993,18 +985,12 @@ void main() {
       );
     });
 
-    test('a chip tapped while + or × waits for its number is refused with '
-        'its own reason, and the operator stays (R9, nit 2)', () {
-      const refused = TapeRefused(TapeRefusal.typeANumberFirst);
-      for (final operator in ['+', '×']) {
-        final waiting = press(const Tape(), '1 2 ft $operator');
-        expect(waiting.tapChip(0), refused, reason: operator);
-        expect(texts(waiting), ['12ft', operator]);
-      }
+    test('a tap on another chip does not leave an emptied last step, which '
+        'is an open edit and no waiting operator (R9, nit 2; Section 5.5)', () {
+      final emptied = press(const Tape(), '1 2 ft + 5 ft tap:1 ⌫ ⌫');
       expect(
-        press(const Tape(), '1 2 ft + 5 ft tap:1 ⌫ ⌫').tapChip(0),
-        isNot(refused),
-        reason: 'an emptied step being edited keeps its own rule',
+        emptied.tapChip(0),
+        const TapeRefused(TapeRefusal.finishThisValueFirst),
       );
     });
   });

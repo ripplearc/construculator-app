@@ -36,7 +36,7 @@
 
         <!-- The strip's answer lands over an emptied edit, dropping the chip.
              RULE 18 of tape_edit.xml, whose pattern no longer matches -->
-        <regex pattern="if\s*\(editing\s*!=\s*null\)\s*\{\s*return\s*_leavingEdit\(\s*\(tape\)\s*=&gt;\s*tape\.landAnswer\(\s*key,\s*value,\s*size:\s*size,\s*rate:\s*rate,\s*density:\s*density,\s*\),\s*\);\s*\}" dotAll="true" id="tape_edit.land_answer.guard_dropped.repaired">
+        <regex pattern="if\s*\(editing\s*!=\s*null\)\s*\{\s*return\s*_leavingEdit\(\s*\(tape\)\s*=&gt;\s*tape\.endsWithOperator\s*\?\s*TapeChanged\(tape,\s*notice:\s*TapeNotice\.editClosedAnswerNeedsANumber\)\s*:\s*tape\.landAnswer\(\s*key,\s*value,\s*size:\s*size,\s*rate:\s*rate,\s*density:\s*density,\s*\),\s*\);\s*\}" dotAll="true" id="tape_edit.land_answer.guard_dropped.repaired">
             <mutation text=""/>
         </regex>
     </rules>

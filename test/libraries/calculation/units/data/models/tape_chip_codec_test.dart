@@ -289,6 +289,27 @@ void main() {
       );
     });
 
+    test('a tape saved while an operator waits for its number reads back '
+        'with the operator, saved in an edit or not, and one tap closes the '
+        'edit so that the operator waits once (decision tree row 611)', () {
+      Tape changed(TapeOutcome outcome) => (outcome as TapeChanged).tape;
+      const waiting = Tape(
+        chips: [
+          two,
+          ValueChip(operator: Operator.add),
+        ],
+      );
+      Tape savedAndRead(Tape tape) =>
+          Tape(chips: TapeChipCodec.decode(TapeChipCodec.encode(tape.chips)));
+
+      expect(savedAndRead(waiting), waiting);
+      final edited = savedAndRead(changed(waiting.tapChip(0)));
+      expect(edited.chips, hasLength(2));
+      expect(edited.endsWithOperator, isTrue);
+      final closed = changed(changed(edited.tapChip(0)).tapChip(0));
+      expect(closed, waiting);
+    });
+
     test('a count keeps the stored size it was made at, with the name of '
         'its stored row or with none; a result with no size writes no size, '
         'so a tape banked before reads as it did (rule 4.7)', () {

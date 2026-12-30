@@ -143,7 +143,8 @@ enum TapeRefusal {
   typeANewFirstValue,
 
   /// A chip tapped while ÷ still waits for its divisor (5 ÷ 0 =, then a tap
-  /// on 5; 10 ÷, then a tap on 10), or an operator key on the empty divisor
+  /// on 5; 10 ÷, then a tap on 10; decision tree row 554), or an operator key
+  /// on the empty divisor
   /// of a reopened ÷ chip (10 ÷ 4 =, tap ÷4, ⌫, then +): "Type a divisor
   /// first". On a fresh tape the body offers + to change the ÷; inside an
   /// edit, where every operator key is refused, it offers a number or ⌫
@@ -481,6 +482,22 @@ enum TapeNotice {
   /// is closed, and the notice tells the user why nothing landed (rule 4.8;
   /// decision tree row 644).
   entryClosedNothingToCompute,
+
+  /// = finished an edit of a tape with no result while an operator still
+  /// waits for its number behind the edited chip or bracket: the edit is
+  /// closed, the operator waits again, and nothing can land before its
+  /// number is typed (rule 4.8; decision tree row 611). The caller says that
+  /// there is nothing to compute when the values before the operator are no
+  /// calculation (12 [Feet] +, a tap on 12ft, then =; row 644), and asks for
+  /// the number otherwise (5 + 12 +, a tap on 5, then =; row 108).
+  editClosedOperatorNeedsANumber,
+
+  /// A strip answer was tapped in an edit while an operator still waits for
+  /// its number (Length 12ft Width 10ft ×, a tap on 12ft, then on Area): the
+  /// edit is closed, and the answer does not land over the operator, which
+  /// waits again (decision tree rows 415 and 611). The caller names the
+  /// operator from the tape.
+  editClosedAnswerNeedsANumber,
 
   /// An edit left a result with no valid answer, so that one result chip
   /// was removed and every other chip kept tracking (Section 5.5, "A result
@@ -947,11 +964,29 @@ class Tape extends Equatable {
 
   /// Whether the tape ends on an operator still waiting for its number
   /// (20ft +), so that = is refused with [TapeRefusal.operatorNeedsANumber]
-  /// rather than landing a strip answer over the operator.
-  bool get endsWithOperator => switch (active) {
-    ValueChip(operator: _?, :final entry) => entry.isEmpty,
-    _ => false,
+  /// rather than landing a strip answer over the operator. Also while a tap
+  /// has a chip before that operator open for an edit: the operator keeps
+  /// its place and takes its number once the edit closes (decision tree row
+  /// 611).
+  bool get endsWithOperator =>
+      _operatorWaitsBehindTheEdit ||
+      switch (active) {
+        ValueChip(operator: _?, :final entry) => entry.isEmpty,
+        _ => false,
+      };
+
+  bool get _operatorWaitsBehindTheEdit => switch (chips.lastOrNull) {
+    final last? => _isAnEmptyStep(last),
+    null => false,
   };
+
+  Tape _withOperatorSetAside(ValueChip waiting) =>
+      _replaceLastWith(waiting.copyWith(isActive: false));
+
+  Tape _withOperatorWaitingAgain() {
+    if (active != null || !_operatorWaitsBehindTheEdit) return this;
+    return _replaceLastWith((chips.last as ValueChip).copyWith(isActive: true));
+  }
 
   bool get _hasResult => chips.any((chip) => chip is ResultChip);
 
@@ -1995,6 +2030,7 @@ class Tape extends Equatable {
   bool get _stepsFollowTheEdit => switch (editing) {
     (:final index, chip: _) =>
       index < chips.length - 1 &&
+          !_isAnEmptyStep(chips[index + 1]) &&
           (chips[index + 1] is ResultChip ||
               _needsAValueBefore(chips[index + 1])),
     null => false,
@@ -2716,7 +2752,9 @@ class Tape extends Equatable {
 
   List<TapeChip> _chainAround(int start, int index) {
     var end = index;
-    while (end + 1 < chips.length && _leadsOn(chips[end + 1])) {
+    while (end + 1 < chips.length &&
+        _leadsOn(chips[end + 1]) &&
+        !_isAnEmptyStep(chips[end + 1])) {
       end++;
     }
     return chips.sublist(start, end + 1);
@@ -3002,7 +3040,10 @@ class Tape extends Equatable {
   /// tape has no result yet; over a result it lands nothing new (rule 4.8).
   /// With no result and nothing to compute either (12 [Feet], a tap on 12ft,
   /// then =) the edit closes and says so, as = does on fresh entry
-  /// ([TapeNotice.entryClosedNothingToCompute]; decision tree row 644).
+  /// ([TapeNotice.entryClosedNothingToCompute]; decision tree row 644). With
+  /// an operator waiting behind the edited chip or bracket, = closes the
+  /// edit, the operator waits again, and the notice is
+  /// [TapeNotice.editClosedOperatorNeedsANumber] (rows 611 and 644).
   /// On a tape with no result yet, an edited trig value its function cannot
   /// answer is refused ([TapeRefusal.trigCannotAnswer]) and the chip stays
   /// open, since no later step would remove and name it: [TAN] 45 + 1, a
@@ -3033,6 +3074,9 @@ class Tape extends Equatable {
         final TapeChanged landed when !_hasResult => landed,
         TapeRefused(reason: TapeRefusal.nothingToCompute) when !_hasResult =>
           TapeChanged(tape, notice: TapeNotice.entryClosedNothingToCompute),
+        TapeRefused(reason: TapeRefusal.operatorNeedsANumber)
+            when !_hasResult =>
+          TapeChanged(tape, notice: TapeNotice.editClosedOperatorNeedsANumber),
         TapeOutcome() => TapeChanged(tape),
       };
     }
@@ -3043,6 +3087,10 @@ class Tape extends Equatable {
       // the close recomputed the answers after the bracket; a step still
       // pending at the end is landed as well, an answer there stands
       return switch (closeBracket()) {
+        TapeChanged(:final tape, removed: [])
+            when tape.endsWithOperator && !tape._hasResult =>
+          TapeChanged(tape, notice: TapeNotice.editClosedOperatorNeedsANumber),
+        final TapeChanged closed when closed.tape.endsWithOperator => closed,
         TapeChanged(:final tape, notice: null) when tape._hasAStepToLand =>
           _landedAfterClose(tape),
         TapeChanged(:final tape, notice: TapeNotice.bracketEditCancelled)
@@ -3166,7 +3214,9 @@ class Tape extends Equatable {
   /// ([TapeRefusal.answerNeedsANumber], walkthrough 21.3; product
   /// decision of 13 November 2026), and the operator stays: Length 12ft
   /// Width 10ft × then a tap on Area keeps the × rather than landing Area
-  /// over it. On a pitch answer a tap on another pitch reading rewrites
+  /// over it. In an edit of a chip before that operator the tap closes the
+  /// edit and says the same ([TapeNotice.editClosedAnswerNeedsANumber]).
+  /// On a pitch answer a tap on another pitch reading rewrites
   /// that answer, as pressing Pitch again does, and adds no new chip
   /// (Section 8: "a tap on one of them rewrites the last tape entry, like
   /// pressing Pitch again, and adds no new entry"; decision tree row 255).
@@ -3200,13 +3250,15 @@ class Tape extends Equatable {
   }) {
     if (editing != null) {
       return _leavingEdit(
-        (tape) => tape.landAnswer(
-          key,
-          value,
-          size: size,
-          rate: rate,
-          density: density,
-        ),
+        (tape) => tape.endsWithOperator
+            ? TapeChanged(tape, notice: TapeNotice.editClosedAnswerNeedsANumber)
+            : tape.landAnswer(
+                key,
+                value,
+                size: size,
+                rate: rate,
+                density: density,
+              ),
       );
     }
     if (openBracket != null) {
@@ -3581,7 +3633,11 @@ class Tape extends Equatable {
       index,
       closed,
     )._recomputedAfter(index, removesStale: true);
-    return _changed(tape, notice: notice, removed: removed);
+    return _changed(
+      tape._withOperatorWaitingAgain(),
+      notice: notice,
+      removed: removed,
+    );
   }
 
   /// A tap on the chip at [index] (Section 1.1, "Tap an input chip to edit
@@ -3605,11 +3661,15 @@ class Tape extends Equatable {
   /// or an error chip is read, not edited ([TapeRefusal.chipCannotBeEdited]).
   /// While a bracket is open a tap on the bracket itself closes it, as the key
   /// does, and every other chip waits (Section 7), deaf to a tap until it
-  /// closes. A tap while an operator waits for its number is refused for that
-  /// number ([TapeRefusal.typeANumberFirst]: 12 ft +, a tap on 12ft), as a
-  /// waiting ÷ is for its divisor. The reopened value chip is an edit wherever
-  /// it sits ([ValueChip.isEditing]), the last chip of the tape included, so a
-  /// wrong unit is refused in place rather than split into a new chip.
+  /// closes. A tap while a +, a − or a × waits for its number opens the chip,
+  /// and the operator keeps its place behind it: 12 ft +, a tap on 12ft, then
+  /// ⌫ ⌫ 5 ft and a tap on the chip again reads 15ft | + with the + waiting
+  /// for its number once more (decision tree row 611). A tap on that operator
+  /// while the edit is open closes the edit. A waiting ÷ refuses the tap for
+  /// its divisor ([TapeRefusal.typeADivisorFirst]; row 554). The reopened
+  /// value chip is an edit wherever it sits ([ValueChip.isEditing]), the last
+  /// chip of the tape included, so a wrong unit is refused in place rather
+  /// than split into a new chip.
   TapeOutcome tapChip(int index) {
     if (index < 0 || index >= chips.length) {
       return const TapeRefused(TapeRefusal.chipCannotBeEdited);
@@ -3639,9 +3699,8 @@ class Tape extends Equatable {
         return const TapeRefused(TapeRefusal.typeADivisorFirst);
       }
       if (_waitsForItsNumber(current)) {
-        return const TapeRefused(TapeRefusal.typeANumberFirst);
-      }
-      if (activeIndex == chips.length - 1 &&
+        tape = _withOperatorSetAside(current);
+      } else if (activeIndex == chips.length - 1 &&
           !current.isEditing &&
           current.entry.isEmpty &&
           current.operator == null) {
@@ -3650,7 +3709,12 @@ class Tape extends Equatable {
         final closed = _withFractionClosedAsInches();
         if (closed._unfinished case final refusal?) return refusal;
         (tape: tape, removed: removed) = closed._sealedReporting();
-        if (tape.active != null) return _changed(tape, removed: removed);
+        if (tape.active case final waiting?) {
+          if (index == chips.length - 1 || !_waitsForItsNumber(waiting)) {
+            return _changed(tape, removed: removed);
+          }
+          tape = tape._withOperatorSetAside(waiting);
+        }
       }
     }
     // The seal may have removed results before the tapped chip, so it is
@@ -3677,7 +3741,12 @@ class Tape extends Equatable {
       chip.operator == Operator.divide && chip.entry.isEmpty;
 
   static bool _waitsForItsNumber(ValueChip chip) =>
-      chip.operator != null && !chip.isEditing && chip.entry.isEmpty;
+      !chip.isEditing && _isAnEmptyStep(chip);
+
+  static bool _isAnEmptyStep(TapeChip chip) => switch (chip) {
+    ValueChip(operator: _?, :final entry) => entry.isEmpty,
+    _ => false,
+  };
 
   static bool _needsAValueBefore(TapeChip chip) => switch (chip) {
     ValueChip(operator: _?) || BracketChip(operator: _?) || ErrorChip() => true,
@@ -3721,7 +3790,7 @@ class Tape extends Equatable {
       index,
       removesStale: true,
     );
-    return _changed(tape, removed: removed);
+    return _changed(tape._withOperatorWaitingAgain(), removed: removed);
   }
 
   static TapeOutcome _changed(
@@ -4293,6 +4362,11 @@ class Tape extends Equatable {
   Tape _sealed() => _sealedReporting().tape;
 
   ({Tape tape, List<String> removed}) _sealedReporting() {
+    final (:tape, :removed) = _sealedInPlace();
+    return (tape: tape._withOperatorWaitingAgain(), removed: removed);
+  }
+
+  ({Tape tape, List<String> removed}) _sealedInPlace() {
     final closed = _withFieldClosed();
     final chip = closed.active;
     if (chip == null) return (tape: this, removed: const []);
