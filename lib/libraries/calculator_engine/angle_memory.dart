@@ -97,7 +97,7 @@ final class RememberedAngle extends Equatable {
 /// the answer 38.05° and a typed 38.05 never sit side by side. The drawer
 /// keeps the minus of a negative answer (-30°00'00" files as it reads, with
 /// its hyphen); [Tape.recall] refuses it into Pitch, which needs an angle
-/// above 0°, and takes it under a forward trig key.
+/// of 0° or more, and takes it under a forward trig key.
 class AngleMemory extends Equatable {
   /// How many angles the drawer keeps: three, so that a value reused across
   /// a job stays reachable without the drawer becoming a menu.

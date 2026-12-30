@@ -436,20 +436,7 @@ void main() {
       final pitch = press(const Tape(), '[Pitch]');
       expect(
         pitch.recall(remembered),
-        const TapeRefused(TapeRefusal.pitchNeedsAnAngleAboveZero),
-      );
-      expect(
-        pitch.recall(
-          newest(
-            const AngleMemory().filedAnswer(
-              const Angle(0),
-              formatter: formatter,
-            ),
-            PlainNumberKeys.pitch,
-          )!,
-        ),
-        const TapeRefused(TapeRefusal.pitchNeedsAnAngleAboveZero),
-        reason: 'above 0°, so 0° is refused too',
+        const TapeRefused(TapeRefusal.pitchNeedsAnAngleOfZeroOrMore),
       );
       expect(
         dms.offeredFor(PlainNumberKeys.pitch, rowHasAnswers: false),
