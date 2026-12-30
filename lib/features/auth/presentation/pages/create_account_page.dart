@@ -194,6 +194,8 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
 
   void _showSuccessModal(BuildContext context) {
     final l10n = context.l10n;
+    // TODO: [CA-1700] Button sits under the navigation bar until CoreUI is fixed
+    // https://ripplearc.youtrack.cloud/issue/CA-1700
     SuccessModal.show(
       context,
       message: l10n.createAccountSuccessMessage,

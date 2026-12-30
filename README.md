@@ -237,8 +237,8 @@ fvm flutter run --flavor fishfood -t lib/main.dart
 ```
 
 **Available Flavors:**
-- `dogfood` - Internal testing environment (uses `.env.dev`)
-- `fishfood` - QA (Quality Assurance) environment (uses `.env.qa`)
+- `fishfood` - Internal testing environment (uses `.env.dev`)
+- `dogfood` - QA (Quality Assurance) environment (uses `.env.qa`)
 - `prod` - Production environment (uses `.env.prod`)
 
 

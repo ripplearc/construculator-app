@@ -27,8 +27,8 @@ abstract class SentryWrapper {
   /// This method configures Sentry with DSN from environment variables
   /// and wraps the app runner to capture errors automatically.
   ///
-  /// If SENTRY_DSN is not set or empty, the app will run without Sentry
-  /// initialization to prevent silent no-op scenarios.
+  /// If SENTRY_DSN is not set or empty, the app runs without Sentry
+  /// initialization and a warning on the console says that Sentry is off.
   ///
   /// [appRunner] The function that runs the Flutter app. It can be async and
   /// is awaited. A failure it throws is passed on to the caller. With a Sentry

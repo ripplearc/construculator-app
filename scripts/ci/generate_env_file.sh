@@ -7,7 +7,8 @@
 #
 # Required environment variables (set in Codemagic environment groups):
 #   - ENVIRONMENT: The environment name (dev, qa, prod)
-#   - SENTRY_DSN: The Sentry Data Source Name for error tracking
+#   - SENTRY_DSN: The Sentry Data Source Name for error tracking (required for
+#     qa and prod)
 #   - SUPABASE_URL: The Supabase project URL
 #   - SUPABASE_ANON_KEY: The Supabase anonymous/public key
 #   - POWERSYNC_URL: The PowerSync service URL
@@ -28,8 +29,17 @@ if [ -z "${ENVIRONMENT:-}" ]; then
   exit 1
 fi
 
-if [ -z "${SENTRY_DSN:-}" ]; then
-  echo "⚠️  WARNING: SENTRY_DSN is not set (Sentry will be disabled)"
+sentry_dsn="${SENTRY_DSN:-}"
+if [ -z "${sentry_dsn//[[:space:]]/}" ]; then
+  case "${ENVIRONMENT}" in
+    qa | prod)
+      echo "❌ ERROR: SENTRY_DSN is not set; a ${ENVIRONMENT} build must report errors to Sentry"
+      exit 1
+      ;;
+    *)
+      echo "⚠️  WARNING: SENTRY_DSN is not set (Sentry will be disabled)"
+      ;;
+  esac
 fi
 
 if [ -z "${POSTHOG_API_KEY:-}" ]; then
@@ -123,7 +133,7 @@ echo "📋 Configuration:"
 echo "   Environment: ${ENVIRONMENT}"
 echo "   Debug Mode: ${DEBUG_MODE}"
 echo "   Analytics: ${ANALYTICS_ENABLED}"
-echo "   Sentry: $([ -n "${SENTRY_DSN}" ] && echo "Enabled" || echo "Disabled")"
+echo "   Sentry: $([ -n "${SENTRY_DSN//[[:space:]]/}" ] && echo "Enabled" || echo "Disabled")"
 echo "   PostHog: $([ -n "${POSTHOG_API_KEY}" ] && echo "Enabled" || echo "Disabled")"
 echo ""
 
