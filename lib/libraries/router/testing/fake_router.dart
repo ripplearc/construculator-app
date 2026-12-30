@@ -17,6 +17,19 @@ class RouteCall extends Equatable {
   List<Object?> get props => [route, arguments];
 }
 
+/// Thrown by [FakeAppRouter.pushNamed] when a test makes it fail.
+///
+/// The real router throws types that Modular keeps private, so app code cannot
+/// catch them by name. This type belongs to the fake only, so no test depends
+/// on a private one.
+class FakeNavigationException implements Exception {
+  /// What failed.
+  final String message;
+
+  /// Creates the exception with its [message].
+  const FakeNavigationException(this.message);
+}
+
 /// A fake implementation of the [AppRouter].
 class FakeAppRouter implements AppRouter {
   /// The history of navigation calls.
@@ -42,7 +55,7 @@ class FakeAppRouter implements AppRouter {
     final error = pushError;
     if (error != null) throw error;
     if (shouldThrowOnPushNamed) {
-      throw Exception('FakeAppRouter: pushNamed failed for $route');
+      throw FakeNavigationException('pushNamed failed for $route');
     }
     final completer = pushNamedCompleter;
     if (completer != null) {
