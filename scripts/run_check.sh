@@ -126,6 +126,9 @@ pre_check() {
   bash scripts/ci/list_codemagic_builds_test.sh
   bash scripts/ci/post_pr_comment_test.sh
 
+  # Self-test the lint check and the analysis script against a fake fvm
+  bash scripts/ci/custom_lint_check_test.sh
+
   # Self-test the perf-lab phone attach script against fake usbipd/adb
   bash scripts/perf/ensure_lab_device_attached_test.sh
 

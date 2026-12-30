@@ -210,12 +210,24 @@ analyze
 assert_true "a failed analysis fails" fails_with "args:"
 assert_true "the settings are back after a failed analysis" same_options
 
+# Prints the process number of the fake analysis. It can need a moment to start.
+slow_child() {
+  local child
+  for _ in $(seq 50); do
+    child="$(pgrep -P "$ANALYSIS" sleep)" && break
+    sleep 0.1
+  done
+  echo "$child"
+}
+
 (cd "$REPO" && FAKE_MODE=slow exec bash scripts/ci/flutter_analyze.sh >/dev/null 2>&1) &
 ANALYSIS=$!
 for _ in $(seq 50); do [ "${REPO}/seen_options.yaml" -nt "${WORK_DIR}/before.yaml" ] && ! same_options && break; sleep 0.1; done
-pkill -P "$ANALYSIS" sleep
-kill -TERM "$ANALYSIS" 2>/dev/null
-wait "$ANALYSIS"
+CHILD="$(slow_child)"
+# TERM goes first. After the child, it could arrive while the cleanup starts.
+kill -TERM "$ANALYSIS"
+kill "$CHILD"
+wait "$ANALYSIS" 2>/dev/null
 assert_true "the settings are back after the analysis was stopped" same_options
 
 start_slow() {
@@ -238,7 +250,7 @@ start_and_kill() {
   local child
   cp "${WORK_DIR}/before.yaml" "${REPO}/analysis_options.yaml"
   start_slow
-  child="$(pgrep -P "$ANALYSIS" sleep)"
+  child="$(slow_child)"
   kill -KILL "$ANALYSIS"
   wait "$ANALYSIS" 2>/dev/null
   kill "$child"
