@@ -59,6 +59,10 @@ check_dependencies() {
     missing+=("lcov")
   fi
 
+  if [[ "$RUN_MUTATIONS" == true || "$RUN_COMPREHENSIVE" == true ]] && [[ -z "$(command -v python3)" ]]; then
+    missing+=("python3")
+  fi
+
   if [[ ${#missing[@]} -gt 0 ]]; then
     echo "Missing dependencies: ${missing[*]}"
     exit 1

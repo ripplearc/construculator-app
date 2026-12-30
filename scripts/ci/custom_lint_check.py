@@ -9,6 +9,10 @@ scripts/ci/custom_lint_baseline.tsv. Every other problem fails the check.
 A problem is matched by rule, file and the text of its line, not by its line
 number. So old problems stay known when the code around them moves. When the
 line itself changes or the file gets a new name, the problem counts as new.
+A known problem that is gone fails the check too, until its line is removed from
+the baseline. Otherwise the same problem could come back unseen.
+
+Files that git ignores, and other checkouts inside this one, do not count.
 
 The check fails when it cannot trust the result: custom_lint crashes, takes too
 long, gives no readable answer, or finds nothing although the baseline has
@@ -35,6 +39,20 @@ HEADER = (
     "# `python3 scripts/ci/custom_lint_check.py --update`. Remove a line when its\n"
     "# problem is corrected. Do not add new problems.\n"
 )
+NOTHING_FOUND = (
+    f"custom_lint found nothing, but {BASELINE} has known problems. The rules probably did not run. "
+    "If all of them are corrected, remove their lines by hand."
+)
+
+
+def own_files():
+    """The files of this checkout, also new ones, or None outside a git repository."""
+    result = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True, text=True)
+    return set(result.stdout.split("\0")) if result.returncode == 0 else None
+
+
+def path_of(diagnostic):
+    return os.path.relpath(os.path.realpath(diagnostic["location"]["file"]), os.path.realpath("."))
 
 
 def stop(message, details=""):
@@ -44,8 +62,14 @@ def stop(message, details=""):
     sys.exit(1)
 
 
+def options_state():
+    state = os.stat(OPTIONS)
+    return state.st_ino, state.st_mtime_ns
+
+
 def run_custom_lint():
     """Returns the diagnostics of the whole app, or stops when they cannot be trusted."""
+    before = options_state()
     with open(OPTIONS, encoding="utf-8") as f:
         if not PLUGIN_ENTRY.search(f.read()):
             stop(f"{OPTIONS} has no custom_lint entry under analyzer > plugins. Without it, custom_lint checks nothing.")
@@ -60,10 +84,12 @@ def run_custom_lint():
     except subprocess.TimeoutExpired:
         stop(f"custom_lint did not finish in {TIMEOUT_SECONDS} seconds.")
     finally:
-        # After a timeout or Ctrl+C, no program of custom_lint may stay.
+        # After a timeout or a signal, no program of custom_lint may stay.
         if process.returncode is None:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
+    if options_state() != before:
+        stop(f"{OPTIONS} changed while custom_lint ran, for example by scripts/ci/flutter_analyze.sh. Run this check again.")
     start = out.find('{"version"')
     try:
         diagnostics = json.JSONDecoder().raw_decode(out[start:])[0]["diagnostics"] if start >= 0 else None
@@ -71,15 +97,15 @@ def run_custom_lint():
         diagnostics = None
     if diagnostics is None:
         stop(f"custom_lint gave no readable result (exit code {process.returncode}).", out + err)
-    if process.returncode != (1 if diagnostics else 0) or re.search(r"exception|error|unhandled", err, re.I):
+    if process.returncode != (1 if diagnostics else 0) or re.search(r"(exception|error)s?\b|unhandled", err, re.I):
         stop(f"custom_lint did not end normally (exit code {process.returncode}, {len(diagnostics)} problems).", err)
-    return diagnostics
+    files = own_files()
+    return [d for d in diagnostics if files is None or path_of(d) in files]
 
 
 def key_and_place(diagnostic):
-    location = diagnostic["location"]
-    path = os.path.relpath(os.path.realpath(location["file"]), os.path.realpath("."))
-    number = location["range"]["start"]["line"]
+    path = path_of(diagnostic)
+    number = diagnostic["location"]["range"]["start"]["line"]
     with open(path, encoding="utf-8") as f:
         text = " ".join(f.read().split("\n")[number - 1].split())
     return (diagnostic["code"], path, text), f"{path}:{number}"
@@ -100,8 +126,14 @@ def main(arguments):
     if arguments not in ([], ["--update"]):
         print(__doc__)
         sys.exit(2)
+    # Python ends at once on these signals and would leave custom_lint running.
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(number) != signal.SIG_IGN:  # nohup ignores SIGHUP.
+            signal.signal(number, lambda received, _: sys.exit(128 + received))
     if arguments:
         found = sorted(key_and_place(d)[0] for d in run_custom_lint())
+        if not found and os.path.exists(BASELINE) and read_baseline():
+            stop(NOTHING_FOUND)
         with open(BASELINE, "w", encoding="utf-8") as f:
             f.write(HEADER + "".join("\t".join(key) + "\n" for key in found))
         print(f"{BASELINE} has {len(found)} known problems now. Read the change before you commit it.")
@@ -111,10 +143,7 @@ def main(arguments):
     print("🔍 Running the ripplearc_linter rules on the whole app...")
     diagnostics = run_custom_lint()
     if known and not diagnostics:
-        stop(
-            f"custom_lint found nothing, but {BASELINE} has {sum(known.values())} known problems. "
-            "The rules probably did not run. If all of them are corrected, run this script with --update."
-        )
+        stop(NOTHING_FOUND)
     left = collections.Counter(known)
     new = []
     for diagnostic in diagnostics:
@@ -125,11 +154,13 @@ def main(arguments):
             new.append(f"{place} • {key[0]} • {diagnostic['problemMessage']} {diagnostic.get('correctionMessage') or ''}".rstrip())
     gone = sorted(left.elements())
     if gone:
-        print(f"ℹ️ {len(gone)} known problems are gone. Remove them from {BASELINE}:")
+        print(f"{len(gone)} known problems are gone. Remove these lines from {BASELINE}:")
         print("\n".join(f"  {rule} • {path} • {text}" for rule, path, text in gone))
     if new:
         print("\n".join(sorted(new)))
         stop(f"{len(new)} new problems. Correct them. Known problems from before: {len(diagnostics) - len(new)}.")
+    if gone:
+        stop(f"No new problems, but {len(gone)} lines of the baseline are not needed any more. Remove them, so that these problems cannot come back unseen.")
     print(f"✅ No new problems. Known problems from before: {len(diagnostics)}.")
 
 

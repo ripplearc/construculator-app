@@ -463,6 +463,7 @@ The script requires:
 - `git`, `flutter`, `dart` (via FVM)
 - `lcov`
 - `bc` (calculator - usually pre-installed on Unix systems)
+- `python3` (for `--comp` and `--mutations`)
 
 **Coverage Configuration:**
 

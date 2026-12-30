@@ -118,12 +118,15 @@ This keeps pre-checks faster while preserving quality on authored code. It uses 
 
 The second one, `scripts/ci/custom_lint_check.py`, is part of the comprehensive check. It runs `custom_lint` on the whole app and fails only on problems that are not in `scripts/ci/custom_lint_baseline.tsv`.
 
+The pre-check does not run the second one. So it does not report `feature_module_isolation` and `forbid_modular_get_outside_module`. The comprehensive check does.
+
 - A known problem is matched by rule, file and the text of its line. It stays known when it moves to another line. It counts as new when the line itself changes or the file is renamed.
-- When you correct a known problem, remove its line from the baseline. The check names the lines that are not needed any more.
+- When you correct a known problem, remove its line from the baseline. The check fails and names the line until you do, so that the problem cannot come back unseen.
 - To write the whole baseline again, run `python3 scripts/ci/custom_lint_check.py --update` and read the diff. Do not use this to hide a new problem.
+- Files that git ignores, and other checkouts inside this one (for example worktrees), do not count.
 - The check fails when `custom_lint` crashes, does not finish in 15 minutes, gives no readable result, or finds nothing although the baseline has entries.
 
-`flutter analyze` runs without the `custom_lint` plugin (`scripts/ci/flutter_analyze.sh`). It does not wait for the results of the plugin, so the same commit could pass or fail. The script takes the plugin out of `analysis_options.yaml` while the analysis runs, and then puts the file back. If the script is killed in the middle, restore the file with `git checkout analysis_options.yaml`. The entry must stay in the repository: the editor uses it, and `custom_lint` checks nothing without it.
+`flutter analyze` runs without the `custom_lint` plugin (`scripts/ci/flutter_analyze.sh`). It does not wait for the results of the plugin, so the same commit could pass or fail. The script takes the plugin out of `analysis_options.yaml` while the analysis runs, and then puts the file back. If the script is killed in the middle, the next run puts the entry back and keeps your other changes. Only one analysis can run at a time in a folder. Do not run it together with `custom_lint_check.py` in the same folder: that check then stops and asks for a new run. The entry must stay in the repository: the editor uses it, and `custom_lint` checks nothing without it.
 
 ### Coverage behavior
 
