@@ -106,6 +106,11 @@ workflows:
           chmod +x scripts/ci/run_code_analysis.sh
           ./scripts/ci/run_code_analysis.sh "${CM_PULL_REQUEST_DEST:-main}" --comp
 
+      - name: Check Ripplearc Lint Rules
+        script: |
+          export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
+          python3 scripts/ci/custom_lint_check.py
+
       - name: Run Unit Tests With Coverage Report
         script: |
           export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
@@ -299,7 +304,12 @@ workflows:
         script: |
           export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
           echo "🛠️ Running Flutter analysis..."
-          fvm flutter analyze --fatal-infos --fatal-warnings .
+          bash scripts/ci/flutter_analyze.sh
+
+      - name: Check Ripplearc Lint Rules
+        script: |
+          export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
+          python3 scripts/ci/custom_lint_check.py
 
       - name: Run Unit Tests With Coverage Report
         script: |

@@ -437,6 +437,7 @@ Comprehensive quality assurance script that runs analysis, tests, and builds. Sc
 - **Purpose:** Full validation before merge
 - **Checks:**
   - Full codebase analysis (`flutter analyze --fatal-infos --fatal-warnings`)
+  - `ripplearc_linter` rules on the full codebase (only new problems fail)
   - All unit + widget tests with coverage
   - Screenshot/golden tests with `--update-goldens`
   - Android APK build (fishfood flavor)
@@ -462,6 +463,7 @@ The script requires:
 - `git`, `flutter`, `dart` (via FVM)
 - `lcov`
 - `bc` (calculator - usually pre-installed on Unix systems)
+- `python3` (for `--comp` and `--mutations`)
 
 **Coverage Configuration:**
 

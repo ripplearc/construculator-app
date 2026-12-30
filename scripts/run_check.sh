@@ -59,6 +59,10 @@ check_dependencies() {
     missing+=("lcov")
   fi
 
+  if [[ "$RUN_MUTATIONS" == true || "$RUN_COMPREHENSIVE" == true ]] && [[ -z "$(command -v python3)" ]]; then
+    missing+=("python3")
+  fi
+
   if [[ ${#missing[@]} -gt 0 ]]; then
     echo "Missing dependencies: ${missing[*]}"
     exit 1
@@ -125,6 +129,9 @@ pre_check() {
   bash scripts/ci/list_codemagic_builds_test.sh
   bash scripts/ci/post_pr_comment_test.sh
 
+  # Self-test the lint check and the analysis script against a fake fvm
+  bash scripts/ci/custom_lint_check_test.sh
+
   # Self-test the perf-lab phone attach script against fake usbipd/adb
   bash scripts/perf/ensure_lab_device_attached_test.sh
 
@@ -149,7 +156,7 @@ pre_check() {
     echo "✅ No Dart files changed"
   else
     echo "🔍 Analyzing changed files..."
-    fvm flutter analyze --fatal-infos --fatal-warnings $changed_dart_files
+    bash scripts/ci/flutter_analyze.sh $changed_dart_files
     
     # Filter out generated files and run custom linter
     local filtered_files=$(echo "$changed_dart_files" | grep -v -E "(lib/generated/|\.g\.dart$|\.freezed\.dart$|lib/l10n/generated/)")
@@ -330,7 +337,10 @@ comprehensive_check() {
   fi
   
   echo "🔍 Full code analysis..."
-  fvm flutter analyze --fatal-infos --fatal-warnings .
+  bash scripts/ci/flutter_analyze.sh
+
+  # The ripplearc_linter rules on the whole app. Only new problems fail.
+  python3 scripts/ci/custom_lint_check.py
 
   # After successful rebase, find delta files from rebased HEAD
   local base_commit=origin/$TARGET_BRANCH
