@@ -80,7 +80,9 @@ After pushing, run `--pre` first to quickly check changed files, then run `--all
 5. Runs analysis:
    - Pre-check: changed Dart files only.
    - Comprehensive: full project (`.`).
-6. Runs custom lint rules via `ripplearc_linter` (non-generated changed files).
+6. Runs custom lint rules via `ripplearc_linter`:
+   - Both checks: non-generated changed files. This linter does not find every problem (see "Custom lint scope").
+   - Comprehensive: also the full project. Only new problems fail.
 7. Runs relevant tests and enforces coverage threshold.
 8. Runs mutation tests when mutation config XML files changed (or explicitly requested).
 9. Builds Android APK; builds iOS debug (macOS only).
@@ -105,14 +107,26 @@ The script rebases onto `origin/<target_branch>` before analysis to detect confl
 
 ### Custom lint scope
 
-Custom lint runs only on changed Dart files in `lib` and `test`, excluding generated files:
+Custom lint runs in two places. The first one runs only on changed Dart files in `lib` and `test`, excluding generated files:
 
 - `lib/generated/`
 - `*.g.dart`
 - `*.freezed.dart`
 - `lib/l10n/generated/`
 
-This keeps pre-checks faster while preserving quality on authored code.
+This keeps pre-checks faster while preserving quality on authored code. It uses `ripplearc_linter:standalone_checker`, which misses problems that `custom_lint` finds: on the files with the 77 known problems of 2026-12-29, it found 1 of them.
+
+The second one, `scripts/ci/custom_lint_check.py`, is part of the comprehensive check. It runs `custom_lint` on the whole app and fails only on problems that are not in `scripts/ci/custom_lint_baseline.tsv`.
+
+The pre-check does not run the second one. So it does not report `feature_module_isolation` and `forbid_modular_get_outside_module`. The comprehensive check does.
+
+- A known problem is matched by rule, file and the text of its line. It stays known when it moves to another line. It counts as new when the line itself changes or the file is renamed.
+- When you correct a known problem, remove its line from the baseline. The check fails and names the line until you do, so that the problem cannot come back unseen.
+- To write the whole baseline again, run `python3 scripts/ci/custom_lint_check.py --update` and read the diff. Do not use this to hide a new problem.
+- Files that git ignores, and other checkouts inside this one (for example worktrees), do not count.
+- The check fails when `custom_lint` crashes, does not finish in 15 minutes, gives no readable result, or finds nothing although the baseline has entries.
+
+`flutter analyze` runs without the `custom_lint` plugin (`scripts/ci/flutter_analyze.sh`). It does not wait for the results of the plugin, so the same commit could pass or fail. The script takes the plugin out of `analysis_options.yaml` while the analysis runs, and then puts the file back. If the script is killed in the middle, the next run puts the entry back and keeps your other changes. Only one analysis can run at a time in a folder. Do not run it together with `custom_lint_check.py` in the same folder: that check then stops and asks for a new run. The entry must stay in the repository: the editor uses it, and `custom_lint` checks nothing without it.
 
 ### Coverage behavior
 
