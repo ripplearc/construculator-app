@@ -311,7 +311,7 @@ class Check extends Equatable {
       kind,
       index: json['index'] as int?,
       text: literal is String ? literal : prefixes?.first,
-      otherText: (prefixes?.length ?? 0) > 1 ? prefixes![1] : null,
+      otherText: prefixes?.elementAtOrNull(1),
       list: literal is List ? literal.cast<String>() : null,
       number: literal is int
           ? literal

@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/models/device_setting.dart';
+import 'package:flutter/services.dart';
 
 /// In-memory [DeviceSpaceStorageService] for tests, with switches to make a
 /// read or a write fail. A value of another type than the one asked for reads
@@ -56,7 +57,7 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
   Future<T?> getSetting<T>(DeviceSetting setting) async {
     if (!readStarted.isCompleted) readStarted.complete();
     await holdReadsUntil;
-    if (shouldThrowOnRead) throw Exception('read failed');
+    if (shouldThrowOnRead) throw PlatformException(code: 'read_failed');
     final value = _settings[setting];
     return value is T ? value : null;
   }

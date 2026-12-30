@@ -1,11 +1,8 @@
 # Known ripplearc_linter problems: rule, file, text of the line. Made by
 # `python3 scripts/ci/custom_lint_check.py --update`. Remove a line when its
 # problem is corrected. Do not add new problems.
-avoid_test_timeouts	test/libraries/app_lifecycle/units/foreground_timeout_test.dart	Future<String>.delayed(
-avoid_test_timeouts	test/libraries/consent/units/data/repositories/consent_repository_impl_test.dart	await Future<void>.delayed(Duration.zero);
 feature_module_isolation	lib/features/global_search/global_search_module.dart	import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 feature_module_isolation	lib/features/global_search/presentation/pages/global_search_page.dart	import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
-forbid_forced_unwrapping	scripts/golden/check.dart	otherText: (prefixes?.length ?? 0) > 1 ? prefixes![1] : null,
 no_direct_instantiation	lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart	final save = _SaveInFlight(change);
 no_direct_instantiation	test/app/shell/tab_module_manager_test.dart	currentScreenTracker: CurrentScreenTracker(),
 no_direct_instantiation	test/app/shell/tab_module_manager_test.dart	currentScreenTracker: CurrentScreenTracker(),
@@ -73,8 +70,3 @@ no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = 
 no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [twelve]);
 no_direct_instantiation	test/utils/fake_app_bootstrap_factory.dart	currentScreenTracker: CurrentScreenTracker(),
 no_direct_instantiation	test/utils/fake_project_dropdown_bloc_factory.dart	return ProjectDropdownBloc(
-specific_exception_types	lib/libraries/powersync/testing/fake_synced_data_service.dart	if (shouldThrowOnDelete) throw Exception('delete failed');
-specific_exception_types	lib/libraries/router/testing/fake_router.dart	throw Exception('FakeAppRouter: pushNamed failed for $route');
-specific_exception_types	lib/libraries/storage/testing/fake_device_space_storage_service.dart	if (shouldThrowOnRead) throw Exception('read failed');
-specific_exception_types	lib/libraries/storage/testing/fake_owner_record_storage_service.dart	if (shouldThrowOnRemove) throw Exception('remove failed');
-specific_exception_types	lib/libraries/storage/testing/fake_owner_record_storage_service.dart	if (shouldThrowOnWrite) throw Exception('write failed');

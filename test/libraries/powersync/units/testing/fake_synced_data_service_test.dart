@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync/sqlite3_common.dart';
 
 void main() {
   group('FakeSyncedDataService', () {
@@ -38,7 +39,10 @@ void main() {
     test('throws while shouldThrowOnDelete is set and still counts', () async {
       fake.shouldThrowOnDelete = true;
 
-      await expectLater(fake.deleteSyncedDataAndUnsentEdits(), throwsException);
+      await expectLater(
+        fake.deleteSyncedDataAndUnsentEdits(),
+        throwsA(isA<SqliteException>()),
+      );
 
       expect(fake.deleteCallCount, 1);
     });

@@ -705,6 +705,7 @@ void main() {
         // dispose() is fire-and-forget; give the catchError callback a turn
         // to run so an unhandled zone error, were catchError missing, would
         // surface within this test rather than escape it silently.
+        // ignore: avoid_test_timeouts, reason: a zero delay that only lets the callback run
         await Future<void>.delayed(Duration.zero);
 
         // Clear it so tearDown's own local.dispose() call -- which nothing
