@@ -25,17 +25,25 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// title or result text, and a search nothing matches says so with what was
 /// typed (decision tree row 612; Full Design Doc, "Detailed Design", Apps);
 /// there is no project filter. A long press on a row opens its rename
-/// sheet; a name the store refuses is said in a red Alert.
-class CalculationsPage extends StatelessWidget {
+/// sheet, which says itself that the store refused a name; once the sheet is
+/// closed the page says it, in a red Alert of its own.
+class CalculationsPage extends StatefulWidget {
   /// The router that pushes the calculator route.
   final AppRouter router;
 
   /// Creates the page over [router].
   const CalculationsPage({super.key, required this.router});
 
+  @override
+  State<CalculationsPage> createState() => _CalculationsPageState();
+}
+
+class _CalculationsPageState extends State<CalculationsPage> {
+  final Set<CalculationSessionRenamed> _savesOfTheOpenSheet = Set.identity();
+
   Future<void> _open(CalculationSessionsBloc bloc, String sessionId) async {
     try {
-      await router.pushNamed(calculatorBaseRoute, arguments: sessionId);
+      await widget.router.pushNamed(calculatorBaseRoute, arguments: sessionId);
     } finally {
       // The tab, and its bloc, may be gone by the time the route is left.
       if (!bloc.isClosed) bloc.add(const CalculationSessionOpenEnded());
@@ -48,16 +56,29 @@ class CalculationsPage extends StatelessWidget {
     CoreToast.showError(context, body, context.l10n.closeLabel, title: title);
   }
 
+  Future<void> _rename(CalculationSessionRow row) async {
+    await CalculationSessionRenameSheet.show(
+      context,
+      bloc: context.read<CalculationSessionsBloc>(),
+      sessionId: row.sessionId,
+      currentName: row.name ?? '',
+      onSaveSent: _savesOfTheOpenSheet.add,
+    );
+    _savesOfTheOpenSheet.clear();
+  }
+
   void _onStateChanged(BuildContext context, CalculationSessionsState state) {
     switch (state) {
       case CalculationSessionsOpening(:final sessionId):
         unawaited(_open(context.read<CalculationSessionsBloc>(), sessionId));
       case CalculationSessionsRenameEnded(
-        outcome: CalculationSessionRenameOutcome.failed,
-      ):
+            outcome: CalculationSessionRenameOutcome.failed,
+            :final request,
+          )
+          when !_savesOfTheOpenSheet.contains(request):
         _showAlert(
           context,
-          context.l10n.calculationsRenameFailedBody,
+          context.l10n.calculationsRenameFailedLateBody,
           title: context.l10n.calculationsRenameFailedTitle,
         );
       default:
@@ -126,7 +147,8 @@ class CalculationsPage extends StatelessWidget {
                             ),
                           ),
                         ?noMatch,
-                        for (final day in days) _DaySection(day: day),
+                        for (final day in days)
+                          _DaySection(day: day, onRename: _rename),
                       ],
                     ),
             ),
@@ -205,8 +227,9 @@ class _Message extends StatelessWidget {
 
 class _DaySection extends StatelessWidget {
   final CalculationSessionDay day;
+  final ValueChanged<CalculationSessionRow> onRename;
 
-  const _DaySection({required this.day});
+  const _DaySection({required this.day, required this.onRename});
 
   String _heading(BuildContext context) => switch (day.label) {
     CalculationDayLabel.today => context.l10n.calculationsDayToday,
@@ -239,15 +262,16 @@ class _DaySection extends StatelessWidget {
           ),
         ),
       ),
-      for (final row in day.rows) _SessionRow(row: row),
+      for (final row in day.rows) _SessionRow(row: row, onRename: onRename),
     ],
   );
 }
 
 class _SessionRow extends StatelessWidget {
   final CalculationSessionRow row;
+  final ValueChanged<CalculationSessionRow> onRename;
 
-  const _SessionRow({required this.row});
+  const _SessionRow({required this.row, required this.onRename});
 
   @override
   Widget build(BuildContext context) {
@@ -262,12 +286,7 @@ class _SessionRow extends StatelessWidget {
     };
     return GestureDetector(
       key: Key('calculation_session_${row.sessionId}'),
-      onLongPress: () => CalculationSessionRenameSheet.show(
-        context,
-        bloc: context.read<CalculationSessionsBloc>(),
-        sessionId: row.sessionId,
-        currentName: row.name ?? '',
-      ),
+      onLongPress: () => onRename(row),
       child: CoreListRow(
         title: title,
         value: value,

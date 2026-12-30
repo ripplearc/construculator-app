@@ -6441,11 +6441,15 @@
   },
   "calculationsRenameFailedTitle": "Name not saved",
   "@calculationsRenameFailedTitle": {
-    "description": "Title of the red Alert over the rename sheet when the phone's store refused the rename; the sheet stays open (decision tree row 612)"
+    "description": "Title of the red Alert when the phone's store refused the rename: above the rename sheet, which stays open, or on the Calculations tab when the sheet is already closed (decision tree row 612)"
   },
-  "calculationsRenameFailedBody": "The name was not saved. Try again.",
+  "calculationsRenameFailedBody": "The new name was not saved. Tap Save to try again.",
   "@calculationsRenameFailedBody": {
-    "description": "Body of the red Alert titled calculationsRenameFailedTitle (decision tree row 612)"
+    "description": "Body of the red Alert titled calculationsRenameFailedTitle above the open rename sheet (decision tree row 612)"
+  },
+  "calculationsRenameFailedLateBody": "The name was not saved. Try again.",
+  "@calculationsRenameFailedLateBody": {
+    "description": "Body of the red Alert titled calculationsRenameFailedTitle on the Calculations tab, when the rename sheet was closed before the phone's store refused the name, so there is no Save to tap"
   },
   "retryScreenTitle": "Something went wrong",
   "@retryScreenTitle": {

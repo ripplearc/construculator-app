@@ -6806,17 +6806,23 @@ abstract class AppLocalizations {
   /// **'Type a name.'**
   String get calculationsRenameEmptyName;
 
-  /// Title of the red Alert over the rename sheet when the phone's store refused the rename; the sheet stays open (decision tree row 612)
+  /// Title of the red Alert when the phone's store refused the rename: above the rename sheet, which stays open, or on the Calculations tab when the sheet is already closed (decision tree row 612)
   ///
   /// In en, this message translates to:
   /// **'Name not saved'**
   String get calculationsRenameFailedTitle;
 
-  /// Body of the red Alert titled calculationsRenameFailedTitle (decision tree row 612)
+  /// Body of the red Alert titled calculationsRenameFailedTitle above the open rename sheet (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'The new name was not saved. Tap Save to try again.'**
+  String get calculationsRenameFailedBody;
+
+  /// Body of the red Alert titled calculationsRenameFailedTitle on the Calculations tab, when the rename sheet was closed before the phone's store refused the name, so there is no Save to tap
   ///
   /// In en, this message translates to:
   /// **'The name was not saved. Try again.'**
-  String get calculationsRenameFailedBody;
+  String get calculationsRenameFailedLateBody;
 
   /// Title of the screen shown when a delete or the sign-in check failed or timed out
   ///

@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'package:construculator/features/calculations/calculations_module.dart';
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
 import 'package:construculator/features/calculations/presentation/pages/calculations_page.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
-import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/calculator_routes.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
@@ -23,6 +21,7 @@ import '../../../../libraries/calculation/helpers/fake_calculation_sessions_data
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/screenshot/font_loader.dart';
 import '../../helpers/calculation_sessions_test_module.dart';
+import '../../helpers/calculations_page_actions.dart';
 
 void main() {
   final today = DateTime(2026, 11, 25, 12);
@@ -32,34 +31,7 @@ void main() {
   final supabase = FakeSupabaseWrapper(clock: FakeClockImpl(today));
   final clock = FakeClockImpl(today);
   final l10n = AppLocalizationsEn();
-  late CalculationSessionRepository repository;
   late FakeAppRouter router;
-
-  // Banking runs the fake store's write chain, which a widget test's fake
-  // clock would never drive to its end.
-  Future<String> banked(
-    WidgetTester tester,
-    String keys, {
-    required DateTime at,
-    String? title,
-  }) async {
-    clock.set(at);
-    final result = await tester.runAsync(
-      () => repository.bankSession(typedTape(keys), title: title),
-    );
-    return switch (result) {
-      final banked? => banked.fold(
-        (failure) => throw StateError('$failure'),
-        (session) => session.id,
-      ),
-      null => throw StateError('the bank did not finish'),
-    };
-  }
-
-  Finder rowReading(String id, String text) => find.descendant(
-    of: find.byKey(Key('calculation_session_$id')),
-    matching: find.text(text),
-  );
 
   setUp(() {
     CoreToast.disableTimers();
@@ -79,7 +51,6 @@ void main() {
       ),
     );
     Modular.replaceInstance<Clock>(clock);
-    repository = Modular.get<CalculationSessionRepository>();
     router = Modular.get<AppRouter>() as FakeAppRouter..reset();
   });
 
@@ -93,50 +64,6 @@ void main() {
     await database.closeChanges();
     supabase.dispose();
   });
-
-  Future<void> pumpPage(WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: createTestTheme(),
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: CalculationsModule.page(),
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-  }
-
-  // The fake database's write lock is a future of the real event loop, so
-  // each round flushes that loop and the test's fake one.
-  Future<void> waitFor(
-    WidgetTester tester,
-    bool Function(CalculationSessionsState state) reached, {
-    Finder? afterTapping,
-  }) async {
-    final bloc = BlocProvider.of<CalculationSessionsBloc>(
-      tester.element(find.byType(CalculationsPage)),
-    );
-    var isReached = false;
-    final subscription = bloc.stream.listen(
-      (state) => isReached = isReached || reached(state),
-    );
-    addTearDown(subscription.cancel);
-    if (afterTapping case final button?) await tester.tap(button);
-    for (var round = 0; round < 20 && !isReached; round++) {
-      await tester.pump();
-      await tester.runAsync(() async {});
-    }
-    expect(isReached, isTrue);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tapUntil(
-    WidgetTester tester,
-    Finder button,
-    bool Function(CalculationSessionsState state) reached,
-  ) => waitFor(tester, reached, afterTapping: button);
 
   group('CalculationsPage', () {
     testWidgets('says the phone holds no session yet', (tester) async {
@@ -510,17 +437,8 @@ void main() {
     group('rename', () {
       final field = find.byKey(CalculationSessionRenameSheet.fieldKey);
       final save = find.byKey(CalculationSessionRenameSheet.saveKey);
-
       Finder inField(String text) =>
           find.descendant(of: field, matching: find.text(text));
-
-      Future<void> openRename(WidgetTester tester, String id) async {
-        await tester.longPress(find.byKey(Key('calculation_session_$id')));
-        await tester.pumpAndSettle();
-      }
-
-      bool renameEnded(CalculationSessionsState state) =>
-          state is CalculationSessionsRenameEnded;
 
       testWidgets(
         'the rename sheet starts with the name on the row, and Save renames '
@@ -574,33 +492,6 @@ void main() {
         expect(find.text(l10n.calculationsRenameEmptyName), findsNothing);
       });
 
-      testWidgets(
-        'a rename the store refuses keeps the sheet open with what was typed '
-        'and says so in a red Alert',
-        (tester) async {
-          final id = await banked(tester, '3 × 4 =', at: today);
-          await pumpPage(tester);
-          await openRename(tester, id);
-
-          database.writeError = StateError('disk full');
-          await tester.enterText(field, 'Deck');
-          await tapUntil(tester, save, renameEnded);
-
-          expect(inField('Deck'), findsOneWidget);
-          expect(find.text(l10n.calculationsRenameFailedTitle), findsOneWidget);
-          expect(find.text(l10n.calculationsRenameFailedBody), findsOneWidget);
-          // The keyboard is gone, so the Alert does not sit behind it.
-          expect(tester.testTextInput.isVisible, isFalse);
-
-          CoreToast.cleanup();
-          database.writeError = null;
-          await tapUntil(tester, save, renameEnded);
-
-          expect(field, findsNothing);
-          expect(rowReading(id, 'Deck'), findsOneWidget);
-        },
-      );
-
       test('reads as decision tree row 612 says', () {
         expect(
           [
@@ -610,6 +501,7 @@ void main() {
             l10n.calculationsRenameEmptyName,
             l10n.calculationsRenameFailedTitle,
             l10n.calculationsRenameFailedBody,
+            l10n.calculationsRenameFailedLateBody,
           ],
           [
             'Rename calculation',
@@ -617,6 +509,7 @@ void main() {
             'Save',
             'Type a name.',
             'Name not saved',
+            'The new name was not saved. Tap Save to try again.',
             'The name was not saved. Try again.',
           ],
         );
@@ -805,6 +698,7 @@ void main() {
         firstWrite.complete();
         await waitFor(tester, renameEnded);
         expect(inField('Deck'), findsOneWidget);
+        expect(find.text(l10n.calculationsRenameFailedTitle), findsNothing);
 
         database.writeError = null;
         secondWrite.complete();
