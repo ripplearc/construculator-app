@@ -181,20 +181,20 @@
         </regex>
 
         <!-- RULE 7 (R1): the minus sign is lost on filing, or applied to the
-             degrees alone; Pitch takes a recalled angle of 0° or less; a
-             digit joins a recalled value -->
+             degrees alone; Pitch takes a negative recalled angle, or
+             refuses one of 0°; a digit joins a recalled value -->
         <regex pattern="'\^\(-\?\\\\d\+\)°" dotAll="true" id="angle_memory.answer.minus_sign_dropped">
             <mutation text="'^(\\d+)°"/>
         </regex>
         <regex pattern="return digits\.startsWith\('-'\) \? -magnitude : magnitude;" dotAll="true" id="token.value.sign_on_degrees_only">
             <mutation text="return numerator + magnitude - numerator.abs();"/>
         </regex>
-        <regex pattern="if \(angle\.value\.degrees &lt;= 0\) \{\s*return const TapeRefused\(TapeRefusal\.pitchNeedsAnAngleAboveZero\);\s*\}" dotAll="true" id="tape.recall.pitch_takes_below_zero">
+        <regex pattern="if \(angle\.value\.degrees &lt; 0\) \{\s*return const TapeRefused\(TapeRefusal\.pitchNeedsAnAngleOfZeroOrMore\);\s*\}" dotAll="true" id="tape.recall.pitch_takes_below_zero">
             <mutation text=""/>
-            <mutation text="if (angle.value.degrees &lt; 0) { return const TapeRefused(TapeRefusal.pitchNeedsAnAngleAboveZero); }"/>
+            <mutation text="if (angle.value.degrees &lt;= 0) { return const TapeRefused(TapeRefusal.pitchNeedsAnAngleOfZeroOrMore); }"/>
         </regex>
-        <regex pattern="if \(key == PlainNumberKeys\.pitch\) \{\s*if \(angle\.value\.degrees &lt;= 0\)" dotAll="true" id="tape.recall.every_key_refuses">
-            <mutation text="if (true) { if (angle.value.degrees &lt;= 0)"/>
+        <regex pattern="if \(key == PlainNumberKeys\.pitch\) \{\s*if \(angle\.value\.degrees &lt; 0\)" dotAll="true" id="tape.recall.every_key_refuses">
+            <mutation text="if (true) { if (angle.value.degrees &lt; 0)"/>
         </regex>
         <regex pattern="if \(active case ValueChip\(exactValue: Angle\(\)\)\) \{\s*if \(editing != null\) \{\s*return const TapeEntryRefused\(EntryRefusal\.alreadyAnAngle\);\s*\}\s*return _sealed\(\)\.typeDigit\(digit\);\s*\}" dotAll="true" id="tape.type_digit.joins_recalled">
             <mutation text=""/>
@@ -291,7 +291,7 @@
     </rules>
 
     <commands>
-        <command group="angle_memory" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/angle_memory_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart</command>
+        <command group="angle_memory" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/angle_memory_test.dart test/libraries/calculator_engine/units/angle_memory_flat_pitch_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart</command>
     </commands>
 
     <threshold failure="85">

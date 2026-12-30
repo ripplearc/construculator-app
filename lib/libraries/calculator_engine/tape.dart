@@ -341,11 +341,11 @@ enum TapeRefusal {
   /// D:M:S is not a pitch reading; the Pitch key cycles the three that are.
   pitchHasNoDms,
 
-  /// A remembered angle of 0° or less tapped into Pitch (rule 4.16): Pitch
-  /// keeps its old value, and the strip note says Pitch needs an angle
-  /// above 0° and names the key to press next (1.8). A forward trig key
-  /// takes the same angle.
-  pitchNeedsAnAngleAboveZero,
+  /// A negative remembered angle tapped into Pitch (rule 4.16; decision tree
+  /// rows 263 and 428): Pitch keeps its old value, and the strip note says
+  /// "A pitch must be 0° or more. Edit the Pitch chip." (1.8). A forward
+  /// trig key takes the same angle.
+  pitchNeedsAnAngleOfZeroOrMore,
 
   /// A remembered angle of 90° or more tapped into Pitch: Pitch keeps its
   /// old value, and the strip note says a pitch must be under 90° (Section
@@ -2179,19 +2179,20 @@ class Tape extends Equatable {
   /// full precision behind the digits on screen, the way a converted value
   /// does ([ValueChip.exact]). The chip must be empty and under a key that
   /// takes an angle ([AngleMemory.keyTakesAnAngle]); anywhere else the tap
-  /// is refused, since the memory chip is not shown there. An angle of 0°
-  /// or less is refused into Pitch, which keeps its old value
-  /// ([TapeRefusal.pitchNeedsAnAngleAboveZero]); a forward trig key takes
-  /// it. A recalled value is finished: a digit after it starts a new chip
-  /// rather than joining it ([typeDigit]), a unit key is refused on it
+  /// is refused, since the memory chip is not shown there. A negative angle
+  /// is refused into Pitch, which keeps its old value
+  /// ([TapeRefusal.pitchNeedsAnAngleOfZeroOrMore]), where 0° goes in
+  /// (decision tree rows 263 and 428); a forward trig key takes both. A
+  /// recalled value is finished: a digit after it starts a new chip rather
+  /// than joining it ([typeDigit]), a unit key is refused on it
   /// ([pressUnit]), and ⌫ removes it whole ([backspace]).
   TapeOutcome recall(RememberedAngle angle) {
     final chip = active;
     if (chip != null && chip.entry.isEmpty) {
       if (chip.key case final key? when AngleMemory.keyTakesAnAngle(key)) {
         if (key == PlainNumberKeys.pitch) {
-          if (angle.value.degrees <= 0) {
-            return const TapeRefused(TapeRefusal.pitchNeedsAnAngleAboveZero);
+          if (angle.value.degrees < 0) {
+            return const TapeRefused(TapeRefusal.pitchNeedsAnAngleOfZeroOrMore);
           }
           if (angle.value.degrees >= _degreesInARightAngle) {
             return const TapeRefused(
