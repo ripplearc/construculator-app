@@ -40,8 +40,8 @@ void main() {
     });
 
     test('reports false instead of throwing when the platform fails', () async {
-      final launcher = UrlLauncherImpl(
-        launch: (_) async => throw PlatformException(code: 'ACTIVITY_NOT_FOUND'),
+      final launcher = launcherWith(
+        (_) async => throw PlatformException(code: 'ACTIVITY_NOT_FOUND'),
       );
 
       final opened = await launcher.openExternal('https://example.com/terms');
@@ -50,8 +50,8 @@ void main() {
     });
 
     test('reports false instead of throwing when the plugin is missing', () async {
-      final launcher = UrlLauncherImpl(
-        launch: (_) async => throw MissingPluginException('launch'),
+      final launcher = launcherWith(
+        (_) async => throw MissingPluginException('launch'),
       );
 
       final opened = await launcher.openExternal('https://example.com/terms');

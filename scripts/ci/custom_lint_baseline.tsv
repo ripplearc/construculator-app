@@ -38,8 +38,6 @@ no_direct_instantiation	test/libraries/calculation/units/data/repositories/calcu
 no_direct_instantiation	test/libraries/calculation/units/data/repositories/calculation_session_repository_impl_test.dart	repository = CalculationSessionRepositoryImpl(
 no_direct_instantiation	test/libraries/consent/units/data/consent_audit_metadata_impl_test.dart	metadata = ConsentAuditMetadataImpl(appVersion: '2.3.1');
 no_direct_instantiation	test/libraries/consent/units/data/repositories/consent_repository_impl_test.dart	repository = ConsentRepositoryImpl(
-no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	final launcher = UrlLauncherImpl(
-no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	final launcher = UrlLauncherImpl(
 no_direct_instantiation	test/tools/golden/units/bloc_replay_test.dart	driver = BlocScenarioDriver();
 no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [one]),
 no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [one]),
