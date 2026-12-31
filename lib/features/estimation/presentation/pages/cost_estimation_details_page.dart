@@ -425,7 +425,8 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
                     : null,
                 isEstimateEmpty: costs is CostItemsLoaded && costs.holdsNoCost,
                 onAddCost: () => unawaited(_openAddCost(context)),
-                // TODO: [CA-186] [Cost Estimation] Implement Preview Button Logic https://ripplearc.youtrack.cloud/issue/CA-186/Cost-Estimation-Implement-Preview-Button-Logic
+                // TODO: [CA-1611] Turn on Preview when the cost lines can be read. https://ripplearc.youtrack.cloud/issue/CA-1611
+                onPreview: null,
               ),
             ),
       ),
