@@ -503,6 +503,7 @@ void main() {
         labels.sizeEntryError(
           const SizeEntryLength(
             Length(48 * Length.ticksPerInch, unit: Unit.inch),
+            typed: '48in',
           ),
           field: 'Length',
         ),

@@ -360,10 +360,18 @@
         <regex pattern="List&lt;Object\?&gt; get props =&gt; \[width, height, id\];" dotAll="true" id="trades.piece_size.name_not_in_equality">
             <mutation text="List&lt;Object?&gt; get props =&gt; [width, height];"/>
         </regex>
+
+        <!-- CA-1630 (rows 434 and 496): sides compared by measure, in order -->
+        <regex pattern="width\.preciseTicks\s+==\s+other\.width\.preciseTicks\s+\&amp;\&amp;\s+height\.preciseTicks\s+==\s+other\.height\.preciseTicks;" dotAll="true" id="trades.piece_size.has_the_sides_of">
+            <mutation text="width.preciseTicks == other.width.preciseTicks;"/>
+            <mutation text="height.preciseTicks == other.height.preciseTicks;"/>
+            <mutation text="width == other.width &amp;&amp; height == other.height;"/>
+            <mutation text="width.preciseTicks == other.height.preciseTicks &amp;&amp; height.preciseTicks == other.width.preciseTicks;"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="trades" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/trades_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+        <command group="trades" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/trades_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart test/libraries/calculator_engine/units/piece_size_measure_test.dart</command>
     </commands>
 
     <threshold failure="85">

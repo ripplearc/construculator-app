@@ -717,6 +717,18 @@ class CalculatorLabelFormatter {
         reorderHandle: l10n.calculatorReorderGroupSemantics,
       );
 
+  /// The words under the size editor's field when its list already holds
+  /// [size]: "4ft x 8ft is already in the list as 48in x 96in.", or "48in x
+  /// 96in is already in the list." for a size typed as the list writes it
+  /// (decision tree rows 496, 526 and 780).
+  String sizeAlreadyListedError(CalculatorListedSize size) =>
+      size.typed == size.listedAs
+      ? l10n.calculatorSizeEditorAlreadyListedError(size.listedAs)
+      : l10n.calculatorSizeEditorAlreadyListedAsError(
+          size.typed,
+          size.listedAs,
+        );
+
   /// The words under the size editor's [field] (its name, "Length" or
   /// "Width") when it spells no size, or `null` when it does, each saying
   /// what to do next (term 2.16): "Size must be more than zero." for an

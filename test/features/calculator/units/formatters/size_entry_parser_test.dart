@@ -45,6 +45,32 @@ void main() {
       expect(inchesOf('8Feet0'), const Rational(96));
     });
 
+    test('a size is named in the units it was typed in, closed as Add closes '
+        'it, and as the table writes it when it was typed in the unit of the '
+        'table alone (rows 496 and 780)', () {
+      String typedOf(
+        String text, [
+        MeasurementSystem system = MeasurementSystem.imperial,
+      ]) => switch (parser.read(text, system)) {
+        SizeEntryLength(:final typed) => typed,
+        SizeEntryRefused(:final reason) => 'refused: $reason',
+      };
+      expect(typedOf('4Feet'), '4ft');
+      expect(typedOf('4Feet6'), '4ft 6in');
+      expect(typedOf('4FeetInch'), '48in');
+      expect(typedOf('1219.2MM'), '1219.2mm');
+      expect(typedOf('48 Inch'), '48in');
+      expect(typedOf('48Inch1/2'), '48.5in');
+      expect(typedOf('48Inch', metric), '48in');
+      expect(typedOf('1.2M', metric), '1.2m');
+      expect(typedOf('1219.2MM', metric), '1219mm');
+      const fourFeet = Length(48 * Length.ticksPerInch, unit: Unit.inch);
+      expect(
+        const SizeEntryLength(fourFeet, typed: '4ft'),
+        isNot(const SizeEntryLength(fourFeet, typed: '48in')),
+      );
+    });
+
     test('a fraction is kept exactly: 48in 1/2 is 48-1/2in, 1ft 1/16in, and '
         '1/2in alone (B1; Section 6, "Compound values and fractions")', () {
       expect(inchesOf('48Inch1/2'), const Rational(97, 2));

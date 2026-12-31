@@ -393,6 +393,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
     onEdit: (row, _) => _editRowSize(labels, state, table, row.id),
     addLabel: labels.l10n.calculatorSheetTableAddButton,
     onAdd: () => _addSize(labels, state),
+    changedRow: switch (state.sizeRowChange) {
+      CalculatorSizeRowChange(:final rowId, :final changeNumber) =>
+        CoreSizesRowChange(rowId: rowId, changeNumber: changeNumber),
+      null => null,
+    },
   );
 
   static String _spokenSize(
@@ -428,6 +433,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       state,
       resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
       startsOn: CoreSizeCardData(id: row.id, values: row.editorFields),
+      editing: (trade: row.count.trade, size: row.count.size),
       submitted: (fields, answer, isEditorOpen) => CalculatorSizeRowEdited(
         row,
         fields,
@@ -448,6 +454,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     )
     submitted,
     CoreSizeCardData? startsOn,
+    ({Trade trade, PieceSize size})? editing,
   }) async {
     _bloc.add(const CalculatorSizeEditorOpened());
     var editorOpen = true;
@@ -456,6 +463,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       state,
       resultLabel: resultLabel,
       startsOn: startsOn,
+      editing: editing,
       onSubmit: (result) => _submitSize(
         labels,
         (answer) => submitted(result.values, answer, () => editorOpen),
@@ -474,6 +482,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       state,
       resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
       startsOn: CoreSizeCardData(id: pill.id.name, values: pill.editorFields),
+      editing: state.countOnDisplay,
     );
     _bloc.add(CalculatorSizePillEdited(entry?.values ?? const []));
   }
@@ -483,6 +492,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     CalculatorState state, {
     required String resultLabel,
     CoreSizeCardData? startsOn,
+    ({Trade trade, PieceSize size})? editing,
     CoreSizeEntrySubmit? onSubmit,
   }) async {
     // The value editor over the keyboard (Section 1.5), titled "Edit size"
@@ -514,6 +524,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
           state.sizeEntry(text),
           field: fields[validatedFields++ % fields.length],
         ),
+        rowValidator: (typed) =>
+            switch (_bloc.state.listedSize(typed, editing: editing)) {
+              final listed? => labels.sizeAlreadyListedError(listed),
+              null => null,
+            },
         onSubmit: onSubmit,
       );
     } finally {

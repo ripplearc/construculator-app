@@ -4616,6 +4616,18 @@ abstract class AppLocalizations {
   /// **'Over 19,999,999.99. Type a smaller size.'**
   String get calculatorSizeEditorTooLargeError;
 
+  /// Error under a field of the calculator's size editor when the size typed is already in the list and reads there as it was typed (UX Design Doc term 2.16)
+  ///
+  /// In en, this message translates to:
+  /// **'{size} is already in the list.'**
+  String calculatorSizeEditorAlreadyListedError(String size);
+
+  /// Error under a field of the calculator's size editor when the size typed is already in the list in other units: the size as typed, then as the list writes it (UX Design Doc term 2.16)
+  ///
+  /// In en, this message translates to:
+  /// **'{typed} is already in the list as {listed}.'**
+  String calculatorSizeEditorAlreadyListedAsError(String typed, String listed);
+
   /// Head of the calculator label row for a value typed under no function key
   ///
   /// In en, this message translates to:

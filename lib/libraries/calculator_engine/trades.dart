@@ -61,6 +61,13 @@ final class PieceSize extends Equatable {
   /// be more than zero"; product owner, 5 November 2026).
   bool get hasFace => width.preciseTicks > 0 && height.preciseTicks > 0;
 
+  /// Whether [other] measures the same, whatever unit each side was typed
+  /// in and whichever stored row it is: 4ft x 8ft is 48in x 96in, and 96in x
+  /// 48in is another size (decision tree rows 434 and 496).
+  bool hasTheSidesOf(PieceSize other) =>
+      width.preciseTicks == other.width.preciseTicks &&
+      height.preciseTicks == other.height.preciseTicks;
+
   @override
   List<Object?> get props => [width, height, id];
 }

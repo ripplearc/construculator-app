@@ -655,9 +655,6 @@
         <regex pattern="on&lt;CalculatorSizeEditorClosed&gt;\(_onSizeEditorClosed\);" dotAll="true" id="calculator_bloc.size_added.unhandled">
             <mutation text=""/>
         </regex>
-        <regex pattern="final height = state\.sizeEntryLength\(widthText\);" dotAll="true" id="calculator_bloc.size_added.square_of_the_length">
-            <mutation text="final height = state.sizeEntryLength(lengthText);"/>
-        </regex>
         <regex pattern="if \(event\.fields case \[final lengthText, final widthText\]\)" dotAll="true" id="calculator_bloc.size_added.fields_swapped">
             <mutation text="if (event.fields case [final widthText, final lengthText])"/>
         </regex>
@@ -690,9 +687,6 @@
         <regex pattern="on&lt;CalculatorSizePillEdited&gt;\(_onSizePillEdited\);" dotAll="true" id="calculator_bloc.size_updated.unhandled">
             <mutation text=""/>
         </regex>
-        <regex pattern="\[final lengthText, final widthText\],\s*\(:final trade, :final size\)\?," dotAll="true" id="calculator_bloc.size_updated.fields_swapped">
-            <mutation text="[final widthText, final lengthText], (:final trade, :final size)?,"/>
-        </regex>
         <regex pattern="width: width,\s*height: height,\s*system: counted\.preferences\.system," dotAll="true" id="calculator_bloc.size_updated.on_its_side">
             <mutation text="width: height, height: width, system: counted.preferences.system,"/>
         </regex>
@@ -702,14 +696,8 @@
         <regex pattern="if \(state\.tape != counted\) return;" dotAll="true" id="calculator_bloc.size_updated.over_another_tape">
             <mutation text=""/>
         </regex>
-        <!-- T2b 3/3 (CA-1096): a field left as the editor opened it is read
-             back rounded, or a retyped field keeps the old measure; an
-             Update that changes nothing still writes, or one that changes
-             one side alone writes nothing -->
-        <regex pattern="field == state\.sizeEntryFaces\(stored\)\s*\? stored\s*: state\.sizeEntryLength\(field\);" dotAll="true" id="calculator_bloc.size_updated.untouched_field">
-            <mutation text="state.sizeEntryLength(field);"/>
-            <mutation text="stored;"/>
-        </regex>
+        <!-- T2b 3/3 (CA-1096): an Update that changes nothing still writes,
+             or one that changes one side alone writes nothing -->
         <regex pattern="if \(rowStored &amp;&amp; width == size\.width &amp;&amp; height == size\.height\) return;" dotAll="true" id="calculator_bloc.size_updated.nothing_changed">
             <mutation text=""/>
             <mutation text="if (rowStored &amp;&amp; (width == size.width || height == size.height)) return;"/>

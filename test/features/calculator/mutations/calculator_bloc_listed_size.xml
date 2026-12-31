@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: A SIZE ALREADY IN THE LIST (CA-1630) -->
+    <!-- Targets: Add and Update refuse a size their list already holds,
+         whatever unit it was typed in (rows 434, 496, 526 and 780), leave
+         out the edited row, and name the row they changed (row 230). -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_size_table.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if\s+\(size\s+==\s+null\s+\|\|\s+state\.listedSize\(fields\)\s+!=\s+null\)\s+\{" dotAll="true" id="calculator_bloc.listed_size.added_all_the_same">
+            <mutation text="if (size == null) {"/>
+        </regex>
+        <regex pattern="if\s+\(size\s+==\s+null\s+\|\|\s+listed\s+!=\s+null\)\s+\{" dotAll="true" id="calculator_bloc.listed_size.rewritten_all_the_same">
+            <mutation text="if (size == null) {"/>
+        </regex>
+        <regex pattern="if\s+\(state\.listedSize\(event\.fields,\s+editing:\s+count\)\s+!=\s+null\)\s+\{" dotAll="true" id="calculator_bloc.listed_size.pill_rewritten_all_the_same">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="state\.listedSize\(event\.fields,\s+editing:\s+count\)" dotAll="true" id="calculator_bloc.listed_size.pill_refused_for_its_own_size">
+            <mutation text="state.listedSize(event.fields)"/>
+        </regex>
+        <regex pattern="final\s+size\s+=\s+state\.editorSize\(fields,\s+editing:\s+opened\);" dotAll="true" id="calculator_bloc.listed_size.stored_side_read_back">
+            <mutation text="final size = state.editorSize(fields);"/>
+        </regex>
+        <regex pattern="state\.editorSize\(event\.fields,\s+editing:\s+size\);" dotAll="true" id="calculator_bloc.listed_size.pill_stored_side_read_back">
+            <mutation text="state.editorSize(event.fields);"/>
+        </regex>
+        <regex pattern="\(stored\)\s+\{\s+_showChangedRow\(stored,\s+emit\);\s+return\s+null;\s+\}," dotAll="true" id="calculator_bloc.changed_row.not_named">
+            <mutation text="(stored) { return null; },"/>
+        </regex>
+        <regex pattern="changeNumber:\s+\(state\.sizeRowChange\?\.changeNumber\s+\?\?\s+0\)\s+\+\s+1," dotAll="true" id="calculator_bloc.changed_row.same_number_twice">
+            <mutation text="changeNumber: 1,"/>
+        </regex>
+        <regex pattern="if\s+\(opened\s+!=\s+null\s+\&amp;\&amp;\s+field\s+==\s+sizeEntryFaces\(opened\)\)\s+\{" dotAll="true" id="calculator_state.editor_size.stored_side_read_back">
+            <mutation text="if (opened != null &amp;&amp; field.isEmpty) {"/>
+            <mutation text="if (opened != null) {"/>
+        </regex>
+        <regex pattern="final\s+height\s+=\s+_editorSide\(widthText,\s+editing\?\.height\);" dotAll="true" id="calculator_state.editor_size.sides_mixed">
+            <mutation text="final height = _editorSide(lengthText, editing?.height);"/>
+            <mutation text="final height = _editorSide(widthText, editing?.width);"/>
+        </regex>
+        <regex pattern="size:\s+PieceSize\(width:\s+width\.length,\s+height:\s+height\.length\)," dotAll="true" id="calculator_state.editor_size.fields_swapped">
+            <mutation text="size: PieceSize(width: height.length, height: width.length),"/>
+        </regex>
+        <regex pattern="typed:\s+'\$\{width\.typed\}\s+x\s+\$\{height\.typed\}'," dotAll="true" id="calculator_state.editor_size.typed_swapped">
+            <mutation text="typed: '${height.typed} x ${width.typed}',"/>
+        </regex>
+        <regex pattern="if\s+\(fields\s+case\s+\[final\s+lengthText,\s+final\s+widthText\]\)\s+\{" dotAll="true" id="calculator_state.editor_size.one_field_or_more_read">
+            <mutation text="if (fields case [final lengthText, final widthText, ...]) {"/>
+        </regex>
+        <regex pattern="if\s+\(editing\s+!=\s+null\s+\&amp;\&amp;\s+editing\.size\.hasTheSidesOf\(entry\.size\)\)\s+return\s+null;" dotAll="true" id="calculator_state.listed_size.unchanged_update_refused">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\.sizesFor\(editing\?\.trade\s+\?\?\s+Trade\.drywall\)" dotAll="true" id="calculator_state.listed_size.other_trade">
+            <mutation text=".sizesFor(Trade.drywall)"/>
+            <mutation text=".sizesFor(editing?.trade ?? Trade.masonry)"/>
+        </regex>
+        <regex pattern="\.where\(\(stored\)\s+=&gt;\s+stored\.id\s+==\s+null\s+\|\|\s+stored\.id\s+!=\s+editing\?\.size\.id\)" dotAll="true" id="calculator_state.listed_size.edited_row_compared">
+            <mutation text=""/>
+            <mutation text=".where((stored) =&gt; stored.id != editing?.size.id)"/>
+        </regex>
+        <regex pattern="\.any\(\(stored\)\s+=&gt;\s+tape\.formatter\.formatPieceSize\(stored\)\s+==\s+listedAs\);" dotAll="true" id="calculator_state.listed_size.never_listed">
+            <mutation text=".any((stored) =&gt; false);"/>
+            <mutation text=".any((stored) =&gt; stored.hasTheSidesOf(entry.size));"/>
+            <mutation text=".every((stored) =&gt; tape.formatter.formatPieceSize(stored) == listedAs);"/>
+        </regex>
+        <regex pattern="sizeRowChange,\s+toastsRaised," dotAll="true" id="calculator_state.props.size_row_change_ignored">
+            <mutation text="toastsRaised,"/>
+        </regex>
+        <regex pattern="List&lt;Object\?&gt;\s+get\s+props\s+=&gt;\s+\[rowId,\s+changeNumber\];" dotAll="true" id="calculator_size_row_change.props.number_ignored">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [rowId];"/>
+            <mutation text="List&lt;Object?&gt; get props =&gt; [changeNumber];"/>
+        </regex>
+        <regex pattern="List&lt;Object\?&gt;\s+get\s+props\s+=&gt;\s+\[typed,\s+listedAs\];" dotAll="true" id="calculator_listed_size.props">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [typed];"/>
+            <mutation text="List&lt;Object?&gt; get props =&gt; [listedAs];"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="listed_size" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_listed_size_test.dart</command>
+        <command group="listed_size" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_size_row_edited_test.dart</command>
+        <command group="listed_size" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

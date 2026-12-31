@@ -46,13 +46,7 @@ class UpdateMaterialSizeUseCase {
     ];
     final row =
         sizes.where((stored) => stored.isTheRowOf(size)).firstOrNull ??
-        sizes
-            .where(
-              (stored) =>
-                  stored.width.preciseTicks == size.width.preciseTicks &&
-                  stored.height.preciseTicks == size.height.preciseTicks,
-            )
-            .firstOrNull;
+        sizes.where((stored) => stored.piece.hasTheSidesOf(size)).firstOrNull;
     if (row != null) {
       return _repository.updateSize(row.copyWith(width: width, height: height));
     }

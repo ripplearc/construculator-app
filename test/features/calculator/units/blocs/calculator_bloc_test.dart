@@ -11122,8 +11122,14 @@ void main() {
             await stores.addSize(
               StoredSize(
                 store: SizeStore.sheet,
-                width: bloc.state.sizeEntryLength('7Inch5/8')!,
-                height: bloc.state.sizeEntryLength('15Inch5/8')!,
+                width: const SizeEntryParser().lengthOf(
+                  '7Inch5/8',
+                  MeasurementSystem.imperial,
+                )!,
+                height: const SizeEntryParser().lengthOf(
+                  '15Inch5/8',
+                  MeasurementSystem.imperial,
+                )!,
                 position: 0,
               ),
             );
@@ -11249,8 +11255,14 @@ void main() {
             await repository.addSize(
               StoredSize(
                 store: SizeStore.sheet,
-                width: bloc.state.sizeEntryLength('48Inch')!,
-                height: bloc.state.sizeEntryLength('96Inch')!,
+                width: const SizeEntryParser().lengthOf(
+                  '48Inch',
+                  MeasurementSystem.imperial,
+                )!,
+                height: const SizeEntryParser().lengthOf(
+                  '96Inch',
+                  MeasurementSystem.imperial,
+                )!,
                 position: 0,
               ),
             );
@@ -11322,7 +11334,7 @@ void main() {
             ),
           ),
         );
-        expect(imperial.sizeEntryLength('0.4MM'), isNotNull);
+        expect(imperial.sizeEntry('0.4MM'), isA<SizeEntryLength>());
         expect(
           metric.sizeEntry('0.4MM'),
           const SizeEntryRefused(
@@ -11332,13 +11344,11 @@ void main() {
           ),
         );
         for (final state in [imperial, metric]) {
-          expect(state.sizeEntryLength('1200'), isNull);
           expect(
             state.sizeEntry('1200'),
             const SizeEntryRefused(SizeEntryRefusal.noUnit, typed: '1200'),
           );
         }
-        expect(metric.sizeEntryLength('0'), isNull);
         expect(
           metric.sizeEntry('0'),
           const SizeEntryRefused(SizeEntryRefusal.zero),

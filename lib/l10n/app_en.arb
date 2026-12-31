@@ -4274,6 +4274,30 @@
   "@calculatorSizeEditorTooLargeError": {
     "description": "Error under a field of the calculator's size editor when the size is above the largest number the calculator writes (UX Design Doc term 2.16)"
   },
+  "calculatorSizeEditorAlreadyListedError": "{size} is already in the list.",
+  "@calculatorSizeEditorAlreadyListedError": {
+    "description": "Error under a field of the calculator's size editor when the size typed is already in the list and reads there as it was typed (UX Design Doc term 2.16)",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "48in x 96in"
+      }
+    }
+  },
+  "calculatorSizeEditorAlreadyListedAsError": "{typed} is already in the list as {listed}.",
+  "@calculatorSizeEditorAlreadyListedAsError": {
+    "description": "Error under a field of the calculator's size editor when the size typed is already in the list in other units: the size as typed, then as the list writes it (UX Design Doc term 2.16)",
+    "placeholders": {
+      "typed": {
+        "type": "String",
+        "example": "4ft x 8ft"
+      },
+      "listed": {
+        "type": "String",
+        "example": "48in x 96in"
+      }
+    }
+  },
   "calculatorLabelValue": "Value",
   "@calculatorLabelValue": {
     "description": "Head of the calculator label row for a value typed under no function key"
