@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR PAGE: A SIZE ALREADY IN THE LIST (CA-1630) -->
+    <!-- Targets: the error under the size editor's field on Add and on
+         both Updates, its two wordings, and the changed row that the table
+         brings into view and flashes (rows 230, 496, 526 and 780). -->
+
+    <files>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="switch\s+\(_bloc\.state\.listedSize\(typed,\s+editing:\s+editing\)\)\s+\{" dotAll="true" id="calculator_page.listed_size.never_refused">
+            <mutation text="switch (_bloc.state.listedSize(const [])) {"/>
+            <mutation text="switch (_bloc.state.listedSize(typed)) {"/>
+        </regex>
+        <regex pattern="editing:\s+\(trade:\s+row\.count\.trade,\s+size:\s+row\.count\.size\)," dotAll="true" id="calculator_page.listed_size.table_row_refused_for_its_own_size">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="editing:\s+state\.countOnDisplay," dotAll="true" id="calculator_page.listed_size.pill_refused_for_its_own_size">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="CoreSizesRowChange\(rowId:\s+rowId,\s+changeNumber:\s+changeNumber\)," dotAll="true" id="calculator_page.changed_row.never_shown">
+            <mutation text="null,"/>
+            <mutation text="CoreSizesRowChange(rowId: '', changeNumber: changeNumber),"/>
+            <mutation text="CoreSizesRowChange(rowId: rowId, changeNumber: 1),"/>
+        </regex>
+        <regex pattern="size\.typed\s+==\s+size\.listedAs" dotAll="true" id="calculator_label_formatter.listed_size.wordings_swapped">
+            <mutation text="size.typed != size.listedAs"/>
+            <mutation text="false"/>
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="size\.typed,\s+size\.listedAs,\s+\);" dotAll="true" id="calculator_label_formatter.listed_size.sizes_swapped">
+            <mutation text="size.listedAs, size.typed, );"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="listed_size" expected-return="0">flutter test --timeout 2s test/features/calculator/units/formatters/calculator_label_formatter_listed_size_test.dart</command>
+        <command group="listed_size" expected-return="0">flutter test --timeout 2s test/features/calculator/widgets/calculator_page_listed_size_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

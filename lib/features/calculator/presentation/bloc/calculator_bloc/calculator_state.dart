@@ -126,6 +126,10 @@ class CalculatorState extends Equatable {
   /// the next key and "+ Add size" clear it.
   final bool sizeNotAdded;
 
+  /// The stored size Add or Update last changed, `null` until one has. It
+  /// stays once its row was shown, so only a new change is shown again.
+  final CalculatorSizeRowChange? sizeRowChange;
+
   /// How many times a key has raised a message ([toast]) since the screen
   /// opened. The same guard raised twice leaves the same [toast] in the
   /// state twice over, so the page watches this count to announce it again
@@ -195,6 +199,7 @@ class CalculatorState extends Equatable {
     this.groupEditsNoticed = 0,
     this.stores = const TradeStores(),
     this.sizeNotAdded = false,
+    this.sizeRowChange,
     this.landedAnError = false,
     this.history = const [],
   });
@@ -228,6 +233,7 @@ class CalculatorState extends Equatable {
     int? groupEditsNoticed,
     TradeStores? stores,
     bool? sizeNotAdded,
+    CalculatorSizeRowChange? sizeRowChange,
     bool? landedAnError,
     List<HistoryEntry>? history,
   }) => CalculatorState(
@@ -259,6 +265,7 @@ class CalculatorState extends Equatable {
     groupEditsNoticed: groupEditsNoticed ?? this.groupEditsNoticed,
     stores: stores ?? this.stores,
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
+    sizeRowChange: sizeRowChange ?? this.sizeRowChange,
     landedAnError: landedAnError ?? this.landedAnError,
     history: history ?? this.history,
   );
@@ -618,12 +625,68 @@ class CalculatorState extends Equatable {
   String sizeEntryFaces(Length length) =>
       const SizeEntryParser().facesOf(length, tape.preferences.system);
 
-  /// The length a field of the size editor spells, or `null` for a field
-  /// the editor refuses ([sizeEntry]).
-  Length? sizeEntryLength(String text) => switch (sizeEntry(text)) {
-    SizeEntryLength(:final length) => length,
-    SizeEntryRefused() => null,
-  };
+  /// The size the editor's [fields] spell, Length (the width) then Width
+  /// (the height), or `null` while either spells none. In the editor opened
+  /// on [editing], a field that still holds what it opened with keeps the
+  /// stored side, which that text may only round.
+  PieceSize? editorSize(List<String> fields, {PieceSize? editing}) =>
+      _editorEntry(fields, editing)?.size;
+
+  /// The size the editor's [fields] spell when its list already holds it: a
+  /// size that measures or reads the same as a stored size of the trade, so
+  /// that Add and Update refuse it (decision tree rows 496, 526 and 780).
+  /// `null` for a size the store may take. The row the editor was opened on,
+  /// [editing], is left out, and so is the size it opened with, since an
+  /// Update that changes nothing is not refused. With no [editing] the size
+  /// is a new sheet.
+  CalculatorListedSize? listedSize(
+    List<String> fields, {
+    ({Trade trade, PieceSize size})? editing,
+  }) {
+    final entry = _editorEntry(fields, editing?.size);
+    if (entry == null) return null;
+    if (editing != null && editing.size.hasTheSidesOf(entry.size)) return null;
+    final listedAs = tape.formatter.formatPieceSize(entry.size);
+    final isListed = stores
+        .sizesFor(editing?.trade ?? Trade.drywall)
+        .where((stored) => stored.id == null || stored.id != editing?.size.id)
+        .any((stored) => tape.formatter.formatPieceSize(stored) == listedAs);
+    return isListed
+        ? CalculatorListedSize(typed: entry.typed, listedAs: listedAs)
+        : null;
+  }
+
+  ({PieceSize size, String typed})? _editorEntry(
+    List<String> fields,
+    PieceSize? editing,
+  ) {
+    if (fields case [final lengthText, final widthText]) {
+      final width = _editorSide(lengthText, editing?.width);
+      final height = _editorSide(widthText, editing?.height);
+      if (width != null && height != null) {
+        return (
+          size: PieceSize(width: width.length, height: height.length),
+          typed: '${width.typed} x ${height.typed}',
+        );
+      }
+    }
+    return null;
+  }
+
+  SizeEntryLength? _editorSide(String field, Length? opened) {
+    // The field shows a stored side to two decimals (7-5/8in reads 7.63in),
+    // so reading it back would round the store.
+    if (opened != null && field == sizeEntryFaces(opened)) {
+      return SizeEntryLength(
+        opened,
+        typed: tape.formatter.formatStoredLength(opened),
+      );
+    }
+    return switch (sizeEntry(field)) {
+      final SizeEntryLength entry => entry,
+      SizeEntryRefused() => null,
+    };
+  }
 
   /// Whether the detail panel has anything to show: dimension tiles or the
   /// sheet table.
@@ -1005,6 +1068,7 @@ class CalculatorState extends Equatable {
     removedResults,
     refusedUnit,
     groupEditsNoticed,
+    sizeRowChange,
     toastsRaised,
     toastClosed,
     stores,

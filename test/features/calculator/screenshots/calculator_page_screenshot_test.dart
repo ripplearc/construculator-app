@@ -688,7 +688,7 @@ void main() {
     });
 
     testWidgets('renders the size editor saying "Size not added" above '
-        'Length 4 [Feet] and Width 8 [Feet] after the store refused the '
+        'Length 4 [Feet] and Width 12 [Feet] after the store refused the '
         'size (rows 505 and 525; CA-1538)', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = ratio;
@@ -736,7 +736,11 @@ void main() {
         ),
       );
       await tester.pump();
-      for (final key in const ['calc_key_eight', 'calc_key_feet']) {
+      for (final key in const [
+        'calc_key_one',
+        'calc_key_two',
+        'calc_key_feet',
+      ]) {
         await tester.tap(inEditor(find.byKey(ValueKey(key))));
         await tester.pump();
       }
@@ -753,6 +757,78 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile(
           'goldens/calculator_page/${size.width}x${size.height}/calculator_page_add_size_refused$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the size editor refusing Length 4 [Feet] and Width 8 '
+        '[Feet] under the field: "4ft x 8ft is already in the list as 48in x '
+        '96in." (row 496; CA-1630)', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      await pumpCalculatorPage(tester: tester, theme: theme);
+
+      blocOf(tester)
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorDigitPressed('8'))
+        ..add(const CalculatorDigitPressed('0'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorUnitSelected(Unit.foot));
+      await tester.pump();
+      await tester.tap(
+        find.bySemanticsLabel(
+          AppLocalizationsEn().calculatorKeypadHandleHideSemantics,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(
+        find.bySemanticsLabel(
+          AppLocalizationsEn().calculatorSheetTableAddButton,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      Finder inEditor(Finder finder) => find.descendant(
+        of: find.byType(CoreValueEditorSheet),
+        matching: finder,
+      );
+      for (final key in const ['calc_key_four', 'calc_key_feet']) {
+        await tester.tap(inEditor(find.byKey(ValueKey(key))));
+        await tester.pump();
+      }
+      await tester.tap(
+        inEditor(
+          find.text('${AppLocalizationsEn().calculatorSizeEditorWidthField}*'),
+        ),
+      );
+      await tester.pump();
+      for (final key in const ['calc_key_eight', 'calc_key_feet']) {
+        await tester.tap(inEditor(find.byKey(ValueKey(key))));
+        await tester.pump();
+      }
+      await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        inEditor(
+          find.text(
+            AppLocalizationsEn().calculatorSizeEditorAlreadyListedAsError(
+              '4ft x 8ft',
+              '48in x 96in',
+            ),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_add_size_listed$suffix.png',
         ),
       );
     });

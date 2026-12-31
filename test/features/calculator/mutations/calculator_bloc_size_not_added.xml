@@ -27,17 +27,14 @@
         <regex pattern="on&lt;CalculatorSizeSubmitted&gt;\(_onSizeSubmitted\);" dotAll="true" id="calculator_bloc.size_added.unhandled.repaired">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(fields case \[final lengthText, final widthText\]\) \{\s*final width = state" dotAll="true" id="calculator_bloc.size_added.fields_swapped.repaired">
-            <mutation text="if (fields case [final widthText, final lengthText]) { final width = state"/>
-        </regex>
         <regex pattern="CalculatorFailure\(errorType: CalculatorErrorType\.notSignedIn\) =&gt;\s*null," dotAll="true" id="calculator_bloc.size_submitted.signed_out_told">
             <mutation text="CalculatorFailure(errorType: CalculatorErrorType.notSignedIn) =&gt; const CalculatorSizeNotAddedToast(),"/>
         </regex>
-        <regex pattern="_ =&gt; const CalculatorSizeNotAddedToast\(\),\s*\},\s*\(_\) =&gt; null," dotAll="true" id="calculator_bloc.size_submitted.refusal_closes">
-            <mutation text="_ =&gt; null, }, (_) =&gt; null,"/>
+        <regex pattern="_ =&gt; const CalculatorSizeNotAddedToast\(\),\s*\},\s*\(stored\) \{" dotAll="true" id="calculator_bloc.size_submitted.refusal_closes">
+            <mutation text="_ =&gt; null, }, (stored) {"/>
         </regex>
-        <regex pattern="if \(size == null\) return const CalculatorSizeNotAddedToast\(\);\s*return _storeAnswer\(\s*await _addMaterialSize" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
-            <mutation text="if (size == null) return null; return _storeAnswer(await _addMaterialSize"/>
+        <regex pattern="if \(size == null \|\| state\.listedSize\(fields\) != null\) \{" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
+            <mutation text="if (size == null) return null; if (state.listedSize(fields) != null) {"/>
         </regex>
         <regex pattern="answer\.complete\(said\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
             <mutation text="answer.complete(null);"/>
@@ -55,9 +52,9 @@
             <mutation text="said != null"/>
             <mutation text="!isEditorOpen()"/>
         </regex>
-        <regex pattern="emit,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_alert">
-            <mutation text="emit, state.copyWith(sizeNotAdded: false, toastClosed: false)"/>
-            <mutation text="emit, state.copyWith(sizeNotAdded: true, toastClosed: true)"/>
+        <regex pattern="emit,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\),\s*\);\s*said = null;" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_alert">
+            <mutation text="emit, state.copyWith(sizeNotAdded: false, toastClosed: false)); said = null;"/>
+            <mutation text="emit, state.copyWith(sizeNotAdded: true, toastClosed: true)); said = null;"/>
         </regex>
         <regex pattern="said = null;\s*\}\s*answer" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_still_answered">
             <mutation text="} answer"/>

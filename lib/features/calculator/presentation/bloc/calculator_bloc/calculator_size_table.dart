@@ -21,6 +21,43 @@ class CalculatorSizeTable extends Equatable {
   List<Object?> get props => [areaText, rows];
 }
 
+/// A size typed in the size editor that its list already holds, which Add
+/// and Update refuse (decision tree rows 496, 526 and 780).
+class CalculatorListedSize extends Equatable {
+  /// The size as typed (4ft x 8ft).
+  final String typed;
+
+  /// The same size as the list writes it (48in x 96in).
+  final String listedAs;
+
+  /// Creates the pair.
+  const CalculatorListedSize({required this.typed, required this.listedAs});
+
+  @override
+  List<Object?> get props => [typed, listedAs];
+}
+
+/// The stored size that Add or Update last changed, whose row the page
+/// brings into view and flashes (decision tree row 230).
+class CalculatorSizeRowChange extends Equatable {
+  /// The [CalculatorSizeRow.id] of the row, which a new row has once the
+  /// table lists it.
+  final String rowId;
+
+  /// How many sizes Add and Update have stored since the screen opened, so
+  /// that a second change of one row is told apart from the first.
+  final int changeNumber;
+
+  /// Creates the change numbered [changeNumber], made to the row [rowId].
+  const CalculatorSizeRowChange({
+    required this.rowId,
+    required this.changeNumber,
+  });
+
+  @override
+  List<Object?> get props => [rowId, changeNumber];
+}
+
 /// One row of the sheet table: a stored size and how many of it cover the
 /// area.
 class CalculatorSizeRow extends Equatable {

@@ -2785,6 +2785,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Over 19,999,999.99. Type a smaller size.';
 
   @override
+  String calculatorSizeEditorAlreadyListedError(String size) {
+    return '$size is already in the list.';
+  }
+
+  @override
+  String calculatorSizeEditorAlreadyListedAsError(String typed, String listed) {
+    return '$typed is already in the list as $listed.';
+  }
+
+  @override
   String get calculatorLabelValue => 'Value';
 
   @override

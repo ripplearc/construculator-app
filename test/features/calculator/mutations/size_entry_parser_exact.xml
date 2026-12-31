@@ -44,6 +44,22 @@
         <regex pattern="buffer\.tokens\.last\.denominator\s*==\s*null\s*\?\s*SizeEntryRefusal\.tooLarge\s*:\s*SizeEntryRefusal\.unfinished," dotAll="true" id="size_entry_parser.too_large.under_the_line">
             <mutation text="SizeEntryRefusal.tooLarge,"/>
         </regex>
+
+        <!-- CA-1630 (rows 496 and 780): the words for a listed size quote the
+             field as typed, and as the table writes it in its own unit -->
+        <regex pattern="\?\s+writer\.formatStoredLength\(length\)\s+:\s+closed\.text," dotAll="true" id="size_entry_parser.typed.always_as_typed">
+            <mutation text="? closed.text : closed.text,"/>
+            <mutation text="? writer.formatStoredLength(length) : writer.formatStoredLength(length),"/>
+        </regex>
+        <regex pattern="closed\.tokens\.every\(\(token\)\s+=&gt;\s+token\.unit\s+==\s+tableUnit\)" dotAll="true" id="size_entry_parser.typed.any_token">
+            <mutation text="closed.tokens.any((token) =&gt; token.unit == tableUnit)"/>
+        </regex>
+        <regex pattern="MeasurementSystem\.metric\s+=&gt;\s+Unit\.millimetre," dotAll="true" id="size_entry_parser.typed.table_unit">
+            <mutation text="MeasurementSystem.metric =&gt; Unit.inch,"/>
+        </regex>
+        <regex pattern="List&lt;Object\?&gt;\s+get\s+props\s+=&gt;\s+\[length,\s+typed\];" dotAll="true" id="size_entry_length.props.typed_ignored">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [length];"/>
+        </regex>
     </rules>
 
     <commands>

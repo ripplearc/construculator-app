@@ -232,7 +232,10 @@ void main() {
         stores.writeFailure = const CalculatorFailure(
           errorType: CalculatorErrorType.storageError,
         );
-        expect(await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']), isNull);
+        expect(
+          await submitFromAClosedEditor(bloc, ['4Feet', '12Feet']),
+          isNull,
+        );
         expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
         expect(bloc.state.toastClosed, isFalse);
         expect(bloc.state.toastsRaised, 1);
@@ -255,7 +258,7 @@ void main() {
         stores.writeFailure = const CalculatorFailure(
           errorType: CalculatorErrorType.storageError,
         );
-        await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']);
+        await submitFromAClosedEditor(bloc, ['4Feet', '12Feet']);
         expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
         bloc.add(const CalculatorKeySelected('lbs'));
         await bloc.stream.firstWhere((state) => state.refusal != null);
@@ -276,7 +279,10 @@ void main() {
           (state) => state.materialCounts.isNotEmpty,
         );
         stores.writeError = StateError('the store broke');
-        expect(await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']), isNull);
+        expect(
+          await submitFromAClosedEditor(bloc, ['4Feet', '12Feet']),
+          isNull,
+        );
       },
       verify: (bloc) =>
           expect(bloc.state.toast, const CalculatorSizeNotAddedToast()),
@@ -295,7 +301,7 @@ void main() {
         stores.writeFailure = const CalculatorFailure(
           errorType: CalculatorErrorType.storageError,
         );
-        await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']);
+        await submitFromAClosedEditor(bloc, ['4Feet', '12Feet']);
         expect(bloc.state.sizeNotAdded, isTrue);
         bloc.add(const CalculatorSizeEditorOpened());
         await bloc.stream.firstWhere((state) => !state.sizeNotAdded);
@@ -303,7 +309,10 @@ void main() {
         final added = bloc.stream.firstWhere(
           (state) => state.materialCounts.length == 4,
         );
-        expect(await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']), isNull);
+        expect(
+          await submitFromAClosedEditor(bloc, ['4Feet', '12Feet']),
+          isNull,
+        );
         await added;
       },
       verify: (bloc) {
@@ -329,7 +338,7 @@ void main() {
         stores.writeFailure = const CalculatorFailure(
           errorType: CalculatorErrorType.storageError,
         );
-        await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']);
+        await submitFromAClosedEditor(bloc, ['4Feet', '12Feet']);
         expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
         expect(bloc.state.toastClosed, isFalse);
         bloc.add(const CalculatorSizeEditorOpened());
@@ -387,7 +396,10 @@ void main() {
           (state) => state.materialCounts.isNotEmpty,
         );
         stores.signedIn = false;
-        expect(await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']), isNull);
+        expect(
+          await submitFromAClosedEditor(bloc, ['4Feet', '12Feet']),
+          isNull,
+        );
       },
       verify: (bloc) {
         expect(bloc.state.toast, isNull);

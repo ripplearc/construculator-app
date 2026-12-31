@@ -114,7 +114,11 @@ void main() {
             inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
           );
           await tester.pump();
-          for (final key in const ['calc_key_eight', 'calc_key_feet']) {
+          for (final key in const [
+            'calc_key_one',
+            'calc_key_two',
+            'calc_key_feet',
+          ]) {
             await tester.tap(inEditor(find.byKey(ValueKey(key))));
             await tester.pump();
           }
@@ -218,7 +222,11 @@ void main() {
             inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
           );
           await tester.pump();
-          for (final key in const ['calc_key_eight', 'calc_key_feet']) {
+          for (final key in const [
+            'calc_key_one',
+            'calc_key_two',
+            'calc_key_feet',
+          ]) {
             await tester.tap(inEditor(find.byKey(ValueKey(key))));
             await tester.pump();
           }

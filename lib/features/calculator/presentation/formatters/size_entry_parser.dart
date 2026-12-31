@@ -56,10 +56,16 @@ final class SizeEntryLength extends SizeEntry {
   /// The length, exact as typed.
   final Length length;
 
-  const SizeEntryLength(this.length);
+  /// The length in the units it was typed in ("4ft"), or as the sheet table
+  /// writes it ("48.5in" for 48-1/2in) when it was typed in the table's own
+  /// unit alone.
+  final String typed;
+
+  /// The size [length], which the field spells as [typed].
+  const SizeEntryLength(this.length, {required this.typed});
 
   @override
-  List<Object?> get props => [length];
+  List<Object?> get props => [length, typed];
 }
 
 /// The field spells no size.
@@ -318,7 +324,16 @@ class SizeEntryParser {
               shownAs: shownAsZero,
             );
     }
-    return SizeEntryLength(length);
+    final tableUnit = switch (system) {
+      MeasurementSystem.imperial => Unit.inch,
+      MeasurementSystem.metric => Unit.millimetre,
+    };
+    return SizeEntryLength(
+      length,
+      typed: closed.tokens.every((token) => token.unit == tableUnit)
+          ? writer.formatStoredLength(length)
+          : closed.text,
+    );
   }
 
   bool _isALeadingZero(EntryBuffer buffer, List<String> faces, int index) =>

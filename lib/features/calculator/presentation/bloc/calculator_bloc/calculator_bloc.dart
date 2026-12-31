@@ -511,7 +511,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     emit,
     answer: event.answer,
     isEditorOpen: event.isEditorOpen,
-    write: () => _addSize(event.fields),
+    write: () => _addSize(event.fields, emit),
   );
 
   void _onSizeEditorOpened(
@@ -531,7 +531,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     emit,
     answer: event.answer,
     isEditorOpen: event.isEditorOpen,
-    write: () => _rewriteSize(event.row, event.fields),
+    write: () => _rewriteSize(event.row, event.fields, emit),
   );
 
   Future<void> _answerSizeEditor(
@@ -563,23 +563,31 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     answer.complete(said);
   }
 
-  Future<CalculatorToast?> _addSize(List<String> fields) async {
-    // The editor refuses a field that spells no size before Add, so a size
-    // the parser cannot read is answered as not added, never as added.
-    final size = _sizeOf(fields);
-    if (size == null) return const CalculatorSizeNotAddedToast();
+  Future<CalculatorToast?> _addSize(
+    List<String> fields,
+    Emitter<CalculatorState> emit,
+  ) async {
+    // The editor refuses a field that spells no size, and a size already in
+    // the list, before Add, so one that arrives here all the same is
+    // answered as not added, never as added.
+    final size = state.editorSize(fields);
+    if (size == null || state.listedSize(fields) != null) {
+      return const CalculatorSizeNotAddedToast();
+    }
     return _storeAnswer(
       await _addMaterialSize(
         trade: Trade.drywall,
         width: size.width,
         height: size.height,
       ),
+      emit,
     );
   }
 
   Future<CalculatorToast?> _rewriteSize(
     CalculatorSizeRow row,
     List<String> fields,
+    Emitter<CalculatorState> emit,
   ) async {
     // A size left as it opened is written only when its row was deleted
     // while the editor was open, and is then added back (decision tree row
@@ -592,76 +600,77 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       );
       if (stored != null) return null;
     }
-    final size = _rewrittenSizeOf(row, fields);
-    if (size == null) return const CalculatorSizeNotAddedToast();
+    final TradeCount(:trade, size: opened) = row.count;
+    final size = state.editorSize(fields, editing: opened);
+    final listed = state.listedSize(
+      fields,
+      editing: (trade: trade, size: opened),
+    );
+    if (size == null || listed != null) {
+      return const CalculatorSizeNotAddedToast();
+    }
     return _storeAnswer(
       await _updateMaterialSize(
-        trade: row.count.trade,
-        size: row.count.size,
+        trade: trade,
+        size: opened,
         width: size.width,
         height: size.height,
         system: state.tape.preferences.system,
       ),
+      emit,
     );
   }
 
-  PieceSize? _rewrittenSizeOf(CalculatorSizeRow row, List<String> fields) {
-    // A face is the stored side rounded for the table, so a field still
-    // holding the face it opened on keeps the stored side; only a retyped
-    // field is read, and a size left as it opened is not written at all.
-    if (fields case [final lengthText, final widthText]) {
-      final [openedLength, openedWidth] = row.editorFields;
-      final width = lengthText == openedLength
-          ? row.count.size.width
-          : state.sizeEntryLength(lengthText);
-      final height = widthText == openedWidth
-          ? row.count.size.height
-          : state.sizeEntryLength(widthText);
-      if (width != null && height != null) {
-        return PieceSize(width: width, height: height);
-      }
-    }
-    return null;
-  }
+  CalculatorToast? _storeAnswer(
+    Either<Failure, StoredSize> answer,
+    Emitter<CalculatorState> emit,
+  ) => answer.fold(
+    // Nobody signed in is the app's to answer, with the sign-in screen;
+    // any other refusal keeps the editor open with its words.
+    (failure) => switch (failure) {
+      CalculatorFailure(errorType: CalculatorErrorType.notSignedIn) => null,
+      _ => const CalculatorSizeNotAddedToast(),
+    },
+    (stored) {
+      _showChangedRow(stored, emit);
+      return null;
+    },
+  );
 
-  PieceSize? _sizeOf(List<String> fields) {
-    if (fields case [final lengthText, final widthText]) {
-      final width = state.sizeEntryLength(lengthText);
-      final height = state.sizeEntryLength(widthText);
-      if (width != null && height != null) {
-        return PieceSize(width: width, height: height);
-      }
-    }
-    return null;
-  }
-
-  static CalculatorToast? _storeAnswer(Either<Failure, StoredSize> stored) =>
-      stored.fold(
-        // Nobody signed in is the app's to answer, with the sign-in screen;
-        // any other refusal keeps the editor open with its words.
-        (failure) => switch (failure) {
-          CalculatorFailure(errorType: CalculatorErrorType.notSignedIn) => null,
-          _ => const CalculatorSizeNotAddedToast(),
-        },
-        (_) => null,
+  void _showChangedRow(StoredSize stored, Emitter<CalculatorState> emit) {
+    if (stored.piece.id case final rowId?) {
+      emit(
+        state.copyWith(
+          sizeRowChange: CalculatorSizeRowChange(
+            rowId: rowId,
+            changeNumber: (state.sizeRowChange?.changeNumber ?? 0) + 1,
+          ),
+        ),
       );
+    }
+  }
 
   Future<void> _onSizePillEdited(
     CalculatorSizePillEdited event,
     Emitter<CalculatorState> emit,
   ) async {
     final counted = state.tape;
-    if ((event.fields, state.countOnDisplay) case (
-      [final lengthText, final widthText],
-      (:final trade, :final size)?,
-    )) {
-      final width = _editedLength(lengthText, size.width);
-      final height = _editedLength(widthText, size.height);
-      if (width == null || height == null) return;
+    if (state.countOnDisplay case final count?) {
+      final (:trade, :size) = count;
+      final edited = state.editorSize(event.fields, editing: size);
+      if (edited == null) return;
+      final PieceSize(:width, :height) = edited;
       // A deleted row's pill goes to the store even with the size kept, so
       // it names a stored row again (rows 409, 527).
       final rowStored = state.stores.sizesFor(trade).contains(size);
       if (rowStored && width == size.width && height == size.height) return;
+      if (state.listedSize(event.fields, editing: count) != null) {
+        _emitCountingToast(
+          emit,
+          state.copyWith(sizeNotAdded: true, toastClosed: false),
+        );
+        return;
+      }
       final updated = await _updateMaterialSize(
         trade: trade,
         size: size,
@@ -676,6 +685,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           state.copyWith(sizeNotAdded: true, toastClosed: false),
         ),
         (stored) {
+          _showChangedRow(stored, emit);
           // A key pressed while the store answered put another tape on the
           // display: the store keeps the new size and that tape is left
           // as it is.
@@ -686,14 +696,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       );
     }
   }
-
-  // A field left as the editor opened it keeps the stored measure exactly:
-  // the field shows it as the pill does, to two decimals (7-5/8in reads
-  // 7.63in), and reading that back would round the store.
-  Length? _editedLength(String field, Length stored) =>
-      field == state.sizeEntryFaces(stored)
-      ? stored
-      : state.sizeEntryLength(field);
 
   void _tellUnlessSignedOut(
     Emitter<CalculatorState> emit,

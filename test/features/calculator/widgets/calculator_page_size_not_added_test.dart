@@ -187,7 +187,11 @@ void main() {
         inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
       );
       await tester.pump();
-      await typeInEditor(tester, const ['calc_key_eight', 'calc_key_feet']);
+      await typeInEditor(tester, const [
+        'calc_key_one',
+        'calc_key_two',
+        'calc_key_feet',
+      ]);
       await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
       await tester.pumpAndSettle();
 
@@ -215,7 +219,11 @@ void main() {
         inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
       );
       await tester.pump();
-      await typeInEditor(tester, const ['calc_key_eight', 'calc_key_feet']);
+      await typeInEditor(tester, const [
+        'calc_key_one',
+        'calc_key_two',
+        'calc_key_feet',
+      ]);
       await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
       await tester.pumpAndSettle();
       expect(
@@ -257,7 +265,11 @@ void main() {
         inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
       );
       await tester.pump();
-      await typeInEditor(tester, const ['calc_key_eight', 'calc_key_feet']);
+      await typeInEditor(tester, const [
+        'calc_key_one',
+        'calc_key_two',
+        'calc_key_feet',
+      ]);
       await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
       await tester.pump();
       await tester.drag(
@@ -317,7 +329,11 @@ void main() {
         inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
       );
       await tester.pump();
-      await typeInEditor(tester, const ['calc_key_eight', 'calc_key_feet']);
+      await typeInEditor(tester, const [
+        'calc_key_one',
+        'calc_key_two',
+        'calc_key_feet',
+      ]);
       await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
       await tester.pump();
       await tester.drag(
