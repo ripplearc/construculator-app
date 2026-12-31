@@ -10,8 +10,8 @@ set -euo pipefail
 # private can show up there as CONTRIBUTOR, like any stranger with one merged
 # pull request.
 #
-# Prints exactly one word on stdout. Anything unclear, such as an error of
-# GitHub, answers "false", so a problem never starts a paid build.
+# Prints exactly one word on stdout. When GitHub gives no clear answer, it prints
+# "false" and exits 1. So a problem never starts a paid build, and the job is red.
 #
 # Environment:
 #   GH_REPO, GITHUB_TOKEN   required
@@ -35,11 +35,16 @@ if ! RESPONSE=$(curl -sS --fail-with-body --max-time 20 \
   "$API_URL/repos/$GH_REPO/collaborators/$LOGIN/permission"); then
   echo "GitHub did not say which access $LOGIN has: $RESPONSE" >&2
   echo false
-  exit 0
+  exit 1
 fi
 
 # GitHub answers "write" here for the role "maintain" too.
 case "$(jq -r '.permission // empty' <<< "$RESPONSE" 2> /dev/null || true)" in
   admin | write) echo true ;;
-  *) echo false ;;
+  read | none) echo false ;;
+  *)
+    echo "GitHub did not say which access $LOGIN has: $RESPONSE" >&2
+    echo false
+    exit 1
+    ;;
 esac

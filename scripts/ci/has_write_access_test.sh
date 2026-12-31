@@ -35,9 +35,12 @@ exit "$FAKE_EXIT"
 EOF
 chmod +x "${WORK_DIR}/bin/curl"
 
-# expect <description> <true|false> <login> <answer of GitHub> [exit code of curl]
+# expect <description> <true|false|error> <login> <answer of GitHub> [exit code of curl]
+#
+# "error" is the answer "false" together with the exit code 1.
 expect() {
-  local answer
+  local answer code want="$2 0"
+  [ "$2" = "error" ] && want="false 1"
   rm -f "${WORK_DIR}/url"
   answer="$(
     cd "$WORK_DIR" &&
@@ -45,10 +48,11 @@ expect() {
       GH_REPO="owner/repo" GITHUB_TOKEN="token" \
       "$TARGET" "$3" 2>/dev/null
   )"
-  if [ "$?" -eq 0 ] && [ "$answer" = "$2" ]; then
+  code=$?
+  if [ "$answer $code" = "$want" ]; then
     echo "✅ PASS: $1"
   else
-    echo "❌ FAIL: $1 (answer: $answer)"
+    echo "❌ FAIL: $1 (answer: $answer, exit code $code)"
     FAILURES=$((FAILURES + 1))
   fi
 }
@@ -63,11 +67,11 @@ expect "a writer has access" true ana '{"permission":"write","role_name":"write"
 expect "a person with triage access has none" false ana '{"permission":"read","role_name":"triage"}'
 expect "a stranger has none" false ana '{"permission":"read","role_name":"read"}'
 expect "a person without any access has none" false ana '{"permission":"none"}'
-expect "an error of GitHub gives none" false ana '{"message":"Not Found"}' 22
-expect "an error with the word admin gives none" false ana '{"permission":"admin"}' 22
-expect "an empty answer gives none" false ana ''
-expect "an answer that is not JSON gives none" false ana 'write'
-expect "a list gives none" false ana '["write"]'
+expect "an error of GitHub gives none" error ana '{"message":"Not Found"}' 22
+expect "an error with the word admin gives none" error ana '{"permission":"admin"}' 22
+expect "an empty answer gives none" error ana ''
+expect "an answer that is not JSON gives none" error ana 'write'
+expect "a list gives none" error ana '["write"]'
 
 # shellcheck disable=SC2016 # the shell metacharacters must stay literal
 for login in '' '../../other' 'ana/permission?x=' 'dependabot[bot]' '$(touch pwned)' 'a b' $'ana\nbob'; do

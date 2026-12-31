@@ -9,18 +9,17 @@ set -uo pipefail
 # Exit 0: skip the step. Any other exit: run the step. The log always says why.
 #
 # It skips only when both are true:
-#   - ANDROID_BUILD_NEEDED is exactly "false". GitHub sends it from the
-#     #RunCheck workflow when the pull request changes no Android-related file.
+#   - ANDROID_BUILD_NEEDED is exactly "false". Our own build
+#     machine sets it when the pull request changes no Android-related file.
 #   - CM_COMMIT, the commit Codemagic builds, is exactly ANDROID_DECIDED_SHA,
-#     the commit GitHub decided for. Codemagic is started by branch name, so a
-#     commit pushed after the decision is built, not skipped.
+#     the commit the decision is for. Another commit is built, not skipped.
 # Every other case builds: no variables, another value, an empty or missing
 # commit, or a different commit.
 #
 # Environment:
 #   ANDROID_BUILD_NEEDED   "false" asks for the skip
-#   ANDROID_DECIDED_SHA    the commit GitHub decided for
-#   CM_COMMIT              set by Codemagic in every build
+#   ANDROID_DECIDED_SHA    the commit the decision is for
+#   CM_COMMIT              the built commit. Codemagic and our own machine set it
 
 NEEDED="${ANDROID_BUILD_NEEDED:-}"
 DECIDED="${ANDROID_DECIDED_SHA:-}"
@@ -39,12 +38,11 @@ if [ -z "$BUILT" ]; then
   exit 1
 fi
 if [ "$BUILT" != "$DECIDED" ]; then
-  echo "Building Android: GitHub decided for commit $DECIDED, but this build is for commit $BUILT. A newer commit was pushed after the decision."
+  echo "Building Android: the answer was decided for commit $DECIDED, but this build is for commit $BUILT."
   exit 1
 fi
 
 echo "Skipping the Android build for commit $BUILT: the pull request changes no Android-related file."
-echo "The reason is in the GitHub run of the #RunCheck comment."
 echo "The nightly Android Debug Build on main still builds it."
-echo "Write #RunCheck android to build it on this pull request."
+echo "To build it for this pull request, run ./scripts/run_check.sh --comp on your computer."
 exit 0

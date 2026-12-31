@@ -198,10 +198,36 @@ assert_true "and sends only this one" requests_sent 1
 assert_true "the #RunCheck workflow starts only the iOS build" \
   test "$(grep -F 'trigger_codemagic_builds.sh' "$REPO_ROOT/.github/workflows/run_c_check.yml" | sed 's/^ *//')" \
   = 'run: bash scripts/ci/trigger_codemagic_builds.sh "$BRANCH_NAME" ios-debug-build'
-assert_true "the #RunCheck workflow asks for write access first" \
-  grep -Fxq "    if: needs.author.outputs.allowed == 'true'" "$REPO_ROOT/.github/workflows/run_c_check.yml"
-assert_true "it asks for the person who wrote or edited the comment" \
-  grep -Fq 'PERSON: ${{ github.event.sender.login }}' "$REPO_ROOT/.github/workflows/run_c_check.yml"
+
+# has_lines <file> <line>...: these lines follow each other in the file, whatever
+# the indentation.
+has_lines() {
+  local file="$1" text
+  shift
+  text="$(printf '%s\n' "$@")"
+  [[ $'\n'"$(sed 's/^ *//' "$file")"$'\n' == *$'\n'"$text"$'\n'* ]]
+}
+RUNCHECK_YML="$REPO_ROOT/.github/workflows/run_c_check.yml"
+# shellcheck disable=SC2016 # the lines of the workflow must stay literal
+{
+  assert_true "the first job gives on only the answer of its access step" \
+    has_lines "$RUNCHECK_YML" 'outputs:' 'allowed: ${{ steps.access.outputs.allowed }}'
+  assert_true "the access step asks for the person who wrote or edited the comment" \
+    has_lines "$RUNCHECK_YML" 'PERSON: ${{ github.event.sender.login }}' 'run: |' \
+    'ALLOWED=$(bash scripts/ci/has_write_access.sh "$PERSON")' 'echo "allowed=$ALLOWED" >> "$GITHUB_OUTPUT"'
+  assert_true "only the access step says who is allowed" \
+    test "$(grep -c 'allowed=' "$RUNCHECK_YML")" -eq 1
+  assert_true "the second job waits for a yes of the first job" \
+    has_lines "$RUNCHECK_YML" 'trigger:' 'needs: author' "if: needs.author.outputs.allowed == 'true'"
+  assert_true "the iOS build starts only when it is needed" \
+    has_lines "$RUNCHECK_YML" '- name: Start the iOS build on Source Branch' \
+    "if: \"startsWith(steps.ios.outputs.decision, 'run: ')\"" 'env:'
+  assert_true "the text of the comment reaches a script only as COMMENT_BODY, never as a command" \
+    test -z "$(grep -E 'comment\.body|inputs\.comment' "$RUNCHECK_YML" |
+      grep -vE '^ *(COMMENT_BODY: \$\{\{ github\.event\.comment\.body \|\| inputs\.comment \}\}|!?contains\(github\.event\.comment\.body, .*)$')"
+}
+assert_true "no workflow calls Codemagic past the script" \
+  test -z "$(grep -rlE 'api\.codemagic\.io|CODEMAGIC_API_URL' "$REPO_ROOT/.github")"
 assert_true "a #RunCheck comment starts the workflow" \
   grep -Fq "contains(github.event.comment.body, '#RunCheck') &&" "$REPO_ROOT/.github/workflows/run_c_check.yml"
 assert_true "a #RunCheck comment with --avis starts no Codemagic build, whatever the spaces" \
