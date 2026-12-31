@@ -8,7 +8,8 @@ class PreviewBottomBar extends StatelessWidget {
   /// Key of the "Continue to send" button.
   static const continueKey = Key('preview_continue_to_send_button');
 
-  /// The Markup sheet above the button, or null while it is not built.
+  /// The Markup sheet above the button, or null while it is not built. At the
+  /// Quantities level the page puts the blue note here instead.
   final Widget? markupSheet;
 
   /// Called when "Continue to send" is tapped.
