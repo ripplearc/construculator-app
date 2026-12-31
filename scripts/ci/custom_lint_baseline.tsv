@@ -6,11 +6,11 @@ feature_module_isolation	lib/features/global_search/presentation/pages/global_se
 no_direct_instantiation	lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart	final save = _SaveInFlight(change);
 no_direct_instantiation	test/app/shell/tab_module_manager_test.dart	currentScreenTracker: CurrentScreenTracker(),
 no_direct_instantiation	test/app/shell/tab_module_manager_test.dart	currentScreenTracker: CurrentScreenTracker(),
+no_direct_instantiation	test/features/calculator/helpers/calculator_bloc_test_setup.dart	harness = CalculatorTestHarness();
+no_direct_instantiation	test/features/calculator/helpers/calculator_bloc_test_setup.dart	history = GatedHistory();
+no_direct_instantiation	test/features/calculator/helpers/calculator_bloc_test_setup.dart	stores = GatedStores();
 no_direct_instantiation	test/features/calculator/helpers/trade_stores_repository_factory.dart	dataSource: PowerSyncLocalTradeStoresDataSource(database: database),
 no_direct_instantiation	test/features/calculator/helpers/trade_stores_repository_factory.dart	return TradeStoresRepositoryImpl(
-no_direct_instantiation	test/features/calculator/units/blocs/calculator_bloc_test.dart	harness = CalculatorTestHarness();
-no_direct_instantiation	test/features/calculator/units/blocs/calculator_bloc_test.dart	history = _GatedHistory();
-no_direct_instantiation	test/features/calculator/units/blocs/calculator_bloc_test.dart	stores = _GatedStores();
 no_direct_instantiation	test/features/calculator/units/data/data_source/powersync_local_group_order_data_source_test.dart	dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
 no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
 no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	dataSource: PowerSyncLocalGroupOrderDataSource(database: database),
