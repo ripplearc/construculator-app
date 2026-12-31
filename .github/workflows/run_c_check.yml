@@ -1,11 +1,11 @@
-name: Trigger Comprehensive Check
+name: Trigger iOS Build
 on:
   issue_comment:
     types: [created, edited]
   workflow_dispatch:
     inputs:
       pr_number:
-        description: "Pull request whose branch the builds are started for."
+        description: "Pull request whose branch the iOS build is started for."
         required: true
       dry_run:
         description: "Print the Codemagic requests instead of sending them."
@@ -21,20 +21,46 @@ permissions:
   checks: read
   statuses: write
 
-# "#RunCheck --avis" asks for a run on our own build machine (avis = save
-# budget), so a #RunCheck comment with --avis anywhere starts nothing here.
+# Codemagic costs money, so a comment can start only the iOS build here, never
+# the Comprehensive Check. The Comprehensive Check runs on our own build machine
+# (Avis). A comment with --avis anywhere starts nothing here.
 jobs:
-  trigger:
+  # This repository is public, so anybody can write a comment. Only a person with
+  # write access may start a build.
+  author:
     runs-on: ubuntu-latest
-    concurrency:
-      group: runcheck-${{ github.event.issue.number || inputs.pr_number }}
-      cancel-in-progress: false
+    outputs:
+      allowed: ${{ steps.access.outputs.allowed }}
     if: |
       github.event_name == 'workflow_dispatch' ||
       (github.event.issue.pull_request &&
        github.event.comment.user.type != 'Bot' &&
        contains(github.event.comment.body, '#RunCheck') &&
        !contains(github.event.comment.body, '--avis'))
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+          persist-credentials: false
+
+      - name: Check that the person has write access
+        id: access
+        env:
+          GH_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PERSON: ${{ github.event.sender.login }}
+        run: |
+          ALLOWED=$(bash scripts/ci/has_write_access.sh "$PERSON")
+          echo "allowed=$ALLOWED" >> "$GITHUB_OUTPUT"
+          [ "$ALLOWED" = "true" ] || echo "- Nothing was started: this person has no write access" >> "$GITHUB_STEP_SUMMARY"
+
+  trigger:
+    needs: author
+    if: needs.author.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: runcheck-${{ github.event.issue.number || inputs.pr_number }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,20 +97,6 @@ jobs:
           echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
           echo "- iOS build: $DECISION" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Decide whether the Android build is needed
-        id: android
-        env:
-          GH_REPO: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.issue.number || inputs.pr_number }}
-          HEAD_SHA: ${{ steps.extract-branch.outputs.head_sha }}
-          COMMENT_BODY: ${{ github.event.comment.body || inputs.comment }}
-        run: |
-          DECISION=$(bash scripts/ci/decide_build_for_pr.sh android)
-          echo "$DECISION"
-          echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
-          echo "- Android build in the Comprehensive Check: $DECISION" >> "$GITHUB_STEP_SUMMARY"
-
       - name: List the Codemagic builds on the branch
         continue-on-error: true
         env:
@@ -115,15 +127,9 @@ jobs:
           PR_NUMBER: ${{ github.event.issue.number || inputs.pr_number }}
           HEAD_SHA: ${{ steps.extract-branch.outputs.head_sha }}
           COMMENT_BODY: ${{ github.event.comment.body || inputs.comment }}
-          SKIP_PRECHECK: ${{ vars.RUNCHECK_SKIP_PRECHECK }}
           DEDUPE_ENABLED: ${{ vars.RUNCHECK_DEDUPE == 'true' }}
-          IOS_DECISION: ${{ steps.ios.outputs.decision }}
         run: |
-          WORKFLOWS="comprehensive-check"
-          [ "$SKIP_PRECHECK" = "true" ] || WORKFLOWS="pre-check $WORKFLOWS"
-          case "$IOS_DECISION" in "run: "*) WORKFLOWS="ios-debug-build $WORKFLOWS" ;; esac
-          # shellcheck disable=SC2086 # WORKFLOWS is a list of ids
-          PLAN=$(bash scripts/ci/plan_runcheck.sh $WORKFLOWS)
+          PLAN=$(bash scripts/ci/plan_runcheck.sh ios-debug-build)
           echo "$PLAN"
           {
             echo "skip=$(jq -r '.skip | join(" ")' <<< "$PLAN")"
@@ -148,7 +154,7 @@ jobs:
           bash scripts/ci/cancel_codemagic_builds.sh $BUILD_IDS
 
       - name: Explain which builds were not started
-        if: vars.RUNCHECK_DEDUPE == 'true' && steps.plan.outputs.skip != ''
+        if: "vars.RUNCHECK_DEDUPE == 'true' && steps.plan.outputs.skip != '' && startsWith(steps.ios.outputs.decision, 'run: ')"
         continue-on-error: true
         env:
           GH_REPO: ${{ github.repository }}
@@ -157,25 +163,15 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: bash scripts/ci/post_pr_comment.sh "$PR_NUMBER" "$RUNNER_TEMP/runcheck_comment.md"
 
-      - name: Start Codemagic builds on Source Branch
+      - name: Start the iOS build on Source Branch
+        if: "startsWith(steps.ios.outputs.decision, 'run: ')"
         env:
           BRANCH_NAME: ${{ steps.extract-branch.outputs.branch_name }}
           CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           CODEMAGIC_APP_ID: ${{ secrets.CODEMAGIC_APP_ID }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
-          SKIP_WORKFLOWS: ${{ vars.RUNCHECK_SKIP_PRECHECK == 'true' && 'pre-check ' || '' }}${{ vars.RUNCHECK_DEDUPE == 'true' && steps.plan.outputs.skip || '' }}
-          IOS_DECISION: ${{ steps.ios.outputs.decision }}
-          # Only a "skip: " answer sends false. A missing answer builds Android.
-          ANDROID_BUILD_NEEDED: "${{ startsWith(steps.android.outputs.decision, 'skip: ') && 'false' || 'true' }}"
-          # The commit the Android answer is for. Codemagic skips only on this commit.
-          ANDROID_DECIDED_SHA: ${{ steps.extract-branch.outputs.head_sha }}
-        run: |
-          WORKFLOWS="pre-check comprehensive-check"
-          # The Mac build goes first: it is the short one, and with one build slot
-          # the builds run one after the other anyway.
-          case "$IOS_DECISION" in "run: "*) WORKFLOWS="ios-debug-build $WORKFLOWS" ;; esac
-          # shellcheck disable=SC2086 # WORKFLOWS is a list of ids
-          bash scripts/ci/trigger_codemagic_builds.sh "$BRANCH_NAME" $WORKFLOWS
+          SKIP_WORKFLOWS: ${{ vars.RUNCHECK_DEDUPE == 'true' && steps.plan.outputs.skip || '' }}
+        run: bash scripts/ci/trigger_codemagic_builds.sh "$BRANCH_NAME" ios-debug-build
 
       - name: Report "Ios Debug Build" as passed when no iOS build is needed
         if: ${{ !cancelled() }}
