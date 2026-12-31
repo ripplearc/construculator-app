@@ -41,8 +41,8 @@
             <mutation text="equipmentSubtotal: equipmentSubtotal,"/>
         </regex>
 
-        <regex pattern="(equipmentSubtotal,\s*unfinishedLine,\s*\];)" dotAll="true" id="unfinished.state.equality_ignores_line">
-            <mutation text="equipmentSubtotal, ];"/>
+        <regex pattern="(unfinishedLine,\s*notSyncedIds,\s*isSyncOverdue,\s*\];)" dotAll="true" id="unfinished.state.equality_ignores_line">
+            <mutation text="notSyncedIds, isSyncOverdue, ];"/>
         </regex>
 
         <regex pattern="(unfinishedLine\?\.category == type \? unfinishedLine : null)" dotAll="true" id="unfinished.state.every_section">
@@ -109,8 +109,8 @@
             <mutation text="border: false ? null"/>
         </regex>
 
-        <regex pattern="(child: isDashed\s*\? DecoratedBox\()" dotAll="true" id="unfinished.frame.no_dashes">
-            <mutation text="child: false ? DecoratedBox("/>
+        <regex pattern="(if \(!isDashed\) return card;)" dotAll="true" id="unfinished.frame.no_dashes">
+            <mutation text="return card;"/>
         </regex>
     </rules>
 
