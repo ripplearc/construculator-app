@@ -11,7 +11,8 @@ This page explains how our local validation script (`scripts/run_check.sh`) and 
 
 - Local validation entrypoint: `scripts/run_check.sh`
 - CI orchestration: `codemagic.yaml`
-- CI trigger from PR comments: `#runcheck` (case-insensitive)
+- Comprehensive Check from a PR comment: `#RunCheck --avis`. It runs on our own build machine and costs nothing
+- iOS build on Codemagic from a PR comment: `#RunCheck` (case-insensitive)
 - Toolchain manager: `fvm`
 - Primary quality gates:
    - Static analysis
@@ -187,37 +188,35 @@ Called from:
 
 ### How Codemagic is triggered
 
-Codemagic is triggered from GitHub by commenting `#runcheck` on a pull request.
+Codemagic costs money, so a comment can start only the iOS build there. No comment starts the Comprehensive Check on Codemagic.
+
+Two buttons on GitHub use the workflow file of an older commit, which may still start the paid check: "Run workflow" on a branch that is based on an older `main`, and "Re-run" on an old `#RunCheck` run. Do not use them.
 
 - Trigger source: `.github/workflows/run_c_check.yml` (`issue_comment` event).
 - Required marker: `#runcheck` in the PR comment body (case-insensitive).
 - Examples that work: `#runcheck`, `#RunCheck`, `#RUNCHECK`.
-- `#RunCheck --avis` starts nothing on Codemagic. It asks for a run on our own build machine, which saves budget. The number of spaces does not matter. The merge still needs a normal `#RunCheck`, because only Codemagic reports the required "Comprehensive Check". When a comment has `--avis` anywhere, Codemagic does not start.
+- `#RunCheck --avis` starts nothing on Codemagic. It asks for a run on our own build machine, which saves budget. The number of spaces does not matter. The merge needs the check from this run, "Avis: Comprehensive Check". The "Comprehensive Check" of a normal `#RunCheck` does not count for the merge. When a comment has `--avis` anywhere, Codemagic does not start.
 
-When triggered, the workflow starts these Codemagic pipelines for the PR source branch:
+`#RunCheck` starts one Codemagic workflow for the PR source branch: `ios-debug-build`, and only when the pull request changes an iOS-related file (see "Deciding on the iOS build in GitHub" below). Only a person with write access to this repository can start it (`scripts/ci/has_write_access.sh`), because the repository is public and anybody can write a comment.
 
-- `pre-check`
-- `comprehensive-check`
+`scripts/ci/trigger_codemagic_builds.sh` refuses every workflow except `ios-debug-build` and `android-debug-build` (the nightly Android build), so a mistake in a workflow file cannot start another paid build.
 
-`#RunCheck` also starts `ios-debug-build`, but only when the pull request changes an iOS-related file (see "Deciding on the iOS build in GitHub" below). No Codemagic build starts, waits for or reads the result of another one, so one build slot is enough.
+`comprehensive-check` stays in `codemagic.yaml` for two reasons. Our own build machine reads its steps from there. It is also the backup when that machine does not work: start it by hand on the Codemagic website. Its result does not count for the merge until an admin changes ruleset 4525023.
 
-The Comprehensive Check also runs everything the Pre-check runs (see below), so a separate Pre-check build only repeats machine start-up, analysis and the changed-test run. The Pre-check is skipped when the repository variable `RUNCHECK_SKIP_PRECHECK` is `true`. Check it with `gh variable list`. The job summary of the `#RunCheck` run says which builds were started. The ruleset "Merge to Main Branch" has no required status checks. The only required check today is "Comprehensive Check" (ruleset 4525023). Check them with `gh api repos/ripplearc/construculator-app/rules/branches/main`. To change the variable:
+The only check that a merge needs is "Avis: Comprehensive Check" (ruleset 4525023). See it with `gh api repos/ripplearc/construculator-app/rules/branches/main`. The repository variable `RUNCHECK_SKIP_PRECHECK` has no effect any more.
 
-1. To run the Pre-check on `#RunCheck` again, delete it: `gh variable delete RUNCHECK_SKIP_PRECHECK`.
-2. To skip the Pre-check again, set it: `gh variable set RUNCHECK_SKIP_PRECHECK --body true`.
+`#RunCheck ios` starts the iOS build whatever the pull request changes. A Mac build that already has a result on the commit is not started again, so use `#RunCheck force` to run it again.
 
-`#RunCheck ios` makes the decision "run" whatever the pull request changes. A Mac build that already has a result on the commit is not started again, so use `#RunCheck force` to run it again.
+The `pre-check` workflow stays in `codemagic.yaml` for manual runs on the Codemagic website. The Comprehensive Check also runs everything the Pre-check runs.
 
-The `pre-check` workflow stays in `codemagic.yaml` for manual runs.
-
-The pipelines start independently through `scripts/ci/trigger_codemagic_builds.sh`. A failure in one does not stop the others from starting. If Codemagic rejects a request, or answers without a `buildId`, the workflow run turns red instead of reporting success.
+If Codemagic rejects a request, or answers without a `buildId`, the workflow run turns red instead of reporting success.
 
 ### Deciding on the iOS build in GitHub
 
 Codemagic has to start a Mac before the first step of `ios-debug-build` can run, even when the step then does nothing, and Codemagic runs one build at a time on this account. A build that waits for another build would block the slot it waits for, so the `#RunCheck` workflow (`run_c_check.yml`) decides, and no Codemagic build does.
 
 1. **Decide:** `scripts/ci/decide_build_for_pr.sh ios` reads the names of the changed files from `GET /repos/{repo}/pulls/{number}/files`, including the old name of a renamed file, and gives them to `scripts/ci/build_needed.sh ios`. No code of the pull request is checked out or run. The workflow runs from `main` for a comment, so the rules (`build_needed.sh` and `ios_build_paths.conf`) are the ones on `main`, and a pull request cannot loosen them for its own files. The answer is one line, `run: <reason>` or `skip: <reason>`. It is `run` when a file matches an `ios` line, when a file is not listed, when the list is empty, when the comment says `#RunCheck ios`, when the list cannot be read or GitHub cuts it off at 3000 files, when the stack of a pull request that targets another branch has 300 or more changed files, and when the head commit changed after the workflow read it (checked when the pull request is first read and again just before the answer). A pull request that targets a branch other than `main` (a stacked pull request) is measured with `GET /repos/{repo}/compare/main...{head}` instead, because its own file list leaves out the branches below it. The compare call lists at most 300 files. The list covers `ios/`, `pubspec.yaml`, `pubspec.lock`, `pubspec_overrides.yaml`, `.fvmrc`, `codemagic.yaml`, `.github/workflows/run_c_check.yml`, `assets/`, `config/`, `scripts/ci/`, `l10n.yaml`, `build.yaml` and `flutter_launcher_icons-*.yaml`.
-2. **Run:** the workflow starts `ios-debug-build` first, then `pre-check` and `comprehensive-check`, and does not wait for any of them. `plan_runcheck.sh` does not start the Mac build again while one is queued or running on the commit, or after it has passed or failed, unless the comment says `#RunCheck force`. Codemagic posts the check "Ios Debug Build". It is red when the iOS build fails, and the required check then blocks the merge.
+2. **Run:** the workflow starts `ios-debug-build` and does not wait for it. `plan_runcheck.sh` does not start the Mac build again while one is queued or running on the commit, or after it has passed or failed, unless the comment says `#RunCheck force`. Codemagic posts the check "Ios Debug Build". It is red when the iOS build fails, and the required check then blocks the merge.
 3. **Skip:** the workflow posts a commit status named "Ios Debug Build" with the state success (`scripts/ci/post_ios_skip_status.sh`, `POST /repos/{repo}/statuses/{sha}`), so the required check has a result and no Mac build costs anything. It posts nothing for any other answer, so a "run" decision leaves the Codemagic check alone to gate the merge. If an earlier "skip" status is already on the commit (for example `#RunCheck ios` on a commit that was skipped), the commit has both the status and the Codemagic check with this name, and GitHub needs both to pass.
 
 Neither Codemagic workflow decides anything. `codemagic.yaml` has no iOS step in the Pre-check or the Comprehensive Check, and neither imports the `codemagic_api` group, so the Codemagic token is no longer readable by the builds of a branch. The workflow needs the `statuses: write` permission, which `run_c_check.yml` sets.
@@ -227,7 +226,7 @@ Neither Codemagic workflow decides anything. `codemagic.yaml` has no iOS step in
 - **Who can post "Ios Debug Build":** the required check needs the source "Any source" once it is added (owner action below), because a commit status is not a Codemagic check run. Anyone with write access to the repository can post a status with that name. They can already push code, and `scripts/ci/` and the workflows need code-owner approval (`.github/CODEOWNERS`, ruleset "Protect Config Files") before they merge.
 - **Manual runs:** `workflow_dispatch` uses the files of the branch it is started on, not those on `main`, so use it only on a branch you trust.
 - **A run before the merge:** a `#RunCheck` comment runs `run_c_check.yml` from `main`, so a change to the workflow is shown with `gh workflow run run_c_check.yml --ref <branch> -f pr_number=<N> -f dry_run=false`. Codemagic reads `codemagic.yaml` from the branch it builds.
-- **Safety net:** the nightly iOS build on `main` (see below). Code analysis and the tests in the Comprehensive Check still compile the Dart code on every comment.
+- **Safety net:** the nightly iOS build on `main` (see below). Code analysis and the tests in the Comprehensive Check still compile the Dart code before each merge.
 - **New top-level paths:** `build_needed_test.sh` fails until every top-level path in the repository is classified in `ios_build_paths.conf` and in `android_build_paths.conf`, so a new directory cannot be forgotten.
 
 **Owner action, after the merge:** "Ios Debug Build" is not a required check today, so a red Mac build does not block a merge yet. Add it to the required checks with the source "Any source". A Codemagic-only source does not count the status that the workflow posts, so a pull request with no iOS file could never merge. Delete the Codemagic variable `IOS_SKIP_ENABLED` if it is still set, because nothing reads it.
@@ -238,23 +237,22 @@ A change to a workflow file, to `.github/CODEOWNERS`, or to another protected fi
 
 The owner decided this on 2026-12-22. No test uses the APK. Most pull requests change only Dart code. Building the APK on those pull requests cost about $9.73 a week of Linux build time. The nightly Android build on `main` still builds every day that `main` changed (see "Nightly Android debug build").
 
-The Android build is a step inside the Comprehensive Check. It is not its own Codemagic build. So GitHub decides, and the Comprehensive Check reads the answer from one variable.
+The Android build is a step inside the Comprehensive Check. Our own build machine runs this check, decides, and gives the step the answer in two variables. A Comprehensive Check started by hand on the Codemagic website gets no answer, so it always builds Android.
 
-1. **Decide:** the `#RunCheck` workflow runs `scripts/ci/decide_build_for_pr.sh android`. This is the same script as for iOS, with the list `android_build_paths.conf`. All the iOS rules above apply: the names come from the GitHub API, the rules come from `main`, a stacked pull request is compared with `main`, and anything unclear answers `run`.
-2. **Pass the answer:** only a `skip: ` answer makes `trigger_codemagic_builds.sh` send `ANDROID_BUILD_NEEDED=false` to Codemagic. Every other answer, an empty answer, or no variable at all sends `true`. It also sends `ANDROID_DECIDED_SHA`, the commit the answer is for. Without that commit it sends `true`.
-3. **Build or skip:** in the Comprehensive Check, "Generate env file" and "Build Android Debug" first run `scripts/ci/android_build_step_should_skip.sh`. The steps end at once only when `ANDROID_BUILD_NEEDED` is exactly `false` and `CM_COMMIT` (the commit Codemagic builds) is exactly `ANDROID_DECIDED_SHA`. Every other case builds, and the log says why. No other step reads the env file or the flavor manifest. So a Comprehensive Check started by hand in Codemagic, or from a branch based on an older `main`, still builds.
-4. **A push after the decision:** Codemagic is started by branch name, so it builds the newest commit of the branch. If a commit is pushed after GitHub decided, `CM_COMMIT` differs from `ANDROID_DECIDED_SHA`, and the Android build runs.
+1. **Decide:** the build machine compares the changed files with `main` and gives their names to `scripts/ci/build_needed.sh android`, with the list `android_build_paths.conf`. Both files come from `main`, so a pull request cannot loosen the rules for its own files.
+2. **Pass the answer:** only a `skip: ` answer sets `ANDROID_BUILD_NEEDED=false`, together with `ANDROID_DECIDED_SHA`, the commit the answer is for.
+3. **Build or skip:** in the Comprehensive Check, "Generate env file" and "Build Android Debug" first run `scripts/ci/android_build_step_should_skip.sh`. The steps end at once only when `ANDROID_BUILD_NEEDED` is exactly `false` and `CM_COMMIT` (the commit Codemagic builds) is exactly `ANDROID_DECIDED_SHA`. Every other case builds, and the log says why. No other step reads the env file or the flavor manifest.
 
 The list covers `android/`, `pubspec.yaml`, `pubspec.lock`, `pubspec_overrides.yaml`, `.fvmrc`, `.fvm/`, `codemagic.yaml`, `.github/workflows/run_c_check.yml`, `.github/workflows/nightly_android_build.yml`, `assets/`, `config/`, `scripts/ci/`, `l10n.yaml`, `build.yaml`, `flutter_launcher_icons-*.yaml`, and the two Dart files that `resolve_build_features.dart` reads: `lib/libraries/config/feature_availability.dart` and `lib/libraries/config/build_features.dart`. Native plugins come from `pubspec.yaml` and `pubspec.lock`, so a plugin change builds. A file the list does not mention builds. When you are not sure, add a path as `android`. A missed build costs more than a spare one.
 
-- **Force it:** `#RunCheck android` always builds Android. `plan_runcheck.sh` also starts a finished Comprehensive Check again for this word, because the finished one may have skipped the build. It never starts a second copy of a running one. To force both platforms, write `#RunCheck ios #RunCheck android`. `#RunCheck ios android` forces only iOS, because each word must follow its own `#RunCheck`.
-- **Force does not build Android:** `#RunCheck force` starts the Comprehensive Check again, but it still skips the Android build when no Android-related file changed. Write `#RunCheck android` to build it.
+- **No word forces it:** `#RunCheck android` does the same as `#RunCheck`: it does not build Android. To build Android for a pull request that changed no Android-related file, build it locally with `./scripts/run_check.sh --comp`.
 - **No ruleset change:** the Comprehensive Check still posts one check. A skipped step lets it pass. No new status is posted for Android.
-- **Where to read the reason:** the job summary of the GitHub run for the `#RunCheck` comment has a line "Android build in the Comprehensive Check". The Codemagic log says whether the build was skipped, and for which commit.
-- **Tests:** `android_build_step_should_skip_test.sh` tests the script. It also checks that both Codemagic steps call it and stop only when it says skip, and that `run_c_check.yml` sends `false` only on a `skip: ` answer.
+- **Where to read the reason:** the pull request comment with the result says why Android was built or skipped.
+- **Tests:** `android_build_step_should_skip_test.sh` tests the script. It also checks that both Codemagic steps call it and stop only when it says skip.
 
+### No second iOS build for the same commit
 
-Writing `#RunCheck` twice on the same commit starts every build twice and gives the same answer. Pushing a fix while an earlier run is still going keeps paying for a run on an outdated commit. `scripts/ci/plan_runcheck.sh` plans both:
+Writing `#RunCheck` twice on the same commit would build iOS twice and give the same answer. Pushing a fix while an earlier run is still going keeps paying for a run on an outdated commit. `scripts/ci/plan_runcheck.sh` plans both:
 
 - **Skip:** a workflow is not started when Codemagic already has a check run for it on the pull request head commit that is queued, running, passed or failed. A canceled or timed-out run is not a result. The workflow then comments on the pull request, listing each skipped build with its result and link.
 - **Force:** `#RunCheck force` starts a workflow again after a finished run, for example after a flaky test or a network error. It never starts a second copy of a build that is still running.
@@ -278,7 +276,7 @@ GitHub runs an `issue_comment` workflow from the version on `main`, so a `#RunCh
 gh workflow run run_c_check.yml --ref <branch> -f pr_number=<PR number> -f dry_run=true
 ```
 
-With `dry_run=true` the workflow looks up the PR's branch, prints the request it would send for each pipeline, and sends nothing. Use `-f dry_run=false` only when a real build is wanted.
+With `dry_run=true` the workflow looks up the PR's branch, prints the request it would send for the iOS build, and sends nothing. Use `-f dry_run=false` only when a real build is wanted.
 
 `scripts/ci/trigger_codemagic_builds_test.sh` covers the script itself with a fake `curl`, and runs as part of `./scripts/run_check.sh --pre`.
 
@@ -303,7 +301,7 @@ CI mirrors this quick check:
   - A new `lib/` file that no changed test covers fails (CA-658).
   - New files must meet `ARC_CODE_COVERAGE_TARGET`, or `CODE_COVERAGE_MINIMUM` when the last commit message has `#DeltaCoverageLow` or `DCL`. A missing variable fails the step instead of skipping the check.
   - A change with no `lib/` file, for example only `scripts/`, passes (CA-1033).
-  - The base is the pull request target. When there is none, as for `#RunCheck`, it is `main`. `#RunCheck` starts builds by branch, so Codemagic gives no pull request target, and the script never compares against an empty branch name. If it cannot find the merge base it fails. It never treats that as "no tests changed".
+  - The base is the pull request target. When there is none, as in a build started by hand on the Codemagic website, it is `main`. The script never compares against an empty branch name. If it cannot find the merge base it fails. It never treats that as "no tests changed".
 - Publishes the test report to `coverage/changed/flutter.json`.
 
 Neither the Pre-check nor the Comprehensive Check does anything for iOS. The `#RunCheck` workflow decides and starts the Mac build (see "Deciding on the iOS build in GitHub").
@@ -346,7 +344,7 @@ CI mirrors this full validation:
 - Runs every `scripts/ci/*_test.sh` and `scripts/perf/*_test.sh` self-test.
 - Runs every test in a `screenshots/` folder (golden tests).
 - Runs mutation tests when mutation XML files changed from base. Only the added or changed rules run (see "Mutation testing behavior").
-- Asserts flavor/environment pairing, then builds Android debug APK (`--flavor fishfood`) to verify no build regressions. It skips these two steps when GitHub sends `ANDROID_BUILD_NEEDED=false` for the commit it builds (see "Deciding on the Android build in GitHub").
+- Asserts flavor/environment pairing, then builds Android debug APK (`--flavor fishfood`) to verify no build regressions. It skips these two steps when it gets `ANDROID_BUILD_NEEDED=false` for the commit it builds (see "Deciding on the Android build in GitHub").
 - Exports APK, coverage, test report, and mutation report artifacts.
 
 This is the heaviest local check and also the most expensive CI run. Always pass it locally before creating PR, especially for high-impact or release-sensitive changes.

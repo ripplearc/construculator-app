@@ -514,7 +514,7 @@ The project uses **CodeMagic** for continuous integration and deployment.
 
 #### 1. pre-check (Pull Request Validation)
 
-**Trigger:** Manual via `#RunCheck` comment (left out when the repository variable `RUNCHECK_SKIP_PRECHECK` is `true`, see `docs/Testing/CI-Scripts.md`)
+**Trigger:** By hand on the Codemagic website only
 **Instance:** linux_x2
 **Purpose:** Fast feedback for PRs
 
@@ -529,8 +529,8 @@ The project uses **CodeMagic** for continuous integration and deployment.
 
 #### 2. comprehensive-check (Full Validation)
 
-**Trigger:** Manual via `#RunCheck` comment or merge to main
-**Instance:** linux_x2
+**Trigger:** `#RunCheck --avis` comment. It runs on our own build machine, which costs nothing. On Codemagic it starts only by hand on the website, as a backup
+**Instance:** our own build machine (linux_x2 on Codemagic)
 **Purpose:** Full validation before merge
 
 **Checks:**
@@ -541,14 +541,14 @@ The project uses **CodeMagic** for continuous integration and deployment.
 - CI script self-tests
 - Screenshot tests
 - Mutation testing (changed configs only)
-- Android APK build (fishfood flavor), only when the pull request changes an Android-related file. GitHub decides and sends `ANDROID_BUILD_NEEDED`. `#RunCheck android` forces the build
+- Android APK build (fishfood flavor), only when the pull request changes an Android-related file. See `docs/Testing/CI-Scripts.md`
 
 **Artifacts:** APK (when it was built), coverage reports, test results, mutation reports
 **Notifications:** Email + Slack
 
 #### 3. ios-debug-build
 
-**Trigger:** Started by the `pre-check` workflow, and by the nightly build, not by `#RunCheck` itself. The Pre-check starts it only when the commit changes an iOS-related file compared with `main`; `#RunCheck ios` forces it (`docs/Testing/CI-Scripts.md`)
+**Trigger:** `#RunCheck` comment, only when the pull request changes an iOS-related file compared with `main`; `#RunCheck ios` forces it. The nightly build starts it too (`docs/Testing/CI-Scripts.md`)
 **Instance:** mac_mini_m2
 **Purpose:** iOS build validation
 
@@ -578,17 +578,14 @@ The project uses **CodeMagic** for continuous integration and deployment.
 
 ### Triggering Manual Checks
 
-To manually trigger CI checks on a PR, add a comment with:
+Two comments start checks on a PR. Only people with write access can start them.
 
-```
-#runcheck
-```
+| Comment | What starts | Where |
+|---|---|---|
+| `#RunCheck --avis` | Comprehensive Check. A merge needs it | Our own build machine, free |
+| `#RunCheck` | iOS build, only when an iOS-related file changed. `#RunCheck ios` always builds | Codemagic, paid |
 
-This will trigger the `comprehensive-check` and `pre-check` workflows. `pre-check` is left out when `RUNCHECK_SKIP_PRECHECK` is `true`. The workflow also decides from the names of the changed files whether an iOS file changed. When one did, it starts `ios-debug-build`. Otherwise it posts a passing "Ios Debug Build" status itself, so no Mac build runs.
-
-The workflow decides the Android build in the same way. When no Android-related file changed, the Comprehensive Check skips its Android build. Write `#RunCheck android` to build it anyway. To force both platforms, write `#RunCheck ios #RunCheck android`. `#RunCheck ios android` forces only iOS. `#RunCheck force` does not force the Android build.
-
-A second `#RunCheck` on a commit that already has results starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. A new `#RunCheck` cancels builds still running on older commits of the pull request. Both are off until the repository variable `RUNCHECK_DEDUPE` is `true` (`docs/Testing/CI-Scripts.md`).
+When no iOS-related file changed, `#RunCheck` posts a passing "Ios Debug Build" status itself, so no Mac build runs. A second `#RunCheck` on a commit that already has an iOS result starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. No comment starts the Comprehensive Check on Codemagic. Details in `docs/Testing/CI-Scripts.md`.
 
 ---
 

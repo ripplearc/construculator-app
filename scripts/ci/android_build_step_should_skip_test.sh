@@ -17,7 +17,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TARGET="${SCRIPT_DIR}/android_build_step_should_skip.sh"
 CODEMAGIC_YAML="${REPO_ROOT}/codemagic.yaml"
-RUNCHECK_YML="${REPO_ROOT}/.github/workflows/run_c_check.yml"
 
 FAILURES=0
 SHA_A="1111111111111111111111111111111111111111"
@@ -168,31 +167,6 @@ done
 STEP_SCRIPT="$(step_script android-debug-build "Build Android Debug")"
 assert_true "the nightly android-debug-build always builds" \
   test -n "$STEP_SCRIPT" -a -z "$(grep -F android_build_step_should_skip.sh <<< "$STEP_SCRIPT")"
-
-# --- run_c_check.yml: what the #RunCheck workflow sends --------------------
-
-START_STEP="$(awk '
-  { line = $0; sub(/^ +/, "", line) }
-  line == "- name: Start Codemagic builds on Source Branch" { in_step = 1; next }
-  in_step && line ~ /^- name:/ { exit }
-  in_step { print line }
-' "$RUNCHECK_YML")"
-
-assert_true "the #RunCheck workflow sends false only on a \"skip: \" answer" \
-  grep -Fxq "ANDROID_BUILD_NEEDED: \"\${{ startsWith(steps.android.outputs.decision, 'skip: ') && 'false' || 'true' }}\"" <<< "$START_STEP"
-assert_true "the #RunCheck workflow sends the commit it decided for" \
-  grep -Fxq 'ANDROID_DECIDED_SHA: ${{ steps.extract-branch.outputs.head_sha }}' <<< "$START_STEP"
-assert_true "the Android decision is made for the same commit" \
-  grep -Fq 'DECISION=$(bash scripts/ci/decide_build_for_pr.sh android)' "$RUNCHECK_YML"
-
-DECIDE_STEP="$(awk '
-  { line = $0; sub(/^ +/, "", line) }
-  line == "- name: Decide whether the Android build is needed" { in_step = 1; next }
-  in_step && line ~ /^- name:/ { exit }
-  in_step { print line }
-' "$RUNCHECK_YML")"
-assert_true "the Android decision gets the comment, so \"#RunCheck android\" forces the build" \
-  grep -Fxq 'COMMENT_BODY: ${{ github.event.comment.body || inputs.comment }}' <<< "$DECIDE_STEP"
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"

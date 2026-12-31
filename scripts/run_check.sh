@@ -102,6 +102,9 @@ pre_check() {
   # Self-test the Codemagic trigger script against a fake curl
   bash scripts/ci/trigger_codemagic_builds_test.sh
 
+  # Self-test who may start a paid build with a comment
+  bash scripts/ci/has_write_access_test.sh
+
   # CA-1240: CI pins no Flutter version of its own; .fvmrc is the only source
   bash scripts/ci/check_flutter_version_pins_test.sh
   bash scripts/ci/check_flutter_version_pins.sh

@@ -62,7 +62,7 @@ dart run mutation_test <config1.xml> [<config2.xml> ...] --no-builtin
 
 CI invocation (preferred for PR work): mutation tests run automatically when XML config files change. Trigger via:
 - Local: `./scripts/run_check.sh --mutations` (see `run_mutation_tests()` in `scripts/run_check.sh:202`).
-- Codemagic: comment `#runcheck` on the PR — the CI workflow runs the mutation check on changed XML configs.
+- Our own build machine: comment `#RunCheck --avis` on the PR — the CI workflow runs the mutation check on changed XML configs.
 
 **Step 3: Check the score**
 
