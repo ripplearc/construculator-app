@@ -11,6 +11,7 @@ void main() {
     late List<Uri> launchedUris;
 
     UrlLauncherImpl launcherWith(LaunchExternalApplication launch) =>
+        // ignore: no_direct_instantiation, reason: the test gives its own launch call, which UrlLauncherModule cannot take
         UrlLauncherImpl(launch: launch);
 
     UrlLauncherImpl launcherThatOpens({required bool opens}) =>

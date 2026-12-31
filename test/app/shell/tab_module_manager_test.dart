@@ -3,18 +3,6 @@ import 'package:construculator/app/shell/default_tab_providers.dart';
 import 'package:construculator/app/shell/module_model.dart';
 import 'package:construculator/app/shell/shell_module.dart';
 import 'package:construculator/app/shell/tab_module_manager.dart';
-import 'package:construculator/libraries/analytics/current_screen_tracker.dart';
-import 'package:construculator/libraries/analytics/data/repositories/no_op_analytics_repository.dart';
-import 'package:construculator/libraries/analytics/testing/fake_feature_flag_repository.dart';
-import 'package:construculator/libraries/app_lifecycle/testing/fake_app_lifecycle_wrapper.dart';
-import 'package:construculator/libraries/app_links/testing/fake_app_links_wrapper.dart';
-import 'package:construculator/libraries/config/testing/fake_app_config.dart';
-import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
-import 'package:construculator/libraries/powersync/testing/fake_powersync_database.dart';
-import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
-import 'package:construculator/libraries/session/testing/fake_session_service.dart';
-import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
-import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,20 +15,7 @@ void main() {
       late TabModuleManager manager;
 
       setUp(() {
-        final appBootstrap = AppBootstrap(
-          config: FakeAppConfig(),
-          envLoader: FakeEnvLoader(),
-          sentryWrapper: FakeSentryWrapper(),
-          supabaseWrapper: FakeSupabaseWrapper(clock: FakeClockImpl()),
-          analyticsRepository: const NoOpAnalyticsRepository(),
-          powerSyncDatabase: FakePowerSyncDatabase(),
-          featureFlagRepository: FakeFeatureFlagRepository(),
-          currentScreenTracker: CurrentScreenTracker(),
-          appLifecycleWrapper: FakeAppLifecycleWrapper(),
-          appLinksWrapper: FakeAppLinksWrapper(),
-          appVersion: '1.0.0',
-          sessionService: FakeSessionService(),
-        );
+        final appBootstrap = FakeAppBootstrapFactory.create();
         Modular.init(ShellModule(appBootstrap));
         manager = Modular.get<TabModuleManager>();
       });
@@ -85,20 +60,7 @@ void main() {
       late TabModuleManager customManager;
 
       setUp(() {
-        final appBootstrap = AppBootstrap(
-          config: FakeAppConfig(),
-          envLoader: FakeEnvLoader(),
-          sentryWrapper: FakeSentryWrapper(),
-          supabaseWrapper: FakeSupabaseWrapper(clock: FakeClockImpl()),
-          analyticsRepository: const NoOpAnalyticsRepository(),
-          powerSyncDatabase: FakePowerSyncDatabase(),
-          featureFlagRepository: FakeFeatureFlagRepository(),
-          currentScreenTracker: CurrentScreenTracker(),
-          appLifecycleWrapper: FakeAppLifecycleWrapper(),
-          appLinksWrapper: FakeAppLinksWrapper(),
-          appVersion: '1.0.0',
-          sessionService: FakeSessionService(),
-        );
+        final appBootstrap = FakeAppBootstrapFactory.create();
         module = _TestShellModule(appBootstrap);
         Modular.init(module);
         customManager = Modular.get<TabModuleManager>();
