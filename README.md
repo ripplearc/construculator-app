@@ -578,14 +578,15 @@ The project uses **CodeMagic** for continuous integration and deployment.
 
 ### Triggering Manual Checks
 
-Two comments start checks on a PR. Only people with write access can start them.
+Comments start the checks on a PR. Only people with write access can start them.
 
 | Comment | What starts | Where |
 |---|---|---|
-| `#RunCheck --avis` | Comprehensive Check. A merge needs it | Our own build machine, free |
-| `#RunCheck` | iOS build, only when an iOS-related file changed. `#RunCheck ios` always builds | Codemagic, paid |
+| `#RunCheck`, or `#RunCheck --avis` as before | Comprehensive Check. A merge needs it | Our own build machine, free |
+| the same comment | iOS build, only when an iOS-related file changed | Codemagic, paid |
+| `#RunCheck ios` | Only the iOS build, whatever changed | Codemagic, paid |
 
-When no iOS-related file changed, `#RunCheck` posts a passing "Ios Debug Build" status itself, so no Mac build runs. A second `#RunCheck` on a commit that already has an iOS result starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. No comment starts the Comprehensive Check on Codemagic. Details in `docs/Testing/CI-Scripts.md`.
+When no iOS-related file changed, the comment posts a passing "Ios Debug Build" status itself, so no Mac build runs. A second `#RunCheck` on a commit that already has an iOS result starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. No comment starts the Comprehensive Check on Codemagic. Details in `docs/Testing/CI-Scripts.md`.
 
 ---
 

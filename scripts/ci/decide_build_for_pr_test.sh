@@ -178,6 +178,13 @@ COMMENT_BODY="please #RunCheck ios" run_target
 assert_true "#RunCheck ios always runs" answer_starts_with "run: the comment says #RunCheck ios"
 assert_true "#RunCheck ios does not read the files" test ! -e "${WORK_DIR}/urls"
 
+for words in "#RunCheck --avis ios" "#RunCheck ios --avis" "#runcheck   --AVIS  IOS"; do
+  COMMENT_BODY="$words" run_target
+  assert_true "\"$words\" forces the build too" answer_starts_with "run: the comment says"
+done
+COMMENT_BODY="#RunCheck --avis" run_target
+assert_true "--avis alone forces nothing" answer_starts_with "skip: "
+
 COMMENT_BODY="#RunCheck force" run_target
 assert_true "other words do not force a run" answer_starts_with "skip:"
 

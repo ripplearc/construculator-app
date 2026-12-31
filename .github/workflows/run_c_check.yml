@@ -23,7 +23,8 @@ permissions:
 
 # Codemagic costs money, so a comment can start only the iOS build here, never
 # the Comprehensive Check. The Comprehensive Check runs on our own build machine
-# (Avis). A comment with --avis anywhere starts nothing here.
+# (Avis), which finds the same comment by itself. The iOS build needs a Mac, so
+# it is decided and started here, for "#RunCheck --avis" too.
 jobs:
   # This repository is public, so anybody can write a comment. Only a person with
   # write access may start a build.
@@ -35,8 +36,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.issue.pull_request &&
        github.event.comment.user.type != 'Bot' &&
-       contains(github.event.comment.body, '#RunCheck') &&
-       !contains(github.event.comment.body, '--avis'))
+       contains(github.event.comment.body, '#RunCheck'))
     steps:
       - uses: actions/checkout@v4
         with:

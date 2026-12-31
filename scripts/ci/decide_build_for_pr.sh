@@ -7,7 +7,9 @@ set -uo pipefail
 # Usage: ./scripts/ci/decide_build_for_pr.sh <ios|android>
 #
 #   ios       the Codemagic ios-debug-build workflow
-#   android   the "Build Android Debug" step of the Comprehensive Check
+#   android   the "Build Android Debug" step of the Comprehensive Check. No
+#             workflow asks for it now: our own build machine decides with
+#             build_needed.sh and the same list of files
 #
 # Prints one line on stdout, "run: <reason>" or "skip: <reason>", and exits 0.
 # The rules are build_needed.sh and <platform>_build_paths.conf next to this

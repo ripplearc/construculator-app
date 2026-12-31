@@ -229,9 +229,9 @@ RUNCHECK_YML="$REPO_ROOT/.github/workflows/run_c_check.yml"
 assert_true "no workflow calls Codemagic past the script" \
   test -z "$(grep -rlE 'api\.codemagic\.io|CODEMAGIC_API_URL' "$REPO_ROOT/.github")"
 assert_true "a #RunCheck comment starts the workflow" \
-  grep -Fq "contains(github.event.comment.body, '#RunCheck') &&" "$REPO_ROOT/.github/workflows/run_c_check.yml"
-assert_true "a #RunCheck comment with --avis starts no Codemagic build, whatever the spaces" \
-  grep -Fq "!contains(github.event.comment.body, '--avis'))" "$REPO_ROOT/.github/workflows/run_c_check.yml"
+  grep -Fq "contains(github.event.comment.body, '#RunCheck'))" "$REPO_ROOT/.github/workflows/run_c_check.yml"
+assert_true "a #RunCheck comment with --avis gets the same iOS decision" \
+  test "$(grep -c "contains(github.event.comment.body" "$REPO_ROOT/.github/workflows/run_c_check.yml")" -eq 1
 assert_true "the nightly build still starts the iOS build, which then always builds" \
   grep -Fq "trigger_codemagic_builds.sh main ios-debug-build" "$REPO_ROOT/.github/workflows/nightly_ios_build.yml"
 assert_true "the nightly Android build starts android-debug-build on main" \

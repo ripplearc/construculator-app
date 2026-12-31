@@ -18,8 +18,8 @@ set -euo pipefail
 # its name that is queued, running, successful or failed. A canceled or timed-out
 # run is not a result. `#RunCheck force` in the comment starts a workflow again
 # after a finished run, but never while one is still running. `#RunCheck android`
-# does the same for comprehensive-check only, because a finished Comprehensive
-# Check may have skipped its Android build.
+# does the same for comprehensive-check only. run_c_check.yml plans only
+# ios-debug-build, so that word changes nothing for a comment today.
 #
 # Environment:
 #   GH_REPO, GITHUB_TOKEN, PR_NUMBER, HEAD_SHA   required

@@ -11,8 +11,8 @@ This page explains how our local validation script (`scripts/run_check.sh`) and 
 
 - Local validation entrypoint: `scripts/run_check.sh`
 - CI orchestration: `codemagic.yaml`
-- Comprehensive Check from a PR comment: `#RunCheck --avis`. It runs on our own build machine and costs nothing
-- iOS build on Codemagic from a PR comment: `#RunCheck` (case-insensitive)
+- Comprehensive Check from a PR comment: `#RunCheck`, with or without `--avis`. It runs on our own build machine and costs nothing. The same comment starts the iOS build on Codemagic when an iOS-related file changed
+- Only the iOS build from a PR comment: `#RunCheck ios`
 - Toolchain manager: `fvm`
 - Primary quality gates:
    - Static analysis
@@ -195,7 +195,7 @@ Two buttons on GitHub use the workflow file of an older commit, which may still 
 - Trigger source: `.github/workflows/run_c_check.yml` (`issue_comment` event).
 - Required marker: `#runcheck` in the PR comment body (case-insensitive).
 - Examples that work: `#runcheck`, `#RunCheck`, `#RUNCHECK`.
-- `#RunCheck --avis` starts nothing on Codemagic. It asks for a run on our own build machine, which saves budget. The number of spaces does not matter. The merge needs the check from this run, "Avis: Comprehensive Check". The "Comprehensive Check" of a normal `#RunCheck` does not count for the merge. When a comment has `--avis` anywhere, Codemagic does not start.
+- A line that starts with `#RunCheck`, with or without `--avis`, also asks for the Comprehensive Check on our own build machine, which saves budget. Only `#RunCheck ios` without `--avis` does not. The merge needs the check from this run, "Avis: Comprehensive Check". GitHub decides about the iOS build in the same way with and without `--avis`. The two parts do not wait for each other.
 
 `#RunCheck` starts one Codemagic workflow for the PR source branch: `ios-debug-build`, and only when the pull request changes an iOS-related file (see "Deciding on the iOS build in GitHub" below). Only a person with write access to this repository can start it (`scripts/ci/has_write_access.sh`), because the repository is public and anybody can write a comment.
 
