@@ -47,8 +47,8 @@
         <regex pattern="value\.value \* _basisPointsPerPercent" dotAll="false" id="calculator.markup.rate_scaled_wrong">
             <mutation text="value.value * 10"/>
         </regex>
-        <regex pattern="null => costs," dotAll="false" id="calculator.apply.null_markup_charges_extra_cent">
-            <mutation text="null => [for (final cost in costs) cost + 1],"/>
+        <regex pattern="_CategoryAmountMarkup\(cents: 0\) =&gt; costs," dotAll="false" id="calculator.apply.null_markup_charges_extra_cent">
+            <mutation text="_CategoryAmountMarkup(cents: 0) =&gt; [for (final cost in costs) cost + 1],"/>
         </regex>
         <regex pattern="costs\[i\] \+ shares\[i\]" dotAll="false" id="calculator.apply.amount_share_subtracted">
             <mutation text="costs[i] - shares[i]"/>
@@ -56,8 +56,8 @@
         <regex pattern="amountCents: amounts\[i\]" dotAll="false" id="calculator.apply.amount_ignores_share">
             <mutation text="amountCents: costs[i]"/>
         </regex>
-        <regex pattern="sum \+ _lineCost\(line\)" dotAll="false" id="calculator.cost.sum_subtracts">
-            <mutation text="sum - _lineCost(line)"/>
+        <regex pattern="sum \+ line\.costCents" dotAll="false" id="calculator.cost.sum_subtracts">
+            <mutation text="sum - line.costCents"/>
         </regex>
         <regex pattern="_quantityScale = 1000000" dotAll="false" id="calculator.scale.quantity_scale_smaller">
             <mutation text="_quantityScale = 100000"/>
@@ -148,6 +148,27 @@
         </regex>
         <regex pattern=": _CategoryAmountMarkup\(_toCents\(value\.value\)\)" dotAll="false" id="calculator.unit_price.category_amount_uses_exact_split">
             <mutation text=": _AmountMarkup(_toCents(value.value))"/>
+        </regex>
+        <regex pattern="_PercentMarkup\(basisPoints: 0\) \|\|" dotAll="false" id="calculator.apply.zero_percent_uses_unit_price">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="null \|\|\s*_PercentMarkup\(basisPoints: 0\) \|\|\s*_CategoryAmountMarkup\(cents: 0\) =&gt; costs," dotAll="false" id="calculator.apply.zero_dollars_uses_unit_price">
+            <mutation text="null || _PercentMarkup(basisPoints: 0) =&gt; costs,"/>
+        </regex>
+        <regex pattern="line\.category == MarkupCategory\.labor" dotAll="false" id="calculator.labor.category_negated">
+            <mutation text="line.category != MarkupCategory.labor"/>
+        </regex>
+        <regex pattern="entered == 0 \? _quantityScale : entered" dotAll="false" id="calculator.labor.zero_hours_not_one">
+            <mutation text="entered"/>
+        </regex>
+        <regex pattern="entered == 0 \? _quantityScale : entered" dotAll="false" id="calculator.labor.hours_ignored">
+            <mutation text="_quantityScale"/>
+        </regex>
+        <regex pattern="BigInt\.from\(line\.costCents\) \*" dotAll="false" id="calculator.labor.price_from_unit_price">
+            <mutation text="BigInt.from(line.unitPriceCents) *"/>
+        </regex>
+        <regex pattern="quantity \* _wholeBasisPoints," dotAll="false" id="calculator.labor.whole_dropped">
+            <mutation text="quantity,"/>
         </regex>
     </rules>
 

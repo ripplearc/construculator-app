@@ -16,18 +16,21 @@ void main() {
     category: MarkupCategory.material,
     quantity: 10,
     unitPriceCents: 10000,
+    costCents: 100000,
   );
   const labor = MarkupLine(
     id: 'labor',
     category: MarkupCategory.labor,
     quantity: 2,
     unitPriceCents: 5000,
+    costCents: 10000,
   );
   const equipment = MarkupLine(
     id: 'equipment',
     category: MarkupCategory.equipment,
     quantity: 1,
     unitPriceCents: 20000,
+    costCents: 20000,
   );
 
   MarkupConfiguration percent(double value) => MarkupConfiguration(

@@ -153,10 +153,29 @@ class CostItemRepositoryImpl implements CostItemRepository {
   @override
   Future<Either<Failure, List<CostItem>>> getCostItemsForEstimate(
     String estimateId,
+  ) => _mergeWithServerLines(
+    estimateId,
+    () => localDataSource.loadCostItemsByEstimateId(estimateId),
+  );
+
+  @override
+  Future<Either<Failure, List<CostItem>>> getCountedCostItemsForEstimate(
+    String estimateId,
+  ) => _mergeWithServerLines(estimateId, () async {
+    final lines = await localDataSource.loadCostItemsByEstimateId(estimateId);
+    final refused = await localDataSource.loadRefusedCostItemsByEstimateId(
+      estimateId,
+    );
+    return [...refused, ...lines];
+  });
+
+  Future<Either<Failure, List<CostItem>>> _mergeWithServerLines(
+    String estimateId,
+    Future<List<CostItemDto>> Function() loadFromPhone,
   ) async {
     final List<CostItemDto> onThisPhone;
     try {
-      onThisPhone = await localDataSource.loadCostItemsByEstimateId(estimateId);
+      onThisPhone = await loadFromPhone();
     } catch (_) {
       return const Left(_phoneStorageFailure);
     }

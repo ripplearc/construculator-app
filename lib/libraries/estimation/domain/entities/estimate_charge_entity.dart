@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 /// in whole cents.
 ///
 /// This is the library-level view of the charge. The markup maths of CA-1502
-/// keeps its own result inside the preview feature, and CA-1611 maps one to the
+/// keeps its own result inside the preview feature, and CA-1725 maps one to the
 /// other.
 class EstimateCharge extends Equatable {
   static const int _centsPerDollar = 100;

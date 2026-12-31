@@ -18,14 +18,24 @@ class MarkupLine extends Equatable {
   /// The price of one unit in whole cents.
   final int unitPriceCents;
 
+  /// The cost of the whole line in whole cents, as the estimate shows it.
+  final int costCents;
+
   /// Creates a cost line.
   const MarkupLine({
     required this.id,
     required this.category,
     required this.quantity,
     required this.unitPriceCents,
+    required this.costCents,
   });
 
   @override
-  List<Object?> get props => [id, category, quantity, unitPriceCents];
+  List<Object?> get props => [
+    id,
+    category,
+    quantity,
+    unitPriceCents,
+    costCents,
+  ];
 }

@@ -71,22 +71,47 @@ void main() {
       );
     });
 
-    test('leaves out a line the server refused', () async {
+    test('counts a line the server refused, so the lines add up to the total '
+        r'of the estimate ($1,214.94)', () async {
+      fakeSupabase.addTableData(DatabaseConstants.costItemsTable, [
+        CostItemTestDataMapFactory.createMaterialItemData(
+          id: 'drywall',
+          estimateId: estimateId,
+          itemTotalCost: 211.34,
+        ),
+        CostItemTestDataMapFactory.createLaborItemData(
+          id: 'hang',
+          estimateId: estimateId,
+          itemTotalCost: 832,
+        ),
+      ]);
       database.seedRefusal({
-        'id': 'refused-1',
+        'id': 'paint',
         'estimate_id': estimateId,
         'line': jsonEncode({
-          'id': 'refused-1',
-          'estimate_id': estimateId,
-          'item_total_cost': 40.0,
+          ...CostItemTestDataMapFactory.createMaterialItemData(
+            id: 'paint',
+            estimateId: estimateId,
+            itemName: 'Interior paint',
+            itemTotalCost: 171.6,
+          ),
+          'calculation': 'not json',
         }),
         'reason': '42501',
         'refused_at': '2026-11-18T09:30:00.000Z',
       });
 
-      final result = await repository.getCostLines(estimateId);
+      final lines = (await repository.getCostLines(
+        estimateId,
+      )).fold((failure) => fail('Expected cost lines, got $failure'), (l) => l);
+      final total = await Modular.get<CostItemRepository>()
+          .getEstimateItemsTotal(estimateId);
 
-      expect(result.getRightOrNull(), isEmpty);
+      expect(lines.map((line) => line.id), ['drywall', 'hang', 'paint']);
+      expect(lines.last.name, 'Interior paint');
+      expect(lines.last.costCents, 17160);
+      expect(lines.fold<int>(0, (sum, line) => sum + line.costCents), 121494);
+      expect(total.getRightOrNull(), 1214.94);
     });
 
     test('gives no lines for an estimate with no cost items', () async {

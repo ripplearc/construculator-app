@@ -401,6 +401,93 @@ void main() {
       });
     });
 
+    group('getCountedCostItemsForEstimate', () {
+      void seedServer(List<String> ids) => supabase.addTableData('cost_items', [
+        for (final id in ids)
+          CostItemTestDataMapFactory.createMaterialItemData(
+            id: id,
+            estimateId: 'estimate-1',
+            itemName: 'Server copy',
+          ),
+      ]);
+
+      void seedRefusal(String id) => database.seedRefusal({
+        'id': id,
+        'estimate_id': 'estimate-1',
+        'line': jsonEncode({
+          ...CostItemTestDataMapFactory.createMaterialItemData(
+            id: id,
+            estimateId: 'estimate-1',
+            itemName: 'Refused copy',
+          ),
+          'calculation': '{}',
+        }),
+        'reason': '42501',
+        'refused_at': '2026-11-18T09:30:00.000Z',
+      });
+
+      Future<List<(String, String)>> countedLines() async =>
+          (await repository.getCountedCostItemsForEstimate('estimate-1')).fold(
+            (failure) => fail('Expected cost items, got $failure'),
+            (items) => [for (final item in items) (item.id, item.itemName)],
+          );
+
+      test('lists the server\'s lines, then the refused lines, then the lines '
+          'only on the phone', () async {
+        seedServer(['server-1']);
+        seedRefusal('refused-1');
+        await repository.addCostItemOnPhone(line());
+
+        expect(await countedLines(), [
+          ('server-1', 'Server copy'),
+          ('refused-1', 'Refused copy'),
+          ('line-1', 'Cement'),
+        ]);
+      });
+
+      test('lists the refused copy once, in place of the older copy on the '
+          'server', () async {
+        seedServer(['line-1', 'server-2']);
+        seedRefusal('line-1');
+
+        expect(await countedLines(), [
+          ('line-1', 'Refused copy'),
+          ('server-2', 'Server copy'),
+        ]);
+      });
+
+      test('lists the phone\'s copy once while a refused line is still on the '
+          'phone', () async {
+        await repository.addCostItemOnPhone(line());
+        seedRefusal('line-1');
+
+        expect(await countedLines(), [('line-1', 'Cement')]);
+      });
+
+      test('leaves the refused lines out of getCostItemsForEstimate', () async {
+        seedRefusal('refused-1');
+
+        final result = await repository.getCostItemsForEstimate('estimate-1');
+
+        expect(result.getRightOrNull(), isEmpty);
+      });
+
+      test('fails when the refusal records cannot be read', () async {
+        database.refusalReadError = StateError('database locked');
+
+        final result = await repository.getCountedCostItemsForEstimate(
+          'estimate-1',
+        );
+
+        expect(
+          result.getLeftOrNull(),
+          const EstimationFailure(
+            errorType: EstimationErrorType.unexpectedDatabaseError,
+          ),
+        );
+      });
+    });
+
     group('watchNotSyncedCostItemIds', () {
       test('lists a line waiting to upload', () async {
         await repository.addCostItemOnPhone(line());

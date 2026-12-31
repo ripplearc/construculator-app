@@ -27,6 +27,7 @@ void main() {
         category: MarkupCategory.material,
         quantity: 4,
         unitPriceCents: 2500,
+        costCents: 10000,
       ),
     ],
     quantityLines: quantityLines,
