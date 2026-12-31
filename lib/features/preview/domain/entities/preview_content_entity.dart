@@ -1,4 +1,5 @@
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_line_entity.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:equatable/equatable.dart';
@@ -7,12 +8,17 @@ import 'package:equatable/equatable.dart';
 ///
 /// A copy of it is kept when an estimate is sent. Two contents that are equal
 /// print the same document, so an undone change leaves the estimate unchanged.
+/// The quantity lines only count at the Quantities level, the only level that
+/// prints them.
 class PreviewContent extends Equatable {
   /// The estimate's name, printed under the company name.
   final String estimateName;
 
   /// The cost lines the prices are worked out from.
   final List<MarkupLine> lines;
+
+  /// The cost lines the Quantities level prints.
+  final List<QuantityLine> quantityLines;
 
   /// The markup applied to [lines].
   final MarkupConfiguration markupConfiguration;
@@ -39,6 +45,7 @@ class PreviewContent extends Equatable {
   const PreviewContent({
     required this.estimateName,
     required this.lines,
+    required this.quantityLines,
     required this.markupConfiguration,
     required this.showMarkup,
     required this.detailLevel,
@@ -52,6 +59,7 @@ class PreviewContent extends Equatable {
   List<Object?> get props => [
     estimateName,
     lines,
+    if (detailLevel == EstimateDetailLevel.quantities) quantityLines,
     markupConfiguration,
     showMarkup,
     detailLevel,

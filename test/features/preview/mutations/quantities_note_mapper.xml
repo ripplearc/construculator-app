@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- QUANTITIES NOTE MAPPER MUTATION TESTING -->
+    <!-- Targets: which saved markup the blue note names, zero markup, per-category markup -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/quantities_note_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="configuration\.overallType == MarkupType\.granular" dotAll="false" id="note.granular_check_negated">
+            <mutation text="configuration.overallType != MarkupType.granular"/>
+        </regex>
+        <regex pattern="_hasCategoryMarkup\(configuration\)\s*\?\s*const QuantitiesNotePerCategoryMarkup\(\)\s*: const QuantitiesNoteNoMarkup\(\)" dotAll="true" id="note.category_swapped">
+            <mutation text="_hasCategoryMarkup(configuration) ? const QuantitiesNoteNoMarkup() : const QuantitiesNotePerCategoryMarkup()"/>
+        </regex>
+        <regex pattern="\(markup\.value \* _basisPointsPerPercent\)\.round\(\) &gt; 0" dotAll="false" id="note.tiny_percent_is_markup">
+            <mutation text="(markup.value * _basisPointsPerPercent).round() &gt;= 0"/>
+        </regex>
+        <regex pattern="\(markup\.value \* _basisPointsPerPercent\)\.round\(\) &gt; 0" dotAll="false" id="note.percent_inverted">
+            <mutation text="(markup.value * _basisPointsPerPercent).round() &lt;= 0"/>
+        </regex>
+        <regex pattern="\(markup\.value \* _basisPointsPerPercent\)\.round\(\) &gt; 0" dotAll="false" id="note.percent_truncated">
+            <mutation text="(markup.value * _basisPointsPerPercent).floor() &gt; 0"/>
+        </regex>
+        <regex pattern="MarkupValueType\.percentage =&gt; QuantitiesNotePercentMarkup\(overall\.value\)" dotAll="false" id="note.percent_loses_value">
+            <mutation text="MarkupValueType.percentage =&gt; const QuantitiesNotePercentMarkup(0)"/>
+        </regex>
+        <regex pattern="int _toCents\(double dollars\) =&gt; \(dollars \* _centsPerDollar\)\.round\(\);" dotAll="false" id="note.amount_truncated">
+            <mutation text="int _toCents(double dollars) =&gt; (dollars * _centsPerDollar).floor();"/>
+        </regex>
+        <regex pattern="int _toCents\(double dollars\) =&gt; \(dollars \* _centsPerDollar\)\.round\(\);" dotAll="false" id="note.amount_in_dollars">
+            <mutation text="int _toCents(double dollars) =&gt; dollars.round();"/>
+        </regex>
+        <regex pattern="MarkupValueType\.amount =&gt; _toCents\(markup\.value\) &gt; 0" dotAll="false" id="note.tiny_amount_is_markup">
+            <mutation text="MarkupValueType.amount =&gt; _toCents(markup.value) &gt;= 0"/>
+        </regex>
+        <regex pattern="MarkupValueType\.amount =&gt; _toCents\(markup\.value\) &gt; 0" dotAll="false" id="note.amount_inverted">
+            <mutation text="MarkupValueType.amount =&gt; _toCents(markup.value) &lt;= 0"/>
+        </regex>
+        <regex pattern="if \(!_hasPrintableAmount\(overall\)\) return const QuantitiesNoteNoMarkup\(\);" dotAll="false" id="note.zero_overall_named">
+            <mutation text="if (_hasPrintableAmount(overall)) return const QuantitiesNoteNoMarkup();"/>
+        </regex>
+        <regex pattern="value != null &amp;&amp; _hasPrintableAmount\(value\)" dotAll="false" id="note.null_value_counts">
+            <mutation text="value == null || _hasPrintableAmount(value)"/>
+        </regex>
+        <regex pattern="value != null &amp;&amp; _hasPrintableAmount\(value\)" dotAll="false" id="note.zero_value_counts">
+            <mutation text="value != null &amp;&amp; !_hasPrintableAmount(value)"/>
+        </regex>
+        <regex pattern="configuration\.equipmentValue," dotAll="false" id="note.equipment_ignored">
+            <mutation text="null,"/>
+        </regex>
+        <regex pattern="configuration\.laborValue," dotAll="false" id="note.labor_ignored">
+            <mutation text="null,"/>
+        </regex>
+        <regex pattern="configuration\.materialValue," dotAll="false" id="note.material_ignored">
+            <mutation text="null,"/>
+        </regex>
+        <regex pattern="\.any\(\(value\)" dotAll="false" id="note.needs_every_category">
+            <mutation text=".every((value)"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="quantities_note_mapper" expected-return="0">fvm flutter test --timeout 2s test/features/preview/units/domain/mappers/quantities_note_mapper_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

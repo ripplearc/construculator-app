@@ -147,6 +147,7 @@ void main() {
           content: PreviewContent(
             estimateName: 'Bedroom 2 — flooring & drywall',
             lines: lines,
+            quantityLines: const [],
             markupConfiguration: fifteenPercent,
             showMarkup: false,
             detailLevel: EstimateDetailLevel.summary,
