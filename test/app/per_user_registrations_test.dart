@@ -1,4 +1,6 @@
 import 'package:construculator/app/per_user_registrations.dart';
+import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
+import 'package:construculator/features/calculator/domain/repositories/calculator_rates_repository.dart';
 import 'package:construculator/features/dashboard/dashboard_module.dart';
 import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 import 'package:construculator/features/estimation/domain/usecases/add_cost_estimation_usecase.dart';
@@ -48,9 +50,11 @@ void main() {
       expect(Modular.tryGet<ProjectDropdownBloc>(), isNull);
       expect(Modular.tryGet<GetProjectHeaderUseCase>(), isNull);
       expect(Modular.tryGet<AddCostEstimationUseCase>(), isNull);
+      expect(Modular.tryGet<CalculatorRatesRepository>(), isNull);
     });
 
-    test('add the company, project, dashboard, header and estimation objects', () {
+    test('add the company, project, dashboard, header, estimation and '
+        'calculator objects', () {
       sessionService.startSession();
 
       expect(Modular.tryGet<CurrentCompanyResolver>(), isNotNull);
@@ -59,6 +63,7 @@ void main() {
       expect(Modular.tryGet<ProjectDropdownBloc>(), isNotNull);
       expect(Modular.tryGet<GetProjectHeaderUseCase>(), isNotNull);
       expect(Modular.tryGet<AddCostEstimationUseCase>(), isNotNull);
+      expect(Modular.tryGet<CalculatorRatesRepository>(), isNotNull);
     });
 
     test('remove every object when the session ends', () {
@@ -75,6 +80,7 @@ void main() {
       expect(Modular.tryGet<ProjectDropdownBloc>(), isNull);
       expect(Modular.tryGet<GetProjectHeaderUseCase>(), isNull);
       expect(Modular.tryGet<AddCostEstimationUseCase>(), isNull);
+      expect(Modular.tryGet<CalculatorRatesRepository>(), isNull);
     });
 
     test('close the project dropdown when the session ends', () {
@@ -112,6 +118,28 @@ void main() {
         await streamClosed;
       },
     );
+
+    test('forget a price the last user saved when the next one signs in '
+        '(CA-1633)', () async {
+      sessionService.startSession();
+      final rates = Modular.get<CalculatorRatesRepository>();
+      await rates.updateRate(
+        const StoredRate(unit: RateUnit.squareFoot, dollars: 15),
+      );
+      final watchClosed = expectLater(
+        rates.watchRates(),
+        emitsThrough(emitsDone),
+      );
+
+      sessionService.endSession();
+      await watchClosed;
+      sessionService.startSession();
+
+      expect(
+        await Modular.get<CalculatorRatesRepository>().watchRates().first,
+        isEmpty,
+      );
+    });
 
     test('build new objects for the next session', () {
       sessionService.startSession();

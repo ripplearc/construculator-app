@@ -48,6 +48,18 @@
         <regex pattern="poundsPerCubicYard: density\.poundsPerCubicYard," dotAll="true" id="watch_trade_stores.density.value_lost">
             <mutation text="poundsPerCubicYard: 0,"/>
         </regex>
+
+        <!-- CA-1633: the rates and their waste in the snapshot -->
+        <regex pattern="rates: _ratesOf\(rates, waste\)," dotAll="true" id="watch_trade_stores.snapshot.no_rates">
+            <mutation text=""/>
+            <mutation text="rates: _ratesOf(rates, const []),"/>
+        </regex>
+        <regex pattern="dollars: rate\.dollars," dotAll="true" id="watch_trade_stores.rate.value_lost">
+            <mutation text="dollars: 0,"/>
+        </regex>
+        <regex pattern="\.where\(\(w\) =&gt; w\.unit == rate\.unit\)" dotAll="true" id="watch_trade_stores.waste.any_unit">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

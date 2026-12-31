@@ -143,6 +143,14 @@ final class Arbitration extends Equatable {
   /// [countedArea], so the caller knows when to read the densities.
   final Volume? weighedVolume;
 
+  /// The value the implications rung prices, whether or not the stores
+  /// hold a rate for its unit — a Calc or an accepted area, a volume, board
+  /// feet or a sheet count the tape ends on, or a typed value no operator
+  /// leads — or `null` when nothing on the display can be priced. A silent
+  /// strip names it too, so the caller knows when to read the rates
+  /// (CA-1633).
+  final Quantity? pricedValue;
+
   /// The value on the display in its other units, in the order the strip
   /// lists them (term 2.12); empty while the strip is silent, and for a
   /// value with no other reading.
@@ -167,6 +175,7 @@ final class Arbitration extends Equatable {
     this.countedArea,
     this.counts = const [],
     this.weighedVolume,
+    this.pricedValue,
     this.conversions = const [],
   });
 
@@ -178,6 +187,7 @@ final class Arbitration extends Equatable {
     countedArea,
     counts,
     weighedVolume,
+    pricedValue,
     conversions,
     trace,
   ];

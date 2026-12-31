@@ -529,6 +529,13 @@ class CalculatorState extends Equatable {
   /// area.
   Volume? get volumeForWeights => _arbitration.weighedVolume;
 
+  /// The value the implications rung prices (Section 9, "Cost"): a Calc or
+  /// an accepted area, a volume, board feet or a sheet count on the display;
+  /// `null` when nothing on the display can be priced. The bloc reads the
+  /// stores while this names a value, as it does for [areaForCounts] and
+  /// [volumeForWeights], so the Cost chip can come (CA-1633).
+  Quantity? get valueForCost => _arbitration.pricedValue;
+
   CalculatorSuggestion _suggestion(StripOffer offer) => CalculatorSuggestion(
     key: offer.key,
     value: offer.value,

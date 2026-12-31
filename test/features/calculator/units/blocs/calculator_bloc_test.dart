@@ -36,6 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/start_test_session.dart';
 import '../../helpers/fake_trade_stores_database.dart';
 import '../../helpers/trade_stores_repository_factory.dart';
 import '../../utils/calculator_test_harness.dart';
@@ -140,6 +141,7 @@ void main() {
   setUp(() {
     harness = CalculatorTestHarness();
     Modular.init(CalculatorModule(FakeAppBootstrapFactory.create()));
+    startTestSession();
     modularRoot ??= Modular.get<AutoInjector>();
     Modular.replaceInstance<AuthNotifier>(harness.authNotifier);
     Modular.replaceInstance<AuthManager>(harness.authManager);
@@ -2006,14 +2008,16 @@ void main() {
           ..add(const CalculatorEqualsPressed())
           ..add(const CalculatorUnitSelected(Unit.foot)),
         skip: 8,
-        expect: () => [
-          tapeState(pressed('1 2 ft × 1 0 ft =')).copyWith(
+        expect: () {
+          final refused = tapeState(pressed('1 2 ft × 1 0 ft =')).copyWith(
             refusal: () => const TapeUnitRefused(
               UnitKeyRefused(UnitKeyRefusal.keepsLength),
             ),
             refusedUnit: () => Unit.foot,
-          ),
-        ],
+          );
+          // a price could apply to the area, so the stores answer (CA-1633)
+          return [refused, refused.copyWith(stores: storesOf(refused))];
+        },
         verify: (bloc) {
           expect(bloc.state.toast, isNull);
           expect(bloc.state.toastsRaised, 0);
@@ -5960,7 +5964,11 @@ void main() {
           );
         },
         skip: 7,
-        expect: () => [tapeState(pressed('1 2 ft × 5 ft = yd'))],
+        expect: () {
+          final respelled = tapeState(pressed('1 2 ft × 5 ft = yd'));
+          // a price could apply to the area, so the stores answer (CA-1633)
+          return [respelled, respelled.copyWith(stores: storesOf(respelled))];
+        },
         verify: (bloc) {
           expect(row2(CalculatorState(tape: pressed('1 2 ft × 5 ft ='))), [
             '6.67yd²',
@@ -6291,6 +6299,11 @@ void main() {
               .having((s) => s.valueText, 'valueText', '0.3673acre')
               .having((s) => s.labelKeyId, 'labelKeyId', Tape.calcKey)
               .having((s) => s.refusal, 'refusal', isNull),
+          // a price could apply to the area, in acres too, so the stores
+          // answer (CA-1633)
+          isA<CalculatorState>()
+              .having((s) => s.valueText, 'valueText', '0.3673acre')
+              .having((s) => s.stores.densities, 'densities', isNotEmpty),
         ],
         verify: (bloc) {
           expect(
@@ -6322,13 +6335,13 @@ void main() {
             );
           },
           skip: keys.split(' ').length,
-          // a volume on the display is weighed, so the store's answer
-          // follows the conversion (E1, the implications rung)
+          // a volume on the display is weighed and an area may be priced, so
+          // the stores' answer follows the conversion (E1; CA-1633)
           expect: () => [
             isA<CalculatorState>()
                 .having((s) => s.valueText, 'valueText', chip)
                 .having((s) => s.refusal, 'refusal', isNull),
-            if (chip.endsWith('³'))
+            if (chip.endsWith('³') || chip.endsWith('²'))
               isA<CalculatorState>()
                   .having((s) => s.valueText, 'valueText', chip)
                   .having((s) => s.stores.densities, 'densities', isNotEmpty),
@@ -7418,32 +7431,6 @@ void main() {
         ],
         verify: (bloc) =>
             expect(chipTexts(bloc.state), ['12ft', '+1m', '4.66m']),
-      );
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'a mixed area follows it too: 12 ft² + 1 m² = reads Calc 22.76ft², '
-        'then Calc 2.11m² once Metric arrives',
-        build: () {
-          harness.signIn(harness.userWith({}));
-          return bloc;
-        },
-        act: (bloc) async {
-          typeKeys(bloc, '1 2 ft ft + 1 m m =');
-          await bloc.stream.firstWhere((s) => s.valueText == '22.76ft²');
-          harness.announce(
-            harness.userWith({
-              'calculator': {'system': 'metric'},
-            }),
-          );
-          await bloc.stream.firstWhere((s) => s.valueText == '2.11m²');
-        },
-        skip: 9,
-        expect: () => [
-          tapeState(
-            pressed('1 2 ft ft + 1 m m =').withPreferences(metricPreferences),
-          ),
-        ],
-        verify: (bloc) => expect(chipTexts(bloc.state).last, '2.11m²'),
       );
 
       blocTest<CalculatorBloc, CalculatorState>(

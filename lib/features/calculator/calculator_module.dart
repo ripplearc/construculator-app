@@ -6,10 +6,12 @@ import 'package:construculator/features/calculator/data/data_source/powersync_lo
 import 'package:construculator/features/calculator/data/data_source/powersync_local_recents_data_source.dart';
 import 'package:construculator/features/calculator/data/data_source/powersync_local_trade_stores_data_source.dart';
 import 'package:construculator/features/calculator/data/repositories/calculator_preferences_repository_impl.dart';
+import 'package:construculator/features/calculator/data/repositories/calculator_rates_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/recents_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
+import 'package:construculator/features/calculator/domain/repositories/calculator_rates_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/recents_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
@@ -84,7 +86,10 @@ class CalculatorModule extends Module {
       config: BindConfig(onDispose: (repository) => repository.dispose()),
     );
     i.add<WatchTradeStoresUseCase>(
-      () => WatchTradeStoresUseCase(repository: i()),
+      () => WatchTradeStoresUseCase(
+        repository: i(),
+        rates: Modular.get<CalculatorRatesRepository>(),
+      ),
     );
     i.add<WatchFootingVolumesUseCase>(
       () => WatchFootingVolumesUseCase(repository: i()),
@@ -165,4 +170,19 @@ class CalculatorModule extends Module {
       ),
     );
   }
+}
+
+/// Adds the calculator objects that belong to one signed-in user: the rates
+/// store.
+///
+/// Only the session module calls this. The calculator's own module ends when
+/// the calculator closes, and a price the user saved must still be there when
+/// it opens again (decision tree rows 234 and 627).
+void registerCalculatorPerUserObjects(Injector i) => _registerPerUserObjects(i);
+
+void _registerPerUserObjects(Injector i) {
+  i.addLazySingleton<CalculatorRatesRepository>(
+    CalculatorRatesRepositoryImpl.new,
+    config: BindConfig(onDispose: (repository) => repository.dispose()),
+  );
 }

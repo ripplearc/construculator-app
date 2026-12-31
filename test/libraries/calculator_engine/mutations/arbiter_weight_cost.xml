@@ -50,14 +50,14 @@
         </regex>
 
         <!-- RULE 37: a silent strip forgets the volume on the display -->
-        <regex pattern="countedArea: area,\s*counts: counts,\s*weighedVolume: volume,\s*trace: const \[LadderStep\(LadderRung\.error, applies: true\)\]," dotAll="true" id="arbiter.silence.forgets_the_volume">
-            <mutation text="countedArea: area, counts: counts, trace: const [LadderStep(LadderRung.error, applies: true)],"/>
+        <regex pattern="countedArea: area,\s*counts: counts,\s*weighedVolume: volume,\s*pricedValue: priced\.value,\s*trace: const \[LadderStep\(LadderRung\.error, applies: true\)\]," dotAll="true" id="arbiter.silence.forgets_the_volume">
+            <mutation text="countedArea: area, counts: counts, pricedValue: priced.value, trace: const [LadderStep(LadderRung.error, applies: true)],"/>
         </regex>
 
         <!-- E1 (CA-1067): the cost of the value on the display -->
         <!-- RULE 38: the cost shows under the running total, or never -->
-        <regex pattern="final cost = runningTotal != null \? null : _costOf\(tape, stores\);" dotAll="true" id="arbiter.cost.not_hidden">
-            <mutation text="final cost = _costOf(tape, stores);"/>
+        <regex pattern="final cost = runningTotal != null \? null : _costOf\(priced, stores, tape\);" dotAll="true" id="arbiter.cost.not_hidden">
+            <mutation text="final cost = _costOf(priced, stores, tape);"/>
             <mutation text="final cost = null;"/>
         </regex>
 
@@ -130,14 +130,14 @@
             <mutation text="if (weights &gt; 1) { final before = chips.length - weights - 1;"/>
             <mutation text="if (weights &gt; 0) { final before = chips.length - weights;"/>
         </regex>
-        <regex pattern="final read = tape\.pricedChip;" dotAll="true" id="arbiter.cost.reads_the_chip_alone">
-            <mutation text="final read = tape.beingTyped ?? tape.chips.lastOrNull;"/>
+        <regex pattern="final read = tape\.isAnEarlierChipOpen \? null : tape\.pricedChip;" dotAll="true" id="arbiter.cost.reads_the_chip_alone">
+            <mutation text="final read = tape.isAnEarlierChipOpen ? null : tape.beingTyped ?? tape.chips.lastOrNull;"/>
         </regex>
 
         <!-- #1180 review of 18 December 2026: no Cost and no Weight while an earlier
              chip is open, no weight above the limit, a typed volume as typed -->
-        <regex pattern="if\s*\(tape\.isAnEarlierChipOpen\)\s*return\s*null;" dotAll="true" id="arbiter.cost.offered_during_an_edit">
-            <mutation text=""/>
+        <regex pattern="tape\.isAnEarlierChipOpen \? null : tape\.pricedChip;" dotAll="true" id="arbiter.cost.offered_during_an_edit">
+            <mutation text="tape.pricedChip;"/>
         </regex>
         <regex pattern="\.where\(\(weight\)\s*=&gt;\s*!tape\.formatter\.isTooLarge\(weight\.weight\)\);" dotAll="true" id="arbiter.weights.too_large_offered">
             <mutation text=";"/>

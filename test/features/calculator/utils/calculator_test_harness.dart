@@ -11,6 +11,7 @@ import 'package:construculator/features/calculator/domain/usecases/update_materi
 import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
+import 'package:construculator/features/calculator/testing/fake_calculator_rates_repository.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
@@ -40,17 +41,25 @@ class CalculatorTestHarness {
   CalculatorTestHarness({
     FakeTradeStoresRepository? stores,
     FakeCalculationSessionRepository? history,
+    FakeCalculatorRatesRepository? rates,
   }) : _ownsStores = stores == null,
        stores = stores ?? FakeTradeStoresRepository(),
        _ownsHistory = history == null,
-       history = history ?? FakeCalculationSessionRepository();
+       history = history ?? FakeCalculationSessionRepository(),
+       _ownsRates = rates == null,
+       rates = rates ?? FakeCalculatorRatesRepository();
 
   /// A harness the current test disposes when it ends.
   factory CalculatorTestHarness.disposedAfterTest({
     FakeTradeStoresRepository? stores,
     FakeCalculationSessionRepository? history,
+    FakeCalculatorRatesRepository? rates,
   }) {
-    final harness = CalculatorTestHarness(stores: stores, history: history);
+    final harness = CalculatorTestHarness(
+      stores: stores,
+      history: history,
+      rates: rates,
+    );
     addTearDown(harness.dispose);
     return harness;
   }
@@ -92,7 +101,13 @@ class CalculatorTestHarness {
   /// "Today".
   final FakeCalculationSessionRepository history;
 
+  /// The rates a value is priced at, the calculator's fake: none, as for a
+  /// new account, until a test hands in a store with prices or saves one.
+  final FakeCalculatorRatesRepository rates;
+
   final bool _ownsHistory;
+
+  final bool _ownsRates;
 
   final bool _ownsStores;
 
@@ -119,7 +134,7 @@ class CalculatorTestHarness {
   CalculatorBloc createBloc() => CalculatorBloc(
     preferencesRepository: repository,
     // ignore: no_direct_instantiation
-    tradeStores: WatchTradeStoresUseCase(repository: stores),
+    tradeStores: WatchTradeStoresUseCase(repository: stores, rates: rates),
     // ignore: no_direct_instantiation
     deleteMaterialSize: DeleteMaterialSizeUseCase(repository: stores),
     // ignore: no_direct_instantiation
@@ -180,6 +195,7 @@ class CalculatorTestHarness {
     groupOrder.dispose();
     unawaited(groupOrderDatabase.closeChanges());
     if (_ownsStores) stores.dispose();
+    if (_ownsRates) rates.dispose();
     if (_ownsHistory) history.dispose();
     authNotifier.dispose();
   }
@@ -191,7 +207,9 @@ class CalculatorTestHarness {
 CalculatorBloc calculatorBlocForTests({
   FakeTradeStoresRepository? stores,
   FakeCalculationSessionRepository? history,
+  FakeCalculatorRatesRepository? rates,
 }) => CalculatorTestHarness.disposedAfterTest(
   stores: stores,
   history: history,
+  rates: rates,
 ).createBloc();

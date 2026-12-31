@@ -1,5 +1,7 @@
 import 'package:construculator/features/calculator/calculator_module.dart';
+import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
+import 'package:construculator/features/calculator/domain/repositories/calculator_rates_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/recents_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
@@ -23,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart';
 
 import '../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../utils/start_test_session.dart';
 import '../helpers/fake_trade_stores_database.dart';
 
 void main() {
@@ -65,6 +68,7 @@ void main() {
         // Modular keeps the first test's database across destroy; without
         // this every later test would run on a closed one.
         Modular.replaceInstance<PowerSyncDatabase>(database);
+        startTestSession();
       });
 
       tearDown(() async {
@@ -133,6 +137,31 @@ void main() {
 
         expect(stores.sheetSizes, hasLength(3));
         expect(stores.masonrySizes, hasLength(2));
+      });
+
+      test('the ladder reads the rates store of the signed-in user, empty '
+          'for a new account, and a rate the user saved is there when the '
+          'calculator opens again (CA-1633; decision tree rows 234, 593 and '
+          '627)', () async {
+        Future<List<CostRate>> ratesOfTheLadder() async =>
+            (await Modular.get<WatchTradeStoresUseCase>()(
+              system: MeasurementSystem.imperial,
+            ).first).rates;
+        expect(await ratesOfTheLadder(), isEmpty);
+
+        await Modular.get<CalculatorRatesRepository>().updateRate(
+          const StoredRate(unit: RateUnit.squareFoot, dollars: 15),
+        );
+        Modular.unbindModule<CalculatorModule>();
+        Modular.bindModule(
+          CalculatorModule(
+            FakeAppBootstrapFactory.create(powerSyncDatabase: database),
+          ),
+        );
+
+        expect(await ratesOfTheLadder(), const [
+          CostRate(unit: RateUnit.squareFoot, dollars: 15),
+        ]);
       });
 
       test('binds the use case that rewrites a stored size', () {
