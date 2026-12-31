@@ -4,10 +4,10 @@ import 'package:construculator/features/calculations/presentation/bloc/calculati
 import 'package:construculator/features/calculations/presentation/pages/calculations_page.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
-import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
+import 'package:construculator/libraries/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/calculator_routes.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';

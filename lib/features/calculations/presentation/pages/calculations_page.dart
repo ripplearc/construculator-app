@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
-// TODO: [CA-1315] import the dialog from CoreUI once it has moved there.
-// https://ripplearc.youtrack.cloud/issue/CA-1315
-import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
+import 'package:construculator/libraries/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
