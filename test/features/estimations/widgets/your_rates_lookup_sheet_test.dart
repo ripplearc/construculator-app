@@ -604,7 +604,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(CoreSearchBox.textFieldKey));
+      await tester.showKeyboard(find.byKey(CoreSearchBox.textFieldKey));
       await tester.pump();
 
       await openKeyboard(tester, 360);
@@ -649,7 +649,7 @@ void main() {
           .getTopLeft(find.text(l10n.yourRatesLookupTitle))
           .dy;
 
-      await openKeyboard(tester, 300);
+      await openKeyboard(tester, 360);
       await tester.drag(
         find.text(l10n.yourRatesLookupTitle),
         const Offset(0, -60),
