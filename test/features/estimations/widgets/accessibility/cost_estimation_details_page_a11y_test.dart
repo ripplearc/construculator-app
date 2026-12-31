@@ -25,6 +25,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import '../../../../utils/a11y/a11y_guidelines.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/fake_your_rates_database.dart';
+import '../../../../utils/start_test_session.dart';
 
 class _CostEstimationDetailsPageA11yTestModule extends Module {
   final AppBootstrap appBootstrap;
@@ -100,6 +101,7 @@ void main() {
   Future<void> pumpAppAtRoute(WidgetTester tester, String route) async {
     await tester.pumpWidget(makeApp());
     await tester.pumpAndSettle();
+    finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
     await tester.pumpAndSettle();
   }
@@ -152,6 +154,7 @@ void main() {
         (theme) => makeApp(theme: theme),
         find.bySemanticsLabel(l10n.backLabel),
         setupAfterPump: (t) async {
+          finishTestSignInCheckForCurrentUser();
           Modular.to.navigate(testEstimationRoute);
           await t.pumpAndSettle();
         },
@@ -172,6 +175,7 @@ void main() {
         (theme) => makeApp(theme: theme),
         find.byKey(const Key('cost_sections_list')),
         setupAfterPump: (t) async {
+          finishTestSignInCheckForCurrentUser();
           Modular.to.navigate(testEstimationRoute);
           await t.pumpAndSettle();
         },
