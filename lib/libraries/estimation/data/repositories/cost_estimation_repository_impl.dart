@@ -514,11 +514,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
             dto = await _dataSource.getEstimationById(estimationId);
           } catch (e) {
             yield Left(
-              _handleError(
-                e,
-                'getting estimation',
-                estimationId: estimationId,
-              ),
+              _handleError(e, 'getting estimation', estimationId: estimationId),
             );
             continue;
           }
@@ -617,6 +613,21 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     () => _localDataSource.updateEstimationShowMarkupById(
       id: estimationId,
       showMarkup: showMarkup,
+    ),
+  );
+
+  @override
+  Future<Either<Failure, CostEstimate>> updatePreparedForName({
+    required String estimationId,
+    required String? name,
+    required String projectId,
+  }) => _saveSetting(
+    'saving prepared for name',
+    estimationId,
+    projectId,
+    () => _localDataSource.updateEstimationPreparedForNameById(
+      id: estimationId,
+      name: name,
     ),
   );
 

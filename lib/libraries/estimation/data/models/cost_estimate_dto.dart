@@ -86,6 +86,9 @@ class CostEstimateDto extends Equatable {
   /// Whether the markup shows as its own line.
   final bool showMarkup;
 
+  /// The name under Prepared for, or null when none is chosen.
+  final String? preparedForName;
+
   /// Whether the estimate is currently locked for editing.
   final bool isLocked;
 
@@ -123,6 +126,7 @@ class CostEstimateDto extends Equatable {
     required this.totalCost,
     this.detailLevel,
     this.showMarkup = false,
+    this.preparedForName,
     required this.isLocked,
     required this.lockedByUserID,
     required this.lockedAt,
@@ -166,6 +170,7 @@ class CostEstimateDto extends Equatable {
           : null,
       detailLevel: json['detail_level'],
       showMarkup: json['show_markup'] ?? false,
+      preparedForName: json['prepared_for_name'],
       isLocked: json['is_locked'],
       lockedByUserID: json['locked_by_user_id'],
       lockedAt: json['locked_at'],
@@ -217,6 +222,7 @@ class CostEstimateDto extends Equatable {
     'total_cost': totalCost,
     'detail_level': detailLevel,
     'show_markup': showMarkup,
+    'prepared_for_name': preparedForName,
     'is_locked': isLocked,
     'locked_by_user_id': lockedByUserID,
     'locked_at': lockedAt,
@@ -283,6 +289,7 @@ class CostEstimateDto extends Equatable {
       totalCost: totalCost ?? 0,
       detailLevel: savedLevel == null ? null : _mapDetailLevel(savedLevel),
       showMarkup: showMarkup,
+      preparedForName: preparedForName,
       lockStatus: isLocked
           ? LockStatus.locked(
               lockedByUserID ?? '',
@@ -376,6 +383,7 @@ class CostEstimateDto extends Equatable {
       totalCost: estimate.totalCost,
       detailLevel: detailLevel == null ? null : detailLevelName(detailLevel),
       showMarkup: estimate.showMarkup,
+      preparedForName: estimate.preparedForName,
       isLocked: estimate.lockStatus.isLocked,
       lockedByUserID: estimate.lockStatus.isLocked
           ? (estimate.lockStatus as LockedStatus).lockedByUserId
@@ -457,6 +465,7 @@ class CostEstimateDto extends Equatable {
     totalCost,
     detailLevel,
     showMarkup,
+    preparedForName,
     isLocked,
     lockedByUserID,
     lockedAt,
