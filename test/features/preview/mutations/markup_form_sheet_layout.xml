@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP FORM SHEET LAYOUT MUTATION TESTING -->
+    <!-- Targets: when a markup field stacks, and where its parts go. When the header scrolls, and that the focused field stays above the number pad -->
+
+    <files>
+        <file>lib/features/preview/presentation/widgets/markup_form_sheet.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="///[^\n]*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="(lines\.values\.toList\(\))" id="markup_form_sheet_layout.only_first_row_measured">
+            <mutation text="[lines.values.first]"/>
+        </regex>
+
+        <regex pattern="(sortKey: const OrdinalSortKey\(0\),)" id="markup_form_sheet_layout.field_read_last">
+            <mutation text="sortKey: const OrdinalSortKey(3),"/>
+        </regex>
+
+        <regex pattern="(sortKey: const OrdinalSortKey\(1\),)" id="markup_form_sheet_layout.buttons_read_last">
+            <mutation text="sortKey: const OrdinalSortKey(3),"/>
+        </regex>
+
+        <regex pattern="(FittedBox\(fit: BoxFit\.scaleDown, child: value\))" id="markup_form_sheet_layout.value_not_scaled">
+            <mutation text="value"/>
+        </regex>
+
+        <regex pattern="(_text\(lines\.skip\(1\)\))" id="markup_form_sheet_layout.name_shown_twice">
+            <mutation text="_text(lines)"/>
+        </regex>
+
+        <regex pattern="(layout == MarkupFieldLayout\.stacked\))" id="markup_form_sheet_layout.buttons_never_under_name">
+            <mutation text="true)"/>
+        </regex>
+        <regex pattern="(room &lt; fieldHeight;)" id="markup_form_sheet_layout.header_never_scrolls">
+            <mutation text="false;"/>
+            <mutation text="true;"/>
+        </regex>
+
+        <regex pattern="(field\.showOnScreen\([^;]*\);)" id="markup_form_sheet_layout.focused_field_not_revealed" dotAll="true">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(\? _overallKey\s*: _rowKeys\[state\.focus\];)" id="markup_form_sheet_layout.only_overall_revealed">
+            <mutation text="? _overallKey : null;"/>
+        </regex>
+
+        <regex pattern="(state\.isFocusOnOverall\s*\? _overallKey)" id="markup_form_sheet_layout.overall_not_revealed">
+            <mutation text="state.isFocusOnOverall ? null"/>
+        </regex>
+
+        <regex pattern="(    _headerScrolls = true;)" id="markup_form_sheet_layout.header_kept_fixed_on_a_shorter_phone">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(focusedKey \?\? unfocusedKey)" id="markup_form_sheet_layout.header_not_measured_with_no_focus">
+            <mutation text="focusedKey"/>
+        </regex>
+
+        <regex pattern="(state\.mode == MarkupMode\.overall\s*\? _overallKey)" id="markup_form_sheet_layout.unfocused_overall_not_measured">
+            <mutation text="state.mode == MarkupMode.overall ? null"/>
+        </regex>
+
+        <regex pattern="(if \(focusedKey == null\) return;)" id="markup_form_sheet_layout.unfocused_field_revealed">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0" timeout="120">fvm flutter test --timeout 2s test/features/preview/widgets/markup_form_field_layout_test.dart</command>
+    </commands>
+</mutations>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP FIELD LAYOUT MUTATION TESTING -->
+    <!-- Targets: when a markup field stacks, and where its parts go -->
+
+    <files>
+        <file>lib/features/preview/presentation/widgets/markup_field_layout.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="///[^\n]*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="(width - padding \* 2;)" id="markup_field_layout.padding_not_counted">
+            <mutation text="width;"/>
+        </regex>
+
+        <regex pattern="(buttonsGap \+ kindButtonsWidth\(context\))" id="markup_field_layout.buttons_gap_not_counted">
+            <mutation text="kindButtonsWidth(context)"/>
+        </regex>
+
+        <regex pattern="(valueGap \+\s*_widthOf\(context, widestValue)" id="markup_field_layout.value_gap_not_counted">
+            <mutation text="_widthOf(context, widestValue"/>
+        </regex>
+
+        <regex pattern="(_widthOf\(context, widestValue,)" id="markup_field_layout.value_not_measured">
+            <mutation text="_widthOf(context, '',"/>
+        </regex>
+
+        <regex pattern="(for \(final lines in fields\) lines\.first)" id="markup_field_layout.last_line_as_name">
+            <mutation text="for (final lines in fields) lines.last"/>
+        </regex>
+
+        <regex pattern="(\[for \(final lines in fields\) \.\.\.lines\])" id="markup_field_layout.only_last_row_measured">
+            <mutation text="fields.last"/>
+        </regex>
+
+        <regex pattern="(_widestWord\(context, everyLine\) \+ value)" id="markup_field_layout.side_by_side_ignores_words">
+            <mutation text="value"/>
+        </regex>
+
+        <regex pattern="(_widestWord\(context, names\) \+ buttons &lt;= room)" id="markup_field_layout.never_buttons_under_name">
+            <mutation text="true"/>
+        </regex>
+
+        <regex pattern="(_widestWord\(context, names\) \+ buttons &lt;= room)" id="markup_field_layout.always_buttons_under_name">
+            <mutation text="false"/>
+        </regex>
+
+        <regex pattern="(return sideBySide;)" id="markup_field_layout.never_side_by_side">
+            <mutation text="return stacked;"/>
+        </regex>
+
+        <regex pattern="(CoreSpacing\.space4 \* 2,)" id="markup_field_layout.segment_padding">
+            <mutation text="CoreSpacing.space4,"/>
+        </regex>
+
+        <regex pattern="(math\.max\(\s*CoreSpacing\.space12,)" id="markup_field_layout.segment_min_width">
+            <mutation text="math.max(&#10;            0,"/>
+        </regex>
+
+        <regex pattern="(\(kindLabels\.length \+ 1\))" id="markup_field_layout.button_track_padding">
+            <mutation text="0"/>
+        </regex>
+
+        <regex pattern="(line\.text\.split\(' '\))" id="markup_field_layout.whole_line_as_word">
+            <mutation text="[line.text]"/>
+        </regex>
+
+        <regex pattern="(DefaultTextStyle\.of\(context\)\.style\s*\.merge\(style\))" id="markup_field_layout.inherited_style_ignored">
+            <mutation text="style"/>
+        </regex>
+
+        <regex pattern="(textScaler: MediaQuery\.textScalerOf\(context\),)" id="markup_field_layout.text_scale_ignored">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0" timeout="120">fvm flutter test --timeout 2s test/features/preview/widgets/markup_form_field_layout_test.dart</command>
+    </commands>
+</mutations>
