@@ -783,9 +783,7 @@ void main() {
       final paragraph = tester.renderObject<RenderParagraph>(total);
       expect(
         paragraph.size.width,
-        greaterThanOrEqualTo(
-          paragraph.getMaxIntrinsicWidth(double.infinity),
-        ),
+        greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
       );
       final drawn = tester.getRect(total);
       final block = tester.getRect(find.byKey(DocumentPriceList.totalKey));
@@ -859,24 +857,31 @@ void main() {
       );
       final layouts = <bool>{};
 
-      for (var width = 520.0; width >= 420; width -= 2) {
-        tester.view.physicalSize = Size(width, 3600);
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(textScaler: TextScaler.linear(3)),
-            child: makeTestableWidget(document()),
-          ),
-        );
-        final paragraph = tester.renderObject<RenderParagraph>(label);
-        expect(
-          paragraph.size.width,
-          greaterThanOrEqualTo(paragraph.getMinIntrinsicWidth(double.infinity)),
-          reason: 'at $width dp',
-        );
-        layouts.add(
-          tester.getTopLeft(find.text(r'$764.75')).dy >=
-              tester.getBottomLeft(label).dy,
-        );
+      for (final boldText in [false, true]) {
+        for (var width = 520.0; width >= 420; width -= 2) {
+          tester.view.physicalSize = Size(width, 3600);
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(
+                textScaler: const TextScaler.linear(3),
+                boldText: boldText,
+              ),
+              child: makeTestableWidget(document()),
+            ),
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(label);
+          expect(
+            paragraph.size.width,
+            greaterThanOrEqualTo(
+              paragraph.getMinIntrinsicWidth(double.infinity),
+            ),
+            reason: 'at $width dp, bold text $boldText',
+          );
+          layouts.add(
+            tester.getTopLeft(find.text(r'$764.75')).dy >=
+                tester.getBottomLeft(label).dy,
+          );
+        }
       }
 
       expect(layouts, {false, true});
