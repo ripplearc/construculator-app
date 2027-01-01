@@ -40,9 +40,14 @@ void main() {
   });
 
   test('a time saved in UTC prints the day it is on the phone', () {
-    expect(
-      PreviewDateFormatter.documentDate(sentAt.toUtc(), 'en'),
-      'Apr 22, 2026',
-    );
+    for (final local in [
+      DateTime(2026, 4, 22, 0, 30),
+      DateTime(2026, 4, 22, 23, 30),
+    ]) {
+      expect(
+        PreviewDateFormatter.documentDate(local.toUtc(), 'en'),
+        'Apr 22, 2026',
+      );
+    }
   });
 }
