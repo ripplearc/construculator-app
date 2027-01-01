@@ -186,9 +186,9 @@ final class FootingVolume extends Equatable {
 /// section). The Posts result carries the O.C. and Rails/section pills,
 /// and the rails are offered as a suggestion beside it (requirement R8). A
 /// recount after a pill is edited goes through [recount], which keeps the
-/// length the fence was counted for. Counts use the length on screen
-/// (decision C6), so [Trades.fenceFor] keeps the length as the screen
-/// writes it.
+/// length the fence was counted for. Counts use the length that
+/// [QuantityFormatter.lengthAsCounted] gives, so [Trades.fenceFor] keeps
+/// that length.
 final class FenceCount extends Equatable {
   /// The key the accepted posts are labelled by.
   static const String postsKey = 'Fence posts';
@@ -199,7 +199,7 @@ final class FenceCount extends Equatable {
   /// The key the accepted rails are labelled by.
   static const String railsKey = 'Fence rails';
 
-  /// The run of fence, as the screen writes it.
+  /// The run of fence, as [QuantityFormatter.lengthAsCounted] gives it.
   final Length length;
 
   /// The post spacing, on centre.
@@ -219,12 +219,12 @@ final class FenceCount extends Equatable {
 
   /// Sections of fence: the length over the spacing, rounded up, computed
   /// exactly over the inches so that 24m at 2.4m is ten sections and not
-  /// eleven. The length is the one on screen, so a typed 80ft 0-1/64in,
-  /// which reads 80ft 0in at 1/16, is ten sections at 8ft, and so are
-  /// Calc 24m from 57.6m² ÷ 2.4m at 2.4m and Calc 240m from
-  /// 1m² ÷ 11m × 2640 at 2m, whatever rounding their steps carried. A
-  /// fence always has at least one, and lengths too long for exact sums
-  /// are counted in ticks.
+  /// eleven. The length is the one [QuantityFormatter.lengthAsCounted]
+  /// gives, so a typed 80ft 0-1/64in, which reads 80ft 0in at 1/16, is ten
+  /// sections at 8ft, and so are Calc 24m from 57.6m² ÷ 2.4m at 2.4m and
+  /// Calc 240m from 1m² ÷ 11m × 2640 at 2m, whatever rounding their steps
+  /// carried. A fence always has at least one, and lengths too long for
+  /// exact sums are counted in ticks.
   int get sections => _spacingsIn(length, onCentre);
 
   /// One post more than there are sections.
@@ -276,7 +276,8 @@ final class SpacingCount extends Equatable {
   /// The key the accepted count is labelled by.
   static const String resultKey = 'Quantity';
 
-  /// The span the members are laid along, as the screen writes it.
+  /// The span the members are laid along, as
+  /// [QuantityFormatter.lengthAsCounted] gives it.
   final Length span;
 
   /// The spacing, on centre.
