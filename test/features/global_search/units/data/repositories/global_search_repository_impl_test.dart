@@ -397,7 +397,7 @@ void main() {
 
       for (final failure in failureCasesThatAreLogged) {
         test(
-          'should keep the text of a $failure error out of Sentry',
+          'should keep the text of a $failure error out of Sentry, and reports it at most once',
           () async {
             final sentry = captureSentryForThisTest();
             fakeSupabaseWrapper.shouldThrowOnRpc = true;
@@ -407,10 +407,7 @@ void main() {
 
             await repository.search(const SearchParams(query: 'test'));
 
-            expectNoTextReachedSentry(
-              sentry,
-              textThatMustNotReachSentry(failure.type),
-            );
+            expectReportedOnce(sentry, failure);
           },
         );
       }
@@ -1547,10 +1544,9 @@ void main() {
         );
 
         expect(result.isLeft(), isTrue);
+        expect(sentry.exceptions, isEmpty);
         expect(
-          sentry.exceptions.map(
-            (captured) => (captured.contexts!['log'] as Map)['message'],
-          ),
+          sentry.breadcrumbs.map((crumb) => crumb.message),
           contains(
             '[GlobalSearchRepositoryImpl] Unexpected error deleting recent search: ClientException',
           ),

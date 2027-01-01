@@ -27,61 +27,41 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
 
   @override
   Future<SearchResultsDto> search(SearchParamsDto params) async {
-    try {
-      _logger.debug('Performing global search for query: ${params.query}');
+    _logger.debug('Performing global search for query: ${params.query}');
 
-      final rpcParams = _toRpcParams(params);
-      final response = await _supabaseWrapper.rpc<Map<String, dynamic>>(
-        DatabaseConstants.globalSearchRpcFunction,
-        params: rpcParams,
-      );
+    final rpcParams = _toRpcParams(params);
+    final response = await _supabaseWrapper.rpc<Map<String, dynamic>>(
+      DatabaseConstants.globalSearchRpcFunction,
+      params: rpcParams,
+    );
 
-      return _parseSearchResponse(response);
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error while performing global search, error type: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
-    }
+    return _parseSearchResponse(response);
   }
 
   @override
   Future<List<String>> getRecentSearches(SearchScopeDto scope) async {
-    try {
-      final userId = _activeUserProvider.activeUserId;
-      if (userId == null) {
-        _logger.debug('No user logged in, returning empty recent searches');
-        return [];
-      }
-
-      _logger.debug('Getting recent searches for scope: ${scope.name}');
-
-      final rows = await _supabaseWrapper.selectMatch(
-        table: DatabaseConstants.searchHistoryTable,
-        filters: {
-          DatabaseConstants.userIdColumn: userId,
-          DatabaseConstants.scopeColumn: scope.name,
-        },
-        orderBy: DatabaseConstants.createdAtColumn,
-        ascending: false,
-      );
-
-      return rows
-          .map(
-            (row) => row[DatabaseConstants.searchTermColumn]?.toString() ?? '',
-          )
-          .where((term) => term.isNotEmpty)
-          .toList();
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error while getting recent searches for scope: ${scope.name}, error type: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
+    final userId = _activeUserProvider.activeUserId;
+    if (userId == null) {
+      _logger.debug('No user logged in, returning empty recent searches');
+      return [];
     }
+
+    _logger.debug('Getting recent searches for scope: ${scope.name}');
+
+    final rows = await _supabaseWrapper.selectMatch(
+      table: DatabaseConstants.searchHistoryTable,
+      filters: {
+        DatabaseConstants.userIdColumn: userId,
+        DatabaseConstants.scopeColumn: scope.name,
+      },
+      orderBy: DatabaseConstants.createdAtColumn,
+      ascending: false,
+    );
+
+    return rows
+        .map((row) => row[DatabaseConstants.searchTermColumn]?.toString() ?? '')
+        .where((term) => term.isNotEmpty)
+        .toList();
   }
 
   @override
@@ -91,43 +71,34 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
     String? projectId,
     bool hasResults = false,
   }) async {
-    try {
-      final normalized = searchTerm.toLowerCase().trim();
-      if (normalized.isEmpty) return;
+    final normalized = searchTerm.toLowerCase().trim();
+    if (normalized.isEmpty) return;
 
-      final userId = _activeUserProvider.activeUserId;
-      if (userId == null) {
-        _logger.debug('No user logged in, skipping save recent search');
-        return;
-      }
-
-      _logger.debug(
-        'Saving recent search: $normalized for scope: ${scope.name}, '
-        'projectId: $projectId, hasResults: $hasResults',
-      );
-
-      await _supabaseWrapper.upsert(
-        table: DatabaseConstants.searchHistoryTable,
-        data: {
-          DatabaseConstants.userIdColumn: userId,
-          DatabaseConstants.searchTermColumn: normalized,
-          DatabaseConstants.scopeColumn: scope.name,
-          DatabaseConstants.projectIdColumn: projectId,
-          DatabaseConstants.hasResultsColumn: hasResults,
-          // search_count intentionally omitted — incremented atomically by DB trigger on conflict.
-          // created_at intentionally omitted — DB DEFAULT handles insert;
-          // trigger preserves OLD.created_at on conflict update.
-        },
-        onConflict: DatabaseConstants.searchHistoryUpsertConflictColumns,
-      );
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error while saving recent search, error type: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
+    final userId = _activeUserProvider.activeUserId;
+    if (userId == null) {
+      _logger.debug('No user logged in, skipping save recent search');
+      return;
     }
+
+    _logger.debug(
+      'Saving recent search: $normalized for scope: ${scope.name}, '
+      'projectId: $projectId, hasResults: $hasResults',
+    );
+
+    await _supabaseWrapper.upsert(
+      table: DatabaseConstants.searchHistoryTable,
+      data: {
+        DatabaseConstants.userIdColumn: userId,
+        DatabaseConstants.searchTermColumn: normalized,
+        DatabaseConstants.scopeColumn: scope.name,
+        DatabaseConstants.projectIdColumn: projectId,
+        DatabaseConstants.hasResultsColumn: hasResults,
+        // search_count intentionally omitted — incremented atomically by DB trigger on conflict.
+        // created_at intentionally omitted — DB DEFAULT handles insert;
+        // trigger preserves OLD.created_at on conflict update.
+      },
+      onConflict: DatabaseConstants.searchHistoryUpsertConflictColumns,
+    );
   }
 
   @override
@@ -135,60 +106,42 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
     String searchTerm,
     SearchScopeDto scope,
   ) async {
-    try {
-      final normalized = searchTerm.toLowerCase().trim();
-      if (normalized.isEmpty) return;
+    final normalized = searchTerm.toLowerCase().trim();
+    if (normalized.isEmpty) return;
 
-      final userId = _activeUserProvider.activeUserId;
-      if (userId == null) {
-        _logger.debug('No user logged in, skipping delete recent search');
-        return;
-      }
-
-      _logger.debug(
-        'Deleting recent search: $normalized for scope: ${scope.name}',
-      );
-
-      await _supabaseWrapper.deleteMatch(
-        table: DatabaseConstants.searchHistoryTable,
-        filters: {
-          DatabaseConstants.userIdColumn: userId,
-          DatabaseConstants.scopeColumn: scope.name,
-          DatabaseConstants.searchTermColumn: normalized,
-        },
-      );
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error while deleting recent search, error type: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
+    final userId = _activeUserProvider.activeUserId;
+    if (userId == null) {
+      _logger.debug('No user logged in, skipping delete recent search');
+      return;
     }
+
+    _logger.debug(
+      'Deleting recent search: $normalized for scope: ${scope.name}',
+    );
+
+    await _supabaseWrapper.deleteMatch(
+      table: DatabaseConstants.searchHistoryTable,
+      filters: {
+        DatabaseConstants.userIdColumn: userId,
+        DatabaseConstants.scopeColumn: scope.name,
+        DatabaseConstants.searchTermColumn: normalized,
+      },
+    );
   }
 
   @override
   Future<List<String>> getSearchSuggestions() async {
-    try {
-      _logger.debug('Fetching search suggestions');
-      final userId = _activeUserProvider.activeUserId;
-      if (userId == null) {
-        _logger.debug('No user logged in, returning empty search suggestions');
-        return [];
-      }
-      final response = await _supabaseWrapper.rpc<List<dynamic>>(
-        DatabaseConstants.searchSuggestionsRpcFunction,
-        params: {DatabaseConstants.userIdColumn: userId},
-      );
-      return response.whereType<String>().toList();
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error fetching search suggestions, error type: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
+    _logger.debug('Fetching search suggestions');
+    final userId = _activeUserProvider.activeUserId;
+    if (userId == null) {
+      _logger.debug('No user logged in, returning empty search suggestions');
+      return [];
     }
+    final response = await _supabaseWrapper.rpc<List<dynamic>>(
+      DatabaseConstants.searchSuggestionsRpcFunction,
+      params: {DatabaseConstants.userIdColumn: userId},
+    );
+    return response.whereType<String>().toList();
   }
 
   Map<String, dynamic> _toRpcParams(SearchParamsDto params) {

@@ -9,6 +9,7 @@ import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/owner/data/data_source/interfaces/owner_data_source.dart';
 import 'package:construculator/libraries/owner/domain/repositories/owner_repository.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Supabase-backed implementation of [OwnerRepository].
@@ -25,7 +26,7 @@ class OwnerRepositoryImpl implements OwnerRepository {
   /// Creates an [OwnerRepositoryImpl].
   OwnerRepositoryImpl({required this._dataSource});
 
-  Failure _handleError(Object error, String operation) {
+  Failure _handleError(Object error, StackTrace stackTrace, String operation) {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error $operation: '
@@ -43,7 +44,11 @@ class OwnerRepositoryImpl implements OwnerRepository {
     }
 
     if (error is TypeError) {
-      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
+      _logger.error(
+        'Parsing error $operation: ${error.runtimeType}',
+        error,
+        stackTrace,
+      );
       return SearchFailure(errorType: SearchErrorType.parsingError);
     }
 
@@ -64,17 +69,20 @@ class OwnerRepositoryImpl implements OwnerRepository {
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
 
-      _logger.error(
+      _logger.remoteFailure(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
         error,
+        stackTrace,
       );
-      return SearchFailure(
-        errorType: SearchErrorType.unexpectedDatabaseError,
-      );
+      return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
+    _logger.remoteFailure(
+      'Unexpected error $operation: ${error.runtimeType}',
+      error,
+      stackTrace,
+    );
     return UnexpectedFailure();
   }
 
@@ -84,8 +92,8 @@ class OwnerRepositoryImpl implements OwnerRepository {
       _logger.debug('Fetching owners');
       final dtos = await _dataSource.fetchOwners();
       return Right(dtos.map((dto) => dto.toDomain()).toList());
-    } catch (error) {
-      return Left(_handleError(error, 'fetching owners'));
+    } catch (error, stackTrace) {
+      return Left(_handleError(error, stackTrace, 'fetching owners'));
     }
   }
 }

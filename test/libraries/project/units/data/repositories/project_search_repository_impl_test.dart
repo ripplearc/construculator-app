@@ -442,7 +442,7 @@ void main() {
       );
 
       for (final failure in failureCasesThatAreLogged) {
-        test('keeps the text of a $failure error out of Sentry', () async {
+        test('keeps the text of a $failure error out of Sentry, and reports it at most once', () async {
           final sentry = captureSentryForThisTest();
           fakeSupabaseWrapper.shouldThrowOnRpc = true;
           fakeSupabaseWrapper.rpcExceptionType = failure.type;
@@ -451,10 +451,7 @@ void main() {
 
           await repository.searchProjects(userId: testUserId, query: 'wall');
 
-          expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(failure.type),
-          );
+            expectReportedOnce(sentry, failure);
         });
       }
 
@@ -990,9 +987,12 @@ void main() {
         );
 
         expect(result.isLeft(), isTrue);
+        expect(sentry.exceptions, isEmpty);
         expect(
-          (sentry.exceptions.single.contexts!['log'] as Map)['message'],
-          '[ProjectSearchRepositoryImpl] Unexpected error deleting recent project search: ClientException',
+          sentry.breadcrumbs.map((crumb) => crumb.message),
+          contains(
+            '[ProjectSearchRepositoryImpl] Unexpected error deleting recent project search: ClientException',
+          ),
         );
         expectNoTextReachedSentry(sentry, searchText);
       });

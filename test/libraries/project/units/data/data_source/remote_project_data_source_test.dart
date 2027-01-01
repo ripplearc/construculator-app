@@ -243,8 +243,8 @@ void main() {
         SupabaseExceptionType.unknown,
       ]) {
         for (final operation in operations.entries) {
-          test('${operation.key} keeps the text of a $exceptionType error out '
-              'of Sentry', () async {
+          test('${operation.key} leaves the report of a $exceptionType error to '
+              'the repository', () async {
             final sentry = captureSentryForThisTest();
             supabaseWrapper
               ..shouldThrowOnSelect = true
@@ -256,13 +256,13 @@ void main() {
 
             await expectLater(operation.value(dataSource), throwsA(anything));
 
-            expectNoTextReachedSentry(sentry, leakedEmail);
+            expectNothingReported(sentry);
           });
         }
       }
 
-      test('watchProjectChanges keeps the text of a stream error out of '
-          'Sentry', () async {
+      test('watchProjectChanges leaves the report of a stream error to '
+          'the repository', () async {
         final sentry = captureSentryForThisTest();
         supabaseWrapper
           ..shouldThrowOnWatch = true
@@ -274,7 +274,7 @@ void main() {
           emitsError(isA<supabase.PostgrestException>()),
         );
 
-        expectNoTextReachedSentry(sentry, leakedEmail);
+        expectNothingReported(sentry);
       });
     });
 

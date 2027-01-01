@@ -14,6 +14,7 @@ import 'package:construculator/libraries/global_search/data/search_scope_dto.dar
 import 'package:construculator/libraries/global_search/domain/search_error_type.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Supabase-backed implementation of [GlobalSearchRepository].
@@ -55,7 +56,7 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
     );
   }
 
-  Failure _handleError(Object error, String operation) {
+  Failure _handleError(Object error, StackTrace stackTrace, String operation) {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error $operation: '
@@ -73,7 +74,11 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
     }
 
     if (error is TypeError) {
-      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
+      _logger.error(
+        'Parsing error $operation: ${error.runtimeType}',
+        error,
+        stackTrace,
+      );
       return SearchFailure(errorType: SearchErrorType.parsingError);
     }
 
@@ -101,7 +106,7 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
       if (postgresErrorCode == PostgresErrorCode.connectionFailure ||
           postgresErrorCode == PostgresErrorCode.unableToConnect ||
           postgresErrorCode == PostgresErrorCode.connectionDoesNotExist) {
-        _logger.error(
+        _logger.warning(
           'PostgreSQL connection error $operation: '
           'code=${error.code}',
           error,
@@ -109,15 +114,20 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
 
-      _logger.error(
+      _logger.remoteFailure(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
         error,
+        stackTrace,
       );
       return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
+    _logger.remoteFailure(
+      'Unexpected error $operation: ${error.runtimeType}',
+      error,
+      stackTrace,
+    );
     return UnexpectedFailure();
   }
 
@@ -132,8 +142,8 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
         '${dto.members.length} members',
       );
       return Right(dto.toDomain());
-    } catch (e) {
-      return Left(_handleError(e, 'performing global search'));
+    } catch (e, stackTrace) {
+      return Left(_handleError(e, stackTrace, 'performing global search'));
     }
   }
 
@@ -146,8 +156,8 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
       final terms = await _dataSource.getRecentSearches(_toDataScope(scope));
       _logger.debug('Retrieved ${terms.length} recent searches');
       return Right(terms);
-    } catch (e) {
-      return Left(_handleError(e, 'getting recent searches'));
+    } catch (e, stackTrace) {
+      return Left(_handleError(e, stackTrace, 'getting recent searches'));
     }
   }
 
@@ -169,8 +179,8 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
         hasResults: hasResults,
       );
       return const Right(null);
-    } catch (e) {
-      return Left(_handleError(e, 'saving recent search'));
+    } catch (e, stackTrace) {
+      return Left(_handleError(e, stackTrace, 'saving recent search'));
     }
   }
 
@@ -185,8 +195,8 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
       );
       await _dataSource.deleteRecentSearch(searchTerm, _toDataScope(scope));
       return const Right(null);
-    } catch (e) {
-      return Left(_handleError(e, 'deleting recent search'));
+    } catch (e, stackTrace) {
+      return Left(_handleError(e, stackTrace, 'deleting recent search'));
     }
   }
 
@@ -197,8 +207,8 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
       final suggestions = await _dataSource.getSearchSuggestions();
       _logger.debug('Retrieved ${suggestions.length} search suggestions');
       return Right(suggestions);
-    } catch (e) {
-      return Left(_handleError(e, 'fetching search suggestions'));
+    } catch (e, stackTrace) {
+      return Left(_handleError(e, stackTrace, 'fetching search suggestions'));
     }
   }
 }

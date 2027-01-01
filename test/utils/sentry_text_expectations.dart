@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +32,24 @@ const List<FailureCase> failureCasesThatAreLogged = [
   (type: SupabaseExceptionType.type, code: null),
   (type: SupabaseExceptionType.timeout, code: null),
   (type: SupabaseExceptionType.socket, code: null),
+  (type: SupabaseExceptionType.network, code: null),
+];
+
+/// The cases of [failureCasesThatAreLogged] that normal use produces, so they
+/// must not send a Sentry event.
+const List<FailureCase> expectedFailureCases = [
+  (type: SupabaseExceptionType.postgrest, code: PostgresErrorCode.noDataFound),
+  (
+    type: SupabaseExceptionType.postgrest,
+    code: PostgresErrorCode.uniqueViolation,
+  ),
+  (
+    type: SupabaseExceptionType.postgrest,
+    code: PostgresErrorCode.connectionFailure,
+  ),
+  (type: SupabaseExceptionType.timeout, code: null),
+  (type: SupabaseExceptionType.socket, code: null),
+  (type: SupabaseExceptionType.network, code: null),
 ];
 
 /// The text an error of [type] carries, which must not reach Sentry: the
@@ -73,4 +92,28 @@ void expectNoTextReachedSentry(FakeSentryWrapper sentry, String text) {
   for (final variant in {text, Uri.encodeComponent(text)}) {
     expect(received, isNot(contains(variant.toLowerCase())));
   }
+}
+
+/// Fails unless [failure] left exactly the trace it should in [sentry]: a
+/// warning breadcrumb and no event when normal use produces it, and otherwise
+/// one event. The text of the error must not be in it.
+void expectReportedOnce(FakeSentryWrapper sentry, FailureCase failure) {
+  final isExpected = expectedFailureCases.contains(failure);
+  expect(sentry.messages, isEmpty);
+  expect(sentry.exceptions, hasLength(isExpected ? 0 : 1));
+  expect(
+    sentry.breadcrumbs.where((b) => b.level == SentryEventLevel.warning),
+    isExpected ? isNotEmpty : isEmpty,
+  );
+  expectNoTextReachedSentry(sentry, textThatMustNotReachSentry(failure.type));
+}
+
+/// Fails when [sentry] received an event or a warning breadcrumb.
+void expectNothingReported(FakeSentryWrapper sentry) {
+  expect(sentry.messages, isEmpty);
+  expect(sentry.exceptions, isEmpty);
+  expect(
+    sentry.breadcrumbs.where((b) => b.level == SentryEventLevel.warning),
+    isEmpty,
+  );
 }
