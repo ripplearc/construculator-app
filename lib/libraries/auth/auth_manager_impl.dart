@@ -447,6 +447,15 @@ class AuthManagerImpl implements AuthManager {
   }
 
   @override
+  Future<bool> isAuthenticatedOnceChecked() async {
+    final user = _wrapper.currentUser;
+    if (!_wrapper.isAuthenticated || user == null) return false;
+    if (_activeUserProvider.activeUserId == user.id) return true;
+    final isChecked = await _activeUserProvider.whenNextFinishedFor(user.id);
+    return isChecked && _wrapper.currentUser?.id == user.id;
+  }
+
+  @override
   Future<AuthResult<User?>> createUserProfile(User user) async {
     try {
       final credentialResult = getCurrentCredentials();

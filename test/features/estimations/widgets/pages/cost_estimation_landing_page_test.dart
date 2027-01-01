@@ -139,6 +139,7 @@ void main() {
   Future<void> pumpAppAtRoute(WidgetTester tester, String route) async {
     await tester.pumpWidget(makeApp());
     await tester.pumpAndSettle();
+    finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
     await tester.pumpAndSettle();
   }

@@ -199,7 +199,9 @@ void main() {
     beforePump?.call();
     await tester.pumpWidget(makeApp());
     await pumpFrames(tester, settle: settle);
+    finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
+    await tester.pump(const Duration(milliseconds: 500));
     await pumpFrames(tester, settle: settle);
     Modular.replaceInstance<LastUsedUnitRepository>(
       LastUsedUnitRepositoryImpl(

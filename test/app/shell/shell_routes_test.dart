@@ -113,10 +113,12 @@ void main() {
   // Bounded pumps instead of pumpAndSettle: shell sections may keep
   // loading indicators animating indefinitely against the empty fakes.
   Future<void> pumpShellAndPush(WidgetTester tester, String route) async {
+    finishTestSignInCheck('fake-id');
     await tester.pumpWidget(makeApp());
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
+    finishTestSignInCheck('fake-id');
     Modular.to.pushNamed(route);
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));

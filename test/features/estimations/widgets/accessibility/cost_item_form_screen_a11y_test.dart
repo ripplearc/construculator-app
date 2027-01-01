@@ -171,6 +171,7 @@ void main() {
         // still verified.
         checkTapTargetSize: false,
         setupAfterPump: (t) async {
+          finishTestSignInCheckForCurrentUser();
           Modular.to.navigate(labourRoute);
           await t.pumpAndSettle();
         },
@@ -206,6 +207,7 @@ void main() {
         checkTapTargetSize: false, // 32px pills match CoreSelectButton design pattern
         checkTextContrast: false,
         setupAfterPump: (t) async {
+          finishTestSignInCheckForCurrentUser();
           Modular.to.navigate(labourRoute);
           await t.pumpAndSettle();
         },
