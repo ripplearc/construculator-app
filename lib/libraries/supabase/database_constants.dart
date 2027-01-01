@@ -17,6 +17,9 @@ class DatabaseConstants {
   static const String costItemsTable = 'cost_items';
   static const String projectsTable = 'projects';
   static const String projectMembersTable = 'project_members';
+
+  /// The people an estimate of a project can be prepared for or sent to.
+  static const String projectContactsTable = 'project_contacts';
   static const String searchHistoryTable = 'search_history';
   static const String tagsTable = 'tags';
 
@@ -124,6 +127,15 @@ class DatabaseConstants {
   static const String idColumn = 'id';
   static const String nameColumn = 'name';
   static const String projectIdColumn = 'project_id';
+
+  /// The column holding a project contact's role.
+  static const String roleColumn = 'role';
+
+  /// The column holding a project contact's own words for an "other" role.
+  static const String otherRoleColumn = 'other_role';
+
+  /// The column holding a project contact's email address.
+  static const String emailColumn = 'email';
   static const String userIdColumn = 'user_id';
   static const String creatorUserIdColumn = 'creator_user_id';
   static const String createdAtColumn = 'created_at';

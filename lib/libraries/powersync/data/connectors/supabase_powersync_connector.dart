@@ -24,6 +24,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// which a server with the id check no longer produces), and a PATCH whose row
 /// the server does not have (PGRST116).
 ///
+/// A `project_contacts` change the server refuses as a duplicate (23505) or
+/// for its values (23514) is skipped too, so the next checkpoint removes the
+/// phone's row.
+///
 /// A `user_calculator_stores` row is sent with its `values` decoded: the
 /// column is jsonb on the server and JSON text on the phone, and sent as text
 /// it would be stored as a JSON string, which the table's object CHECK
@@ -38,7 +42,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// reason: sent as text, the jsonb column would hold a JSON string instead of
 /// an object. PowerSync leaves a null column out of a queued PUT, so a PUT of
 /// a `cost_items` row sends every column of the table, null where the row has
-/// no value. A resend can clear a field the server still holds, and also
+/// no value. A `project_contacts` PUT does the same. A resend can clear a field the server still holds, and also
 /// reverts any edit another phone made to those columns in the meantime.
 ///
 /// Two phones that save the same Your rates entry send the same id
@@ -86,6 +90,11 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   static const _requestTimeout = Duration(seconds: 15);
 
   static const _calculationNotJsonReason = 'calculation is not JSON';
+
+  static const _sentWithEveryColumn = {
+    DatabaseConstants.costItemsTable,
+    DatabaseConstants.projectContactsTable,
+  };
 
   static const _jsonTextColumnByTable = {
     DatabaseConstants.userCalculatorStoresTable: DatabaseConstants.valuesColumn,
@@ -234,6 +243,16 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
           'The server returned no row for the ${operation.table} update of '
           '${operation.id} (code ${error.code}): the row is gone or this user '
           'may not edit it. Skipping the update so the queue is not blocked.',
+        );
+        return;
+      }
+      if (_isRefusedContactChange(error, operation)) {
+        // TODO: [CA-650] Tell the user which contact the server refused.
+        // https://ripplearc.youtrack.cloud/issue/CA-650
+        _logger.error(
+          'The server refused a project_contacts change (code ${error.code}). '
+          'Skipping it so the queue is not blocked.',
+          error,
         );
         return;
       }
@@ -550,6 +569,17 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     return (key == null || key.isEmpty) ? null : key;
   }
 
+  bool _isRefusedContactChange(
+    supabase.PostgrestException error,
+    CrudEntry operation,
+  ) {
+    if (operation.table != DatabaseConstants.projectContactsTable) return false;
+    return const {
+      PostgresErrorCode.checkViolation,
+      PostgresErrorCode.uniqueViolation,
+    }.contains(PostgresErrorCode.fromCode(error.code));
+  }
+
   bool _isDuplicateDefault(
     supabase.PostgrestException error,
     CrudEntry operation,
@@ -684,7 +714,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     String table,
     Map<String, dynamic> row,
   ) {
-    if (table != DatabaseConstants.costItemsTable) return row;
+    if (!_sentWithEveryColumn.contains(table)) return row;
     final columns = schema.tables
         .singleWhere((candidate) => candidate.name == table)
         .columns;
