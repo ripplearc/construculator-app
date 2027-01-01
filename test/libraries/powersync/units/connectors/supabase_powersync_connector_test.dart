@@ -531,6 +531,7 @@ void main() {
             throwsA(isA<Exception>()),
           );
 
+          expect(fakeSupabase.getMethodCallsFor('upsert'), hasLength(1));
           expect(phone.refusals, isEmpty);
           expect(transaction.isCompleted, isFalse);
         });
@@ -1011,6 +1012,7 @@ void main() {
               throwsA(isA<Exception>()),
             );
 
+            expect(fakeSupabase.getMethodCallsFor('upsert'), hasLength(1));
             expect(transaction.isCompleted, isFalse);
           });
 
@@ -1605,6 +1607,7 @@ void main() {
               throwsA(isA<Exception>()),
             );
 
+            expect(fakeSupabase.getMethodCallsFor('upsert'), hasLength(1));
             expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
             expect(transaction.isCompleted, isFalse);
           });
