@@ -715,6 +715,76 @@ void main() {
       expect(tester.getRect(title), before);
     });
 
+    Future<void> openWithNoFocus(WidgetTester tester, {double height = 780}) =>
+        openAt(
+          tester,
+          width: 360,
+          height: height,
+          textScale: 1,
+          mode: MarkupMode.perCategory,
+        );
+
+    testWidgets('leaves the header fixed at 360 x 780 with no focused field', (
+      tester,
+    ) async {
+      await openWithNoFocus(tester);
+      final title = find.text(l10n.markupSheetTitle);
+      final materialKey = MarkupFormSheet.rowFieldKey(MarkupCategory.material);
+      final titleBefore = tester.getRect(title);
+      final rowBefore = tester.getRect(find.byKey(materialKey));
+
+      await tester.drag(
+        find.byKey(MarkupFormSheet.fieldsKey),
+        const Offset(0, -300),
+      );
+      await tester.pump();
+
+      expect(
+        tester.getRect(find.byKey(materialKey)).top,
+        lessThan(rowBefore.top),
+      );
+      expect(tester.getRect(title), titleBefore);
+    });
+
+    testWidgets('does not scroll the rows back when no field has focus', (
+      tester,
+    ) async {
+      await openWithNoFocus(tester, height: 568);
+      final materialKey = MarkupFormSheet.rowFieldKey(MarkupCategory.material);
+      await tester.drag(
+        find.byKey(MarkupFormSheet.fieldsKey),
+        const Offset(0, -300),
+      );
+      await tester.pump();
+      final scrolled = tester.getRect(find.byKey(materialKey)).top;
+
+      tester.view.physicalSize = const Size(360, 569);
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.getRect(find.byKey(materialKey)).top, closeTo(scrolled, 2));
+    });
+
+    testWidgets('fixes the header on Overall with no focused field', (
+      tester,
+    ) async {
+      await openWithNoFocus(tester);
+      bloc.add(const MarkupFormTabSelected(MarkupMode.overall));
+      await tester.pump();
+
+      tester.view.physicalSize = const Size(360, 781);
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.descendant(
+          of: find.byKey(MarkupFormSheet.fieldsKey),
+          matching: find.text(l10n.markupSheetTitle),
+        ),
+        findsNothing,
+      );
+    });
+
     testWidgets('never overflows on the way to a short phone at 200% text', (
       tester,
     ) async {

@@ -93,9 +93,13 @@ class _MarkupFormSheetState extends State<MarkupFormSheet> {
 
   void _fitToFocusedField(MarkupFormState state) {
     final sheet = _sheetKey.currentContext?.findRenderObject();
-    final fieldKey = state.isFocusOnOverall
+    final focusedKey = state.isFocusOnOverall
         ? _overallKey
         : _rowKeys[state.focus];
+    final unfocusedKey = state.mode == MarkupMode.overall
+        ? _overallKey
+        : _rowKeys[state.categories.firstOrNull];
+    final fieldKey = focusedKey ?? unfocusedKey;
     final field = fieldKey?.currentContext?.findRenderObject();
     if (!mounted || fieldKey == null || field == null || sheet is! RenderBox) {
       return;
@@ -110,6 +114,7 @@ class _MarkupFormSheetState extends State<MarkupFormSheet> {
       setState(() => _headerScrolls = headerScrolls);
       return;
     }
+    if (focusedKey == null) return;
     field.showOnScreen(rect: Offset.zero & Size(sheet.size.width, fieldHeight));
   }
 

@@ -55,6 +55,18 @@
         <regex pattern="(    _headerScrolls = true;)" id="markup_form_sheet_layout.header_kept_fixed_on_a_shorter_phone">
             <mutation text=""/>
         </regex>
+
+        <regex pattern="(focusedKey \?\? unfocusedKey)" id="markup_form_sheet_layout.header_not_measured_with_no_focus">
+            <mutation text="focusedKey"/>
+        </regex>
+
+        <regex pattern="(state\.mode == MarkupMode\.overall\s*\? _overallKey)" id="markup_form_sheet_layout.unfocused_overall_not_measured">
+            <mutation text="state.mode == MarkupMode.overall ? null"/>
+        </regex>
+
+        <regex pattern="(if \(focusedKey == null\) return;)" id="markup_form_sheet_layout.unfocused_field_revealed">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>
