@@ -6,6 +6,7 @@ import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 class SupabaseRepositoryImpl implements AuthRepository {
@@ -53,8 +54,12 @@ class SupabaseRepositoryImpl implements AuthRepository {
       final user = User.fromJson(response);
 
       return user;
-    } catch (e) {
-      _logger.error('Error getting user profile: ${e.runtimeType}', e);
+    } catch (e, stackTrace) {
+      _logger.remoteFailure(
+        'Error getting user profile: ${e.runtimeType}',
+        e,
+        stackTrace,
+      );
       rethrow;
     }
   }
@@ -73,8 +78,12 @@ class SupabaseRepositoryImpl implements AuthRepository {
       final createdUser = User.fromJson(response);
 
       return createdUser;
-    } catch (e) {
-      _logger.error('Error creating user profile: ${e.runtimeType}', e);
+    } catch (e, stackTrace) {
+      _logger.remoteFailure(
+        'Error creating user profile: ${e.runtimeType}',
+        e,
+        stackTrace,
+      );
       rethrow;
     }
   }
@@ -93,8 +102,12 @@ class SupabaseRepositoryImpl implements AuthRepository {
       _logger.info('User profile updated successfully');
 
       return User.fromJson(response);
-    } catch (e) {
-      _logger.error('Error updating user profile: ${e.runtimeType}', e);
+    } catch (e, stackTrace) {
+      _logger.remoteFailure(
+        'Error updating user profile: ${e.runtimeType}',
+        e,
+        stackTrace,
+      );
       rethrow;
     }
   }
@@ -131,8 +144,12 @@ class SupabaseRepositoryImpl implements AuthRepository {
         return null;
       }
       return _mapSupabaseUserToCredential(user);
-    } catch (e) {
-      _logger.error('Error updating user email: ${e.runtimeType}', e);
+    } catch (e, stackTrace) {
+      _logger.remoteFailure(
+        'Error updating user email: ${e.runtimeType}',
+        e,
+        stackTrace,
+      );
       rethrow;
     }
   }
@@ -150,8 +167,12 @@ class SupabaseRepositoryImpl implements AuthRepository {
         return null;
       }
       return _mapSupabaseUserToCredential(user);
-    } catch (e) {
-      _logger.error('Error updating user password: ${e.runtimeType}', e);
+    } catch (e, stackTrace) {
+      _logger.remoteFailure(
+        'Error updating user password: ${e.runtimeType}',
+        e,
+        stackTrace,
+      );
       rethrow;
     }
   }

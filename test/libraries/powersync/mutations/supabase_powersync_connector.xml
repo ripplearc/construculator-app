@@ -134,10 +134,13 @@
         <regex pattern="if \(_isUpdateOfMissingEstimate\(error, operation\)\) \{" dotAll="true" id="connector.estimate.skip_removed">
             <mutation text="if (false) {"/>
         </regex>
+        <regex pattern="if \(RemoteFailureClassifier\.isConnectionFailure\(error\)\) \{" dotAll="true" id="connector.transient.level_inverted">
+            <mutation text="if (!RemoteFailureClassifier.isConnectionFailure(error)) {"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="supabase_powersync_connector" expected-return="0">flutter test --timeout 2s test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart</command>
+        <command group="supabase_powersync_connector" expected-return="0">flutter test --timeout 2s test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart test/libraries/powersync/units/connectors/supabase_powersync_connector_retry_logging_test.dart</command>
     </commands>
 
     <threshold failure="70">

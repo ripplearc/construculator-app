@@ -8,6 +8,7 @@ import 'package:construculator/libraries/powersync/models/your_rate_refusal_key.
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:powersync/powersync.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -729,11 +730,14 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       throw error;
     }
 
-    _logger.error(
-      'Transient error during upload: ${error.runtimeType}. '
-      'PowerSync will retry automatically.',
-      error,
-    );
+    final message =
+        'Transient error during upload: ${error.runtimeType}. '
+        'PowerSync will retry automatically.';
+    if (RemoteFailureClassifier.isConnectionFailure(error)) {
+      _logger.warning(message, error);
+    } else {
+      _logger.error(message, error);
+    }
     throw error;
   }
 }

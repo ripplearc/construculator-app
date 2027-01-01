@@ -1,11 +1,23 @@
 import 'package:construculator/libraries/secure_storage/testing/fake_secure_storage_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/secure_session_local_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+import '../../../utils/sentry_text_expectations.dart';
 
 const _key = 'sb-project-auth-token';
 const _session = '{"access_token":"a1","refresh_token":"r1"}';
+
+class _PreferencesThatCannotRemove extends InMemorySharedPreferencesStore {
+  _PreferencesThatCannotRemove() : super.empty();
+
+  @override
+  Future<bool> remove(String key) =>
+      throw PlatformException(code: 'preferences_unavailable');
+}
 
 SecureSessionLocalStorage buildStorage(FakeSecureStorageWrapper secure) =>
     // ignore: no_direct_instantiation, reason: the class under test is built around the fake secure store
@@ -171,6 +183,19 @@ void main() {
         secure.shouldThrowOnDelete = true;
 
         await expectLater(storage.removePersistedSession(), throwsException);
+      });
+
+      test('reports to Sentry when the old copy cannot be removed', () async {
+        final sentry = captureSentryForThisTest();
+        SharedPreferencesStorePlatform.instance =
+            _PreferencesThatCannotRemove();
+
+        await expectLater(
+          storage.removePersistedSession(),
+          throwsA(isA<PlatformException>()),
+        );
+
+        expect(sentry.exceptions, hasLength(1));
       });
     });
 

@@ -4,6 +4,7 @@ import 'package:construculator/libraries/app_links/interfaces/app_links_wrapper.
 import 'package:construculator/libraries/auth/sign_in_links/sign_in_link_parser.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -71,7 +72,7 @@ class SignInLinkHandler implements Disposable {
     } on supabase.AuthException catch (error) {
       _logger.warning('Supabase refused a sign-in link: ${error.runtimeType}');
     } on Object catch (error, stackTrace) {
-      _logger.error('Signing in from a link failed', error, stackTrace);
+      _logger.remoteFailure('Signing in from a link failed', error, stackTrace);
     }
   }
 }

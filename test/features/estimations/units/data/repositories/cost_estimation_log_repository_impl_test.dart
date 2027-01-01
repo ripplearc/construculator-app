@@ -228,8 +228,25 @@ void main() {
               sentry,
               textThatMustNotReachSentry(exceptionType),
             );
+            expect(sentry.exceptions, hasLength(1));
           },
         );
+      }
+
+      for (final exceptionType in [
+        SupabaseExceptionType.timeout,
+        SupabaseExceptionType.socket,
+      ]) {
+        test('a $exceptionType error sends no Sentry event', () async {
+          final sentry = captureSentryForThisTest();
+          fakeSupabaseWrapper.shouldThrowOnSelectPaginated = true;
+          fakeSupabaseWrapper.selectPaginatedExceptionType = exceptionType;
+
+          final result = await repository.fetchInitialLogs(testEstimateId);
+
+          expect(result.isLeft(), isTrue);
+          expectWarnedWithoutEvent(sentry);
+        });
       }
 
       test(

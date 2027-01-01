@@ -16,6 +16,7 @@ import 'package:construculator/libraries/estimation/domain/estimation_error_type
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Implementation of [CostEstimationRepository] that reads the list from the
@@ -80,7 +81,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     );
 
     if (error is TimeoutException) {
-      _logger.error(
+      _logger.warning(
         'Timeout error $operation$context: '
         'duration=${error.duration}',
       );
@@ -88,7 +89,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     }
 
     if (error is SocketException) {
-      _logger.error(
+      _logger.warning(
         'Connection error $operation$context: '
         '${error.runtimeType}',
       );
@@ -104,7 +105,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     }
 
     if (error is supabase.PostgrestException) {
-      _logger.error(
+      _logger.remoteFailure(
         'PostgreSQL error $operation$context: '
         'code=${error.code}',
         error,
@@ -125,7 +126,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
       }
     }
 
-    _logger.error(
+    _logger.remoteFailure(
       'Unexpected error $operation$context: ${error.runtimeType}',
       error,
     );

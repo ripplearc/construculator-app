@@ -1394,7 +1394,7 @@ void main() {
 
       for (final failure in failureCasesThatAreLogged) {
         test(
-          'should keep the text of a $failure error out of Sentry',
+          'should keep the text of a $failure error out of Sentry, and reports it at most once',
           () async {
             final sentry = captureSentryForThisTest();
             fakeSupabaseWrapper.shouldThrowOnSelect = true;
@@ -1404,10 +1404,7 @@ void main() {
 
             await repository.getEstimation(estimateIdDefault);
 
-            expectNoTextReachedSentry(
-              sentry,
-              textThatMustNotReachSentry(failure.type),
-            );
+            expectReportedOnce(sentry, failure);
           },
         );
       }

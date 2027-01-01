@@ -10,6 +10,7 @@ import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 
 /// Reads and writes cost lines: the server through [dataSource], and this
 /// phone's own database through [localDataSource].
@@ -213,7 +214,7 @@ class CostItemRepositoryImpl implements CostItemRepository {
 
   Left<Failure, T> _handleError<T>(Object error, String operation) {
     if (error is TimeoutException) {
-      _logger.error('Timeout error $operation: duration=${error.duration}');
+      _logger.warning('Timeout error $operation: duration=${error.duration}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.timeoutError),
       );
@@ -233,7 +234,10 @@ class CostItemRepositoryImpl implements CostItemRepository {
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else {
-      _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
+      _logger.remoteFailure(
+        'Unexpected error $operation: ${error.runtimeType}',
+        error,
+      );
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.unexpectedError),
       );

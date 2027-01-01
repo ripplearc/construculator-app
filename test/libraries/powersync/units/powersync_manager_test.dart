@@ -4,6 +4,7 @@ import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_manager.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart';
 
 import '../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../utils/sentry_text_expectations.dart';
 
 void main() {
   final fakeSupabase = FakeSupabaseWrapper(clock: FakeClockImpl());
@@ -288,11 +290,15 @@ void main() {
         expect(fakeDatabase.lastClearLocal, isFalse);
       });
 
-      test('throws when the clear fails', () async {
+      test('throws when the clear fails and leaves the report to the '
+          'caller', () async {
+        final sentry = captureSentryForThisTest();
         final manager = startManager();
         fakeDatabase.disconnectAndClearError = Exception('disk error');
 
         await expectLater(manager.disconnectAndClearOrThrow(), throwsException);
+
+        expectNothingReported(sentry);
       });
 
       test('connects again after a successful clear', () async {
@@ -347,8 +353,17 @@ void main() {
 
         fakeDatabase.disconnectAndClearError = Exception('disk error');
         await expectLater(manager.disconnectAndClearOrThrow(), throwsException);
+        final sentry = captureSentryForThisTest();
 
         await expectLater(manager.connect(), throwsStateError);
+
+        expect(sentry.exceptions, isEmpty);
+        expect(
+          sentry.breadcrumbs
+              .where((crumb) => crumb.level == SentryEventLevel.warning)
+              .map((crumb) => crumb.message),
+          [contains('Failed to disconnect and clear PowerSync')],
+        );
 
         expect(fakeDatabase.disconnectAndClearCallCount, 2);
         expect(

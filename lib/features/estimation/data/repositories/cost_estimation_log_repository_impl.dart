@@ -11,6 +11,7 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/data/models/pagination_state.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 
 /// Implementation of [CostEstimationLogRepository] that manages log retrieval and pagination.
 ///
@@ -180,7 +181,7 @@ class CostEstimationLogRepositoryImpl implements CostEstimationLogRepository {
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else {
-      _logger.error(
+      _logger.remoteFailure(
         'Unexpected error $operation for estimate: $estimateId, error: ${error.runtimeType}',
         error,
       );

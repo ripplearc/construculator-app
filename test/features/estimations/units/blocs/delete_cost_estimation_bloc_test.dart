@@ -10,6 +10,7 @@ import 'package:construculator/libraries/project/domain/repositories/project_rep
 import 'package:construculator/libraries/project/interfaces/current_project_notifier.dart';
 import 'package:construculator/libraries/project/testing/fake_current_project_notifier.dart';
 import 'package:construculator/libraries/project/testing/fake_project_repository.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../libraries/estimation/helpers/estimation_test_data_map_factory.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/sentry_text_expectations.dart';
 
 void main() {
   group('DeleteCostEstimationBloc', () {
@@ -31,6 +33,8 @@ void main() {
     const testProjectId = 'test-project-123';
     const testEstimationId = 'test-estimation-123';
     const testEstimationName = 'Test Estimation';
+
+    late FakeSentryWrapper sentry;
 
     setUpAll(() {
       fakeClock = FakeClockImpl();
@@ -104,6 +108,7 @@ void main() {
       blocTest<DeleteCostEstimationBloc, DeleteCostEstimationState>(
         'should emit failure when current project is unavailable',
         build: () {
+          sentry = captureSentryForThisTest();
           fakeCurrentProjectNotifier.reset(projectId: null);
           return bloc;
         },
@@ -121,6 +126,7 @@ void main() {
             ),
           ),
         ],
+        verify: (_) => expectWarnedWithoutEvent(sentry),
       );
 
       blocTest<DeleteCostEstimationBloc, DeleteCostEstimationState>(

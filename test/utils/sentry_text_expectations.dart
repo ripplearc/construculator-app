@@ -108,6 +108,16 @@ void expectReportedOnce(FakeSentryWrapper sentry, FailureCase failure) {
   expectNoTextReachedSentry(sentry, textThatMustNotReachSentry(failure.type));
 }
 
+/// Fails unless [sentry] received a warning breadcrumb and no event.
+void expectWarnedWithoutEvent(FakeSentryWrapper sentry) {
+  expect(sentry.messages, isEmpty);
+  expect(sentry.exceptions, isEmpty);
+  expect(
+    sentry.breadcrumbs.map((crumb) => crumb.level),
+    contains(SentryEventLevel.warning),
+  );
+}
+
 /// Fails when [sentry] received an event or a warning breadcrumb.
 void expectNothingReported(FakeSentryWrapper sentry) {
   expect(sentry.messages, isEmpty);

@@ -41,6 +41,12 @@
         <regex pattern="\} on Object catch \(error, stackTrace\) \{" dotAll="true" id="handler.sign_in.rethrow_unexpected">
             <mutation text="} on Object catch (error, stackTrace) { rethrow;"/>
         </regex>
+        <regex pattern="_logger\.remoteFailure\(" dotAll="true" id="handler.sign_in.expected_failure_sent">
+            <mutation text="_logger.error("/>
+        </regex>
+        <regex pattern="_logger\.remoteFailure\(" dotAll="true" id="handler.sign_in.unexpected_failure_hidden">
+            <mutation text="_logger.warning("/>
+        </regex>
     </rules>
 
     <commands>

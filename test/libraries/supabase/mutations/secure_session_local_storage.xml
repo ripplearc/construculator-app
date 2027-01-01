@@ -69,8 +69,12 @@
         </regex>
 
         <!-- RULE 12: Leave the old plain-text session behind on sign-out -->
-        <regex pattern="await preferences\.remove\(persistSessionKey\);\s*await _secureStorage\.delete" dotAll="true" id="session.remove.keep_legacy">
-            <mutation text="await _secureStorage.delete"/>
+        <regex pattern="await preferences\.remove\(persistSessionKey\);\s*\} on PlatformException" dotAll="true" id="session.remove.keep_legacy">
+            <mutation text="} on PlatformException"/>
+        </regex>
+
+        <regex pattern="_logger\.error\('Removing the old session copy failed', error, stackTrace\);" dotAll="true" id="session.remove.old_copy_failure_unreported">
+            <mutation text=""/>
         </regex>
 
         <!-- RULE 13: Leave the secure session behind on sign-out -->

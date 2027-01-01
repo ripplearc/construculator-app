@@ -437,6 +437,19 @@ void main() {
       );
     }
 
+    for (final failure in failureCasesThatAreLogged) {
+      test('resolve reports a $failure error at most once', () async {
+        sentry.reset();
+        supabaseWrapper.shouldThrowOnRpc = true;
+        supabaseWrapper.rpcExceptionType = failure.type;
+        supabaseWrapper.postgrestErrorCode = failure.code;
+
+        await resolver.resolve();
+
+        expectReportedOnce(sentry, failure);
+      });
+    }
+
     test('resolve maps a timeout to CompanyErrorType.timeoutError', () async {
       supabaseWrapper.shouldThrowOnRpc = true;
       supabaseWrapper.rpcExceptionType = SupabaseExceptionType.timeout;

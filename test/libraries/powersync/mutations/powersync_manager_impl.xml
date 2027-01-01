@@ -48,6 +48,9 @@
         <regex pattern="_state == _SyncState\.closed" id="closed.check_skipped">
             <mutation text="false"/>
         </regex>
+        <regex pattern="_logger\.warning\(\s*'Failed to disconnect and clear PowerSync'" dotAll="true" id="manager.clear_failure_sent_twice">
+            <mutation text="_logger.error('Failed to disconnect and clear PowerSync'"/>
+        </regex>
     </rules>
 
     <commands>

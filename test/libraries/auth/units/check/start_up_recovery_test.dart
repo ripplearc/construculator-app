@@ -24,6 +24,8 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dar
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../utils/sentry_text_expectations.dart';
 import '../../../../utils/sign_out_counts_test_helpers.dart';
 
 String _savedSessionOf(String userId, {String? accessToken}) => json.encode({
@@ -691,14 +693,20 @@ void main() {
         expect(ownerRecords.writes, isEmpty);
       });
 
-      test('saves no date when the removal fails', () async {
+      test('saves no date when the removal fails, and reports the failure as '
+          'one that is already logged', () async {
+        final sentry = captureSentryForThisTest();
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
         wrapper.seedSavedSession(brokenValue);
         wrapper.shouldThrowOnRemoveSavedSession = true;
 
-        await expectLater(runRemoval(), throwsException);
+        await expectLater(
+          runRemoval(),
+          throwsA(isA<SavedSessionNotRemovedException>()),
+        );
 
         expect(ownerRecords.writes, isEmpty);
+        expect(sentry.exceptions, isEmpty);
       });
     });
 

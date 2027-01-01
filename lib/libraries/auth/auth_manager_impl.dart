@@ -17,6 +17,7 @@ import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 class AuthManagerImpl implements AuthManager {
@@ -151,62 +152,39 @@ class AuthManagerImpl implements AuthManager {
     );
   }
 
-  AuthResult<T> _handleException<T>(dynamic error, String operation) {
-    if (error is supabase.AuthException) {
-      final code = SupabaseAuthErrorCode.fromCode(error.code ?? 'unknown');
-      final errorType = code.toAuthErrorType();
-
-      if (_isExpectedAuthError(errorType)) {
-        _logger.warning(
-          '$operation failed with expected error',
-          errorType.name,
-        );
-      } else {
-        _logger.error(
-          '$operation failed with error (code: ${error.code})',
-          error,
-        );
-      }
-
-      return AuthResult.failure(errorType);
-    }
-
+  AuthResult<T> _handleException<T>(Object error, String operation) {
+    final result = _failureOf<T>(error);
+    final code = switch (error) {
+      supabase.AuthException(:final code) => code,
+      supabase.PostgrestException(:final code) => code,
+      _ => null,
+    };
     if (error is TimeoutException) {
-      _logger.error('$operation failed with timeout', error);
-      return AuthResult.failure(AuthErrorType.timeout);
+      _logger.warning('$operation failed with timeout', error);
+    } else if (RemoteFailureClassifier.isExpected(error)) {
+      _logger.warning(
+        '$operation failed with expected error',
+        result.errorType?.name,
+      );
+    } else if (code != null) {
+      _logger.error('$operation failed with error (code: $code)', error);
+    } else {
+      _logger.error('$operation failed with error', error);
     }
-
-    if (error is supabase.PostgrestException) {
-      final code = PostgresErrorCode.fromCode(error.code ?? 'unknown');
-      final errorType = code.toAuthErrorType();
-
-      if (errorType == AuthErrorType.uniqueViolation) {
-        _logger.warning(
-          '$operation failed with expected error',
-          errorType.name,
-        );
-      } else {
-        _logger.error(
-          '$operation failed with error (code: ${error.code})',
-          error,
-        );
-      }
-
-      return AuthResult.failure(errorType);
-    }
-
-    _logger.error('$operation failed with error', error);
-    return AuthResult.failure(AuthErrorType.serverError);
+    return result;
   }
 
-  bool _isExpectedAuthError(AuthErrorType type) {
-    return type == AuthErrorType.invalidCredentials ||
-        type == AuthErrorType.registrationFailure ||
-        type == AuthErrorType.uniqueViolation ||
-        type == AuthErrorType.invalidEmail ||
-        type == AuthErrorType.invalidPhone ||
-        type == AuthErrorType.invalidOtp;
-  }
+  AuthResult<T> _failureOf<T>(Object error) =>
+      AuthResult.failure(switch (error) {
+        supabase.AuthException(:final code) => SupabaseAuthErrorCode.fromCode(
+          code ?? 'unknown',
+        ).toAuthErrorType(),
+        TimeoutException() => AuthErrorType.timeout,
+        supabase.PostgrestException(:final code) => PostgresErrorCode.fromCode(
+          code,
+        ).toAuthErrorType(),
+        _ => AuthErrorType.serverError,
+      });
 
   @override
   Future<AuthResult<UserCredential>> loginWithEmail(
@@ -471,7 +449,7 @@ class AuthManagerImpl implements AuthManager {
       _authNotifier.emitUserProfileChanged(result);
       return AuthResult.success(result);
     } catch (e) {
-      return _handleException(e, 'Create user profile');
+      return _failureOf(e);
     }
   }
 
@@ -492,7 +470,7 @@ class AuthManagerImpl implements AuthManager {
       _authNotifier.emitUserProfileChanged(result);
       return AuthResult.success(result);
     } catch (e) {
-      return _handleException(e, 'Get user profile');
+      return _failureOf(e);
     }
   }
 
@@ -503,7 +481,7 @@ class AuthManagerImpl implements AuthManager {
       _authNotifier.emitUserProfileChanged(result);
       return AuthResult.success(result);
     } catch (e) {
-      return _handleException(e, 'Update user profile');
+      return _failureOf(e);
     }
   }
 
@@ -535,7 +513,7 @@ class AuthManagerImpl implements AuthManager {
       );
       return AuthResult.success(result);
     } catch (e) {
-      return _handleException(e, 'Update user password');
+      return _failureOf(e);
     }
   }
 
@@ -551,7 +529,7 @@ class AuthManagerImpl implements AuthManager {
       );
       return AuthResult.success(result);
     } catch (e) {
-      return _handleException(e, 'Update user email');
+      return _failureOf(e);
     }
   }
 

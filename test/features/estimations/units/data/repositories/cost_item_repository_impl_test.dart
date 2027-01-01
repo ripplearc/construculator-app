@@ -140,8 +140,25 @@ void main() {
               sentry,
               textThatMustNotReachSentry(exceptionType),
             );
+            expect(sentry.exceptions, hasLength(1));
           },
         );
+      }
+
+      for (final exceptionType in [
+        SupabaseExceptionType.timeout,
+        SupabaseExceptionType.socket,
+      ]) {
+        test('a $exceptionType error sends no Sentry event', () async {
+          final sentry = captureSentryForThisTest();
+          fakeSupabaseWrapper.shouldThrowOnInsert = true;
+          fakeSupabaseWrapper.insertExceptionType = exceptionType;
+
+          final result = await repository.createCostItem(testItem);
+
+          expect(result.isLeft(), isTrue);
+          expectWarnedWithoutEvent(sentry);
+        });
       }
 
       test('maps unexpected exception to unexpectedError failure', () async {

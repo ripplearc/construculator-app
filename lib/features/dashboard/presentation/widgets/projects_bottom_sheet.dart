@@ -1,7 +1,6 @@
 import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 import 'package:construculator/features/dashboard/presentation/widgets/project_list_item.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
-import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/project/domain/entities/project_entity.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/project_search_routes.dart';
@@ -54,8 +53,6 @@ class ProjectsBottomSheet extends StatefulWidget {
 }
 
 class _ProjectsBottomSheetState extends State<ProjectsBottomSheet> {
-  static final _logger = AppLogger().tag('ProjectsBottomSheet');
-
   late final ProjectDropdownBloc _bloc;
   final TextEditingController _searchController = TextEditingController();
 
@@ -122,12 +119,7 @@ class _ProjectsBottomSheetState extends State<ProjectsBottomSheet> {
     setState(() => _navigatingSettingsProjectIds.add(project.id));
     try {
       await widget.router.pushNamed(fullViewProjectRoute, arguments: project.id);
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Failed to navigate to project settings',
-        error,
-        stackTrace,
-      );
+    } catch (_) {
       if (mounted) {
         CoreToast.showError(
           context,
@@ -135,6 +127,9 @@ class _ProjectsBottomSheetState extends State<ProjectsBottomSheet> {
           context.l10n.closeButton,
         );
       }
+      // A route that cannot open is a bug. Sentry reports it only when nothing
+      // catches it, as on every other screen.
+      rethrow;
     } finally {
       if (mounted) {
         setState(() => _navigatingSettingsProjectIds.remove(project.id));

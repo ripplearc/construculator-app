@@ -186,6 +186,9 @@
         <regex pattern="error is supabase\.PostgrestException &amp;&amp;" dotAll="true" id="resolver.ensure.always_function_not_found">
             <mutation text="true || error is supabase.PostgrestException &amp;&amp;"/>
         </regex>
+        <regex pattern="_logger\.remoteFailure\(\s*'(PostgreSQL|Unexpected) error resolving" dotAll="true" id="resolver.expected_failure_sent">
+            <mutation text="_logger.error('$1 error resolving"/>
+        </regex>
     </rules>
 
     <commands>

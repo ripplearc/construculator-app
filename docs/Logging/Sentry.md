@@ -215,7 +215,7 @@ class AppLogger {
 | `debug()` | ✅ | ❌ | ❌ | Internal state, dev details |
 | `info()` | ✅ | ❌ | ✅ | Operations, context |
 | `warning()` | ✅ | ❌ | ✅ | Recoverable issues |
-| `error()` | ✅ | ✅ | ❌ | Repository exceptions |
+| `error()` | ✅ | ✅ | ❌ | Unexpected failures in the data layer |
 | `omg()` | ✅ | ✅ (fatal) | ❌ | Invariant violations |
 
 **Key points:**
@@ -430,21 +430,37 @@ Sentry.captureException(
 
 ## 7. Practical Usage
 
-### 7.1 No Code Changes Needed
+### 7.1 Log a Failure Once, in the Data Layer
 
-Once `AppLogger` is updated, existing repository code automatically reports to Sentry:
+Every `error()` and `omg()` is a billed Sentry event, so one failure sends one event:
+
+- A remote data source does not log a failure it passes on. Its repository logs it once, after sorting it, and passes the original stack trace so the event still points at the failing call.
+- A data source, wrapper or service that has no repository above it, such as the PowerSync connector, logs the failure itself.
+- Use cases, BLoCs and widgets never call `error()` or `omg()`. `test/libraries/logging/units/sentry_event_layers_test.dart` fails when one does.
+- A widget that catches a failure nothing below it reported, such as a route that cannot open, shows its message and rethrows. The Sentry SDK then reports it once, as an uncaught error.
+- Code that has already logged a failure and must still throw into the auth event queue throws an `ExpectedException`, which the queue logs as a warning.
+
+### 7.2 Expected and Unexpected Failures
+
+For a failed server call, use `remoteFailure` from `lib/libraries/supabase/remote_failure_classifier.dart`. It picks the level from the error:
 
 ```dart
-// This already exists in repositories - no changes needed
-_logger.error(
-  'PostgreSQL error during $operation: code=${error.code}',
+_logger.remoteFailure(
+  'Unexpected error $operation: ${error.runtimeType}',
   error,
+  stackTrace,
 );
 ```
 
-### 7.2 BLoC Layer
-
-BLoCs should NOT log errors - they receive `Either<Failure, T>` and emit states.
+| Failure | Level |
+|---------|-------|
+| Timeout, no signal, dropped connection | `warning()` |
+| Row not found (`PGRST116`), duplicate (`23505`), foreign key (`23503`) | `warning()` |
+| Wrong credentials, email taken, signup turned off, same password | `warning()` |
+| Auth rate limit, which can mean the project's email or SMS allowance is used up | `error()` |
+| Broken or missing session token (`bad_jwt`, `session_not_found` and similar) | `error()` |
+| Permission refused (`42501`) | `error()` |
+| Any other server error, and a response that cannot be parsed | `error()` |
 
 ### 7.3 What You'll See in Sentry
 

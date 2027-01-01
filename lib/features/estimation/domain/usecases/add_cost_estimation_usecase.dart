@@ -44,7 +44,7 @@ class AddCostEstimationUseCase {
     final projectId = _currentProjectNotifier.currentProjectId;
 
     if (projectId == null || projectId.isEmpty) {
-      _logger.error('Project ID is null or empty');
+      _logger.warning('Project ID is null or empty');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.unexpectedError),
       );
@@ -59,7 +59,7 @@ class AddCostEstimationUseCase {
     try {
       credentials = _authRepository.getCurrentCredentials();
       if (credentials == null) {
-        _logger.error(
+        _logger.warning(
           'Error getting user credentials: User credentials are null',
         );
         return const Left(
@@ -69,17 +69,12 @@ class AddCostEstimationUseCase {
       userProfile = await _authRepository.getUserProfile(credentials.id);
 
       if (userProfile == null) {
-        _logger.error(
-          'User profile not found for credential: ${credentials.id}',
-        );
         return const Left(
           EstimationFailure(errorType: EstimationErrorType.authenticationError),
         );
       }
     } catch (e) {
-      _logger.error(
-        'User profile not found for credential: ${credentials?.id}',
-      );
+      _logger.warning('Could not load the profile of the estimate creator', e);
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.authenticationError),
       );
@@ -87,7 +82,7 @@ class AddCostEstimationUseCase {
 
     final creatorUserId = userProfile.id;
     if (creatorUserId == null || creatorUserId.isEmpty) {
-      _logger.error('User ID is null or empty');
+      _logger.warning('User ID is null or empty');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.authenticationError),
       );
@@ -118,7 +113,6 @@ class AddCostEstimationUseCase {
 
     return result.fold(
       (failure) {
-        _logger.error('Error creating cost estimation: $failure');
         return Left(failure);
       },
       (createdEstimation) {

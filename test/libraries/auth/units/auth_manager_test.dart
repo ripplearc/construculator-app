@@ -951,7 +951,7 @@ void main() {
         expect(sentryWrapper.exceptions, isEmpty);
       });
 
-      test('a timeout is sent to Sentry as an error', () async {
+      test('a timeout is logged as a warning, not sent to Sentry as an error', () async {
         AppLogger.setSentryWrapper(sentryWrapper);
         supabaseWrapper.shouldThrowOnOtp = true;
         supabaseWrapper.authErrorCode = SupabaseAuthErrorCode.timeout;
@@ -959,7 +959,7 @@ void main() {
         final result = await authManager.sendOtp(testEmail, OtpReceiver.email);
 
         expect(result.errorType, AuthErrorType.timeout);
-        expect(sentryWrapper.exceptions, hasLength(1));
+        expect(sentryWrapper.exceptions, isEmpty);
       });
 
       test('verifyOtp should accept valid OTP format', () async {

@@ -10,6 +10,7 @@ import 'package:construculator/libraries/storage/models/owner_record.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
+import 'package:flutter/services.dart';
 
 /// Thrown when the saved session cannot be read, so recovery neither deletes
 /// nor saves a sign-out date.
@@ -31,6 +32,18 @@ class SavedSessionNotLoadedException implements ExpectedException {
   @override
   String toString() =>
       'SavedSessionNotLoadedException: a readable saved session was not loaded';
+}
+
+/// Thrown when a saved session that cannot be read could not be removed either.
+///
+/// The session storage has already reported the cause.
+class SavedSessionNotRemovedException implements ExpectedException {
+  /// An error for a removal that failed.
+  const SavedSessionNotRemovedException();
+
+  @override
+  String toString() =>
+      'SavedSessionNotRemovedException: the saved session was not removed';
 }
 
 /// Finishes what a crash stopped, at every app start, before any feature reads
@@ -141,14 +154,15 @@ class StartUpRecovery {
   /// saved over the value. Throws
   /// [SavedSessionNotLoadedException] when the value reads fine, and
   /// [SavedSessionUnreadableException] when the read fails: both are temporary
-  /// failures that remove and save nothing.
+  /// failures that remove and save nothing. Throws
+  /// [SavedSessionNotRemovedException] when the removal fails.
   Future<bool> removeUnreadableSavedSession(QueueRun run) async {
     switch (await _readSavedSession(run)) {
       case SavedSessionFound(isReadableSession: true):
         throw const SavedSessionNotLoadedException();
       case SavedSessionFound():
         if (_wrapper.currentSession != null) return false;
-        await run.step(_wrapper.removeSavedSession);
+        await _removeSavedSession(run);
         final record = await _readOwnerRecord(run);
         if (record != null && record.pendingDelete == null) {
           await _signOutHandler.run(run, null, intent: SignOutIntent.keep);
@@ -156,6 +170,14 @@ class StartUpRecovery {
         return true;
       case _:
         return false;
+    }
+  }
+
+  Future<void> _removeSavedSession(QueueRun run) async {
+    try {
+      await run.step(_wrapper.removeSavedSession);
+    } on PlatformException {
+      throw const SavedSessionNotRemovedException();
     }
   }
 

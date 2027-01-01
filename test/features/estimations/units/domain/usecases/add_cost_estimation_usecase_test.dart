@@ -20,6 +20,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 import '../../../../../utils/start_test_session.dart';
 
 void main() {
@@ -161,6 +162,55 @@ void main() {
         );
       },
     );
+
+    final refusals = <String, void Function()>{
+      'there is no project': () {
+        setCurrentUser();
+        seedUserProfile();
+        fakeCurrentProjectNotifier.reset(projectId: '');
+      },
+      'nobody is signed in': () => fakeSupabaseWrapper.setCurrentUser(null),
+      'the user has no profile': setCurrentUser,
+      'the profile has no id': () {
+        seedUserProfile(userId: '');
+        setCurrentUser();
+      },
+    };
+    for (final refusal in refusals.entries) {
+      test('sends no Sentry event when ${refusal.key}', () async {
+        final sentry = captureSentryForThisTest();
+        refusal.value();
+
+        final result = await useCase(estimationName: testEstimationName);
+
+        expect(result.isLeft(), isTrue);
+        expectWarnedWithoutEvent(sentry);
+      });
+    }
+
+    final failures = <String, void Function()>{
+      'the profile cannot be read': () {
+        setCurrentUser();
+        fakeSupabaseWrapper.shouldThrowOnSelect = true;
+      },
+      'the phone cannot save the estimation': () {
+        setCurrentUser();
+        seedUserProfile();
+        fakePhoneDatabase.executeError = Exception('disk full');
+      },
+    };
+    for (final failure in failures.entries) {
+      test('sends one Sentry event when ${failure.key}', () async {
+        final sentry = captureSentryForThisTest();
+        failure.value();
+
+        final result = await useCase(estimationName: testEstimationName);
+
+        expect(result.isLeft(), isTrue);
+        expect(sentry.exceptions, hasLength(1));
+        expect(sentry.messages, isEmpty);
+      });
+    }
 
     test('returns unexpected error when project ID is null', () async {
       setCurrentUser();

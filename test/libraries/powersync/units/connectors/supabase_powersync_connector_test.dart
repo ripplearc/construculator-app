@@ -1144,27 +1144,6 @@ void main() {
               expectNoTextReachedSentry(sentry, leakedEmail);
             },
           );
-
-          test('an error that is retried', () async {
-            final sentry = captureSentryForThisTest();
-
-            await expectLater(
-              uploadFailingWith(
-                code: PostgresErrorCode.connectionFailure,
-                table: 'projects',
-              ),
-              throwsA(isA<supabase.PostgrestException>()),
-            );
-
-            expect(sentry.exceptions.map((call) => call.exception.toString()), [
-              'PostgrestException',
-            ]);
-            expect(
-              sentry.exceptions.single.contexts!['log']['message'],
-              contains('Transient error during upload: PostgrestException.'),
-            );
-            expectNoTextReachedSentry(sentry, leakedEmail);
-          });
         });
 
         test('a your_rates upsert the server answers with no row is still '

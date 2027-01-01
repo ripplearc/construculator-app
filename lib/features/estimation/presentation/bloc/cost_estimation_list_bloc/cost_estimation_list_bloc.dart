@@ -52,7 +52,7 @@ class CostEstimationListBloc
       _streamSubscription?.cancel();
       _streamSubscription = null;
       _activeProjectId = null;
-      _logger.error(
+      _logger.warning(
         'Current project ID is null or empty, cannot manage estimations',
       );
       _emitProjectUnavailableError(emit);
@@ -118,7 +118,7 @@ class CostEstimationListBloc
 
     final projectId = _currentProjectNotifier.currentProjectId;
     if (projectId == null || projectId.isEmpty) {
-      _logger.error(
+      _logger.warning(
         'Current project ID is null or empty, cannot manage estimations',
       );
       _emitProjectUnavailableError(
@@ -179,7 +179,7 @@ class CostEstimationListBloc
     _streamSubscription = null;
     _activeProjectId = null;
 
-    _logger.error(
+    _logger.warning(
       'Current project ID is null or empty, cannot manage estimations',
     );
 
@@ -203,7 +203,7 @@ class CostEstimationListBloc
     final projectId = _currentProjectNotifier.currentProjectId;
     if (projectId == null || projectId.isEmpty) {
       final currentState = state as CostEstimationListLoaded;
-      _logger.error(
+      _logger.warning(
         'Current project ID is null or empty, cannot manage estimations',
       );
       _emitProjectUnavailableError(
