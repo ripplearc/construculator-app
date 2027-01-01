@@ -97,6 +97,13 @@ void main() {
       expect(timed.onlineSince, DateTime.utc(2026, 12, 13, 3));
     });
 
+    test('can be unknown, with no online since', () {
+      fake.setStatus(NetworkStatus.unknown);
+
+      expect(fake.current, NetworkStatus.unknown);
+      expect(fake.onlineSince, isNull);
+    });
+
     test('dispose closes changes', () async {
       final done = expectLater(fake.changes, emitsDone);
 

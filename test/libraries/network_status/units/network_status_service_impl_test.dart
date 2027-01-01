@@ -40,10 +40,87 @@ void main() {
     return service;
   }
 
+  Future<NetworkStatusServiceImpl> createOnlineService() async {
+    final service = startService();
+    await service.changes.first;
+    return service;
+  }
+
+  Future<NetworkStatusServiceImpl> createUncheckedService() {
+    reachability.holdChecks();
+    return createService();
+  }
+
   group('NetworkStatusServiceImpl', () {
     group('initial status', () {
-      test('is online when the phone starts on Wi-Fi', () async {
+      test('is unknown before the network is read', () {
+        sdk.holdCheck();
+
+        final service = startService();
+
+        expect(service.current, NetworkStatus.unknown);
+      });
+
+      test('is unknown while the first check is running', () async {
+        final service = await createUncheckedService();
+
+        expect(service.current, NetworkStatus.unknown);
+      });
+
+      test('goes from unknown to online when the first check passes', () async {
+        final service = await createUncheckedService();
+        final next = service.changes.first;
+
+        await reachability.releaseCheck(true);
+
+        expect(await next, NetworkStatus.online);
+        expect(service.current, NetworkStatus.online);
+      });
+
+      test('goes from unknown to offline when the first check finds no '
+          'internet', () async {
+        final service = await createUncheckedService();
+        final next = service.changes.first;
+
+        await reachability.releaseCheck(false);
+
+        expect(await next, NetworkStatus.offline);
+        expect(service.current, NetworkStatus.offline);
+      });
+
+      test('stays unknown when the first check fails, until the next check '
+          'answers', () async {
+        final service = await createUncheckedService();
+
+        await reachability.failCheck();
+        final afterFailure = service.current;
+        final next = service.changes.first;
+        reachability.tick();
+        await reachability.releaseCheck(true);
+
+        expect(afterFailure, NetworkStatus.unknown);
+        expect(await next, NetworkStatus.online);
+      });
+
+      test('stays unknown in the background until the app is on screen and a '
+          'check answers', () async {
+        lifecycle.setInForeground(false);
         final service = await createService();
+        sdk.emit([ConnectivityResult.mobile]);
+        final inBackground = service.current;
+        final next = service.changes.first;
+
+        lifecycle.setInForeground(true);
+
+        expect(inBackground, NetworkStatus.unknown);
+        expect(await next, NetworkStatus.online);
+      });
+
+      test('stays online while a later check is running', () async {
+        final service = await createOnlineService();
+        reachability.holdChecks();
+
+        sdk.emit([ConnectivityResult.mobile]);
 
         expect(service.current, NetworkStatus.online);
       });
@@ -67,7 +144,7 @@ void main() {
       test('checks the internet anyway when the first reading fails', () async {
         sdk.shouldThrowOnCheck = true;
 
-        final service = await createService();
+        final service = await createOnlineService();
 
         expect(service.current, NetworkStatus.online);
         expect(reachability.checkCount, 1);
@@ -165,7 +242,7 @@ void main() {
 
     group('changes', () {
       test('emits each time the status flips', () async {
-        final service = await createService();
+        final service = await createOnlineService();
 
         final emissions = expectLater(
           service.changes,
@@ -178,7 +255,7 @@ void main() {
       });
 
       test('does not emit when the system reports the same status', () async {
-        final service = await createService();
+        final service = await createOnlineService();
         final emitted = service.changes.toList();
 
         sdk.emit([ConnectivityResult.mobile]);
@@ -190,8 +267,8 @@ void main() {
         expect(await emitted, [NetworkStatus.offline]);
       });
 
-      test('does not emit when the first change matches the start', () async {
-        final service = await createService();
+      test('does not emit when a check finds the phone still online', () async {
+        final service = await createOnlineService();
         final emitted = service.changes.toList();
 
         sdk.emit([ConnectivityResult.wifi]);
@@ -202,14 +279,22 @@ void main() {
     });
 
     group('online since', () {
-      test('starts at the time the service is created', () async {
-        final service = await createService();
+      test(
+        'is null until the first check passes, then the time it passed',
+        () async {
+          final service = await createUncheckedService();
+          final beforeCheck = service.onlineSince;
+          clock.advance(const Duration(seconds: 2));
 
-        expect(service.onlineSince, DateTime.utc(2026, 12, 13, 9));
-      });
+          await reachability.releaseCheck(true);
+
+          expect(beforeCheck, isNull);
+          expect(service.onlineSince, DateTime.utc(2026, 12, 13, 9, 0, 2));
+        },
+      );
 
       test('is cleared when the phone goes offline', () async {
-        final service = await createService();
+        final service = await createOnlineService();
 
         clock.advance(const Duration(hours: 1));
         sdk.emit([ConnectivityResult.none]);
@@ -234,7 +319,7 @@ void main() {
       });
 
       test('keeps its time while the phone stays online', () async {
-        final service = await createService();
+        final service = await createOnlineService();
 
         clock.advance(const Duration(hours: 5));
         sdk.emit([ConnectivityResult.mobile]);
@@ -256,11 +341,11 @@ void main() {
       });
 
       test('starts again at the new time when the app restarts', () async {
-        await createService();
+        await createOnlineService();
         clock.advance(const Duration(hours: 30));
         final restartedAt = clock.now();
 
-        final restarted = await createService();
+        final restarted = await createOnlineService();
 
         expect(restarted.onlineSince, restartedAt);
       });
@@ -301,10 +386,10 @@ void main() {
       test(
         'a network that is already online goes offline when the check fails',
         () async {
+          final service = await createOnlineService();
           reachability.holdChecks();
-          final service = startService();
-          await service.ready;
           final next = service.changes.first;
+          reachability.tick();
 
           await reachability.releaseCheck(false);
 
@@ -353,8 +438,9 @@ void main() {
       );
 
       test('a failed check leaves the status as it was', () async {
+        final service = await createOnlineService();
         reachability.holdChecks();
-        final service = await createService();
+        reachability.tick();
 
         await reachability.failCheck();
 
@@ -384,7 +470,7 @@ void main() {
       });
 
       test('checks again on each tick and reports the answer', () async {
-        final service = await createService();
+        final service = await createOnlineService();
         reachability.holdChecks();
 
         final goesOffline = service.changes.first;
@@ -401,7 +487,7 @@ void main() {
       test(
         'recovers after a check at a network change found no internet',
         () async {
-          final service = await createService();
+          final service = await createOnlineService();
           reachability.holdChecks();
           final goesOffline = service.changes.first;
           sdk.emit([ConnectivityResult.mobile]);
@@ -419,7 +505,7 @@ void main() {
       test(
         'ignores a tick check that finishes after the network was lost',
         () async {
-          final service = await createService();
+          final service = await createOnlineService();
           reachability.holdChecks();
           reachability.tick();
 
@@ -433,7 +519,7 @@ void main() {
       test(
         'ignores a check that finishes after the app went to the background',
         () async {
-          final service = await createService();
+          final service = await createOnlineService();
           reachability.holdChecks();
           reachability.tick();
 
@@ -562,12 +648,12 @@ void main() {
 
           await sdk.releaseCheck([ConnectivityResult.none]);
 
-          expect(service.current, NetworkStatus.online);
+          expect(service.current, NetworkStatus.unknown);
         },
       );
 
       test('a check that finishes after dispose changes nothing', () async {
-        final service = await createService();
+        final service = await createOnlineService();
         reachability.holdChecks();
         reachability.tick();
         await service.dispose();

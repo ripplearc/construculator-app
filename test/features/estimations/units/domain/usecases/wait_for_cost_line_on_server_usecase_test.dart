@@ -98,6 +98,39 @@ void main() {
       });
     });
 
+    test('answers false only after the whole wait while the network status is '
+        'unknown', () {
+      fakeAsync((async) {
+        unawaited(repository.addCostItemOnPhone(materialLine()));
+        async.flushMicrotasks();
+        network.setStatus(NetworkStatus.unknown);
+
+        expect(
+          answerAfter(async, wait - const Duration(milliseconds: 1)),
+          isNull,
+        );
+        async.elapse(const Duration(milliseconds: 1));
+        expect(answerAfter(async, wait), isFalse);
+      });
+    });
+
+    test('answers true when the upload finishes while the network status is '
+        'unknown', () {
+      fakeAsync((async) {
+        unawaited(repository.addCostItemOnPhone(materialLine()));
+        async.flushMicrotasks();
+        network.setStatus(NetworkStatus.unknown);
+
+        final answer = answerAfter(
+          async,
+          const Duration(seconds: 1),
+          meanwhile: () => database.finishUpload('m1'),
+        );
+
+        expect(answer, isTrue);
+      });
+    });
+
     test('answers true once the upload finishes within the wait', () {
       fakeAsync((async) {
         unawaited(repository.addCostItemOnPhone(materialLine()));

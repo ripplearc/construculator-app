@@ -13,8 +13,9 @@ import 'package:construculator/libraries/network_status/interfaces/network_statu
 /// Returns `true` as soon as the line is not waiting to upload, which is at
 /// once for a line the server already has. Returns `false` as soon as a
 /// reading finds the line waiting while the phone is offline, and after
-/// [serverWait] when the line is still waiting. A failed read of the waiting
-/// lines is not an answer, so it keeps waiting.
+/// [serverWait] when the line is still waiting. An unknown network status is
+/// not offline, and a failed read of the waiting lines is not an answer, so
+/// both keep waiting.
 ///
 /// The repository cannot tell a line the server took from one it refused for
 /// good, so a refused line also returns `true`.
