@@ -79,6 +79,33 @@ for android_file in android/app/build.gradle pubspec.yaml pubspec.lock pubspec_o
   assert_true "android: builds when $android_file changes" starts_with "run: $android_file matches"
 done
 
+for check_file in build_needed_test.sh check_mutation_timeouts.sh custom_lint_baseline.tsv custom_lint_check.py \
+  flutter_analyze.sh list_test_files.sh mutation_rule_diff.py run_changed_tests_with_coverage.sh \
+  run_code_analysis.sh run_golden_replay.sh run_mutation_tests.sh; do
+  run_target lib/a.dart "scripts/ci/$check_file"
+  assert_true "android: skips scripts/ci/$check_file, which only checks or tests" starts_with "skip:"
+  assert_true "android: scripts/ci/$check_file still exists" test -f "$REPO_ROOT/scripts/ci/$check_file"
+done
+
+run_target lib/a.dart CLAUDE.md
+assert_true "android: skips CLAUDE.md" starts_with "skip:"
+
+for build_file in android_build_paths.conf android_build_step_should_skip.sh assert_flavor_environment.sh build_needed.sh \
+  decide_build_for_pr.sh generate_env_file.sh resolve_build_features.dart trigger_codemagic_builds.sh brand_new_script.sh; do
+  run_target scripts/ci/custom_lint_baseline.tsv "scripts/ci/$build_file"
+  assert_true "android: builds when scripts/ci/$build_file changes" starts_with "run: scripts/ci/$build_file matches"
+done
+
+# The Android steps of codemagic.yaml must not call a file that the list calls "other".
+ANDROID_STEPS="$(awk '/^ *- name: /{on = /name: (Generate env file|Build Android Debug)$/} on' "$REPO_ROOT/codemagic.yaml")"
+STEP_FILES="$(echo "$ANDROID_STEPS" | grep -oE 'scripts/ci/[A-Za-z0-9_.-]+\.(sh|py|dart)' | sort -u)"
+STDOUT_TEXT="$STEP_FILES"
+assert_true "android: finds the scripts of the Android steps" contains "scripts/ci/generate_env_file.sh"
+for step_file in $STEP_FILES; do
+  run_target "$step_file"
+  assert_true "android: builds when $step_file changes, because an Android step calls it" starts_with "run:"
+done
+
 run_target lib/libraries/config/app_config_impl.dart
 assert_true "android: skips other files in lib/libraries/config/" starts_with "skip:"
 
