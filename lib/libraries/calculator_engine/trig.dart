@@ -76,7 +76,7 @@ enum TrigFunction {
   /// and the tangent of 0°, 180° and every whole half turn, and the cosine
   /// of 90° and every odd quarter turn, are exactly 0, where floating point
   /// answers 6 × 10⁻¹⁷: a true zero reads 0 (Section 6), so 90 COS × 1m²
-  /// is 0m², never "Under 0.01m²".
+  /// is 0m², never "Under 0.0001m²".
   Quantity? of(double operand) {
     if (!operand.isFinite) return null;
     final radians = operand * math.pi / _halfTurn;

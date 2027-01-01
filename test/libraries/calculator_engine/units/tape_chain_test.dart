@@ -486,12 +486,12 @@ void main() {
         const dividedAway = '÷ $large ÷ $large ÷ $large';
         const multipliedBack = '× $large × $large × $large';
         for (final (keys, answer) in [
-          ('1 mm × SIN 1 ÷ 1 0 0 × 1 0 0 =', 'Calc Under 1mm'),
+          ('1 mm × SIN 1 ÷ 1 0 0 × 1 0 0 =', 'Calc 0.017mm'),
           ('1 mm mm × SIN 3 0 ÷ 1 m + 1 in =', 'Calc 0ft 1in'),
           (
             '1 . 2 3 4 5 6 7 8 9 0 1 2 3 4 mm ÷ 1 0 0 0 0 0 0 '
                 '× 1 0 0 0 0 0 0 =',
-            'Calc 1mm',
+            'Calc 1.23mm',
           ),
           ('( 1 in $dividedAway ( $multipliedBack =', 'Calc 0ft 1in'),
           ('1 in $dividedAway + 0 in $multipliedBack =', 'Calc 0ft 1in'),
@@ -562,7 +562,7 @@ void main() {
       });
 
       test('a tiny answer whose exact fraction fits is kept, never Too small: '
-          '1in ÷ 40000 = reads Under 1/16in, 1mm ÷ 2000 = reads Under 1mm, '
+          '1in ÷ 40000 = reads Under 1/16in, 1mm ÷ 2000 = reads 0.0005mm, '
           'and 1in ÷ 100000 × 100000 = is 0ft 1in', () {
         String landed(Tape tape) =>
             formatter.format((tape.chips.last as ResultChip).value);
@@ -570,7 +570,7 @@ void main() {
           landed(press(const Tape(), '1 in ÷ 4 0 0 0 0 =')),
           'Under 1/16in',
         );
-        expect(landed(press(const Tape(), '1 mm ÷ 2 0 0 0 =')), 'Under 1mm');
+        expect(landed(press(const Tape(), '1 mm ÷ 2 0 0 0 =')), '0.0005mm');
         expect(
           landed(press(const Tape(), '1 in ÷ 1 0 0 0 0 0 × 1 0 0 0 0 0 =')),
           '0ft 1in',
@@ -968,7 +968,10 @@ void main() {
     test('the limit is the number the answer shows', () {
       String typed(String number) => number.split('').join(' ');
       expect(
-        press(const Tape(), '${typed('19999999')} mm + 0 . 6 mm =').chips.last,
+        press(
+          const Tape(),
+          '${typed('19999999')} mm + . 9 9 6 mm =',
+        ).chips.last,
         const ErrorChip(CalculationError.outOfRange),
       );
       expect(
@@ -1054,7 +1057,7 @@ void main() {
           landed(
             press(const Tape(), '2 . 5 m × 2 . 5 m − 6 . 2 4 9 9 9 9 m m ='),
           ),
-          'Under 0.01m²',
+          'Under 0.0001m²',
           reason: 'a real tiny difference still reads in words',
         );
       },
@@ -1093,11 +1096,11 @@ void main() {
         );
         expect(
           landed(press(const Tape(), '0 . 0 2 m × 0 . 0 2 m =')),
-          'Under 0.01m²',
+          '0.0004m²',
         );
         expect(
           landed(press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 9 9 kg =')),
-          'Under 0.01kg',
+          '0.001kg',
         );
         expect(
           landed(
@@ -1112,7 +1115,7 @@ void main() {
               '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 0 9 9 9 9 kg =',
             ),
           ),
-          'Under 0.01kg',
+          'Under 0.0001kg',
           reason: '0.00001kg after a 1,000kg step is far above the noise',
         );
         expect(
@@ -1172,7 +1175,7 @@ void main() {
         );
         expect(
           landed(press(const Tape(), '( 0 . 0 2 m × 0 . 0 2 m ( =')),
-          'Under 0.01m²',
+          '0.0004m²',
         );
         expect(
           landed(
@@ -1281,7 +1284,7 @@ void main() {
             '+ 0 . 0 0 0 0 0 0 0 1 m m =',
           ),
         ),
-        'Under 0.01m²',
+        'Under 0.0001m²',
       );
       expect(
         landed(
@@ -1301,7 +1304,7 @@ void main() {
             '+ 0 . 0 0 0 0 0 0 0 1 kg =',
           ),
         ),
-        'Under 0.01kg',
+        'Under 0.0001kg',
       );
       expect(
         landed(
@@ -1358,19 +1361,23 @@ void main() {
       expect(landed(press(const Tape(), '1 2 m m m ÷ 4 m − 3 m m =')), '0m²');
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 m =')),
-        'Under 1mm',
-        reason: 'a real 0.1mm left over still reads in words',
+        '0.0001m',
+        reason: 'a real 0.1mm left over is a number',
       );
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 9 9 9 m =')),
-        'Under 1mm',
+        'Under 0.0001m',
       );
       expect(
         landed(press(const Tape(), '1 0 m × 1 − 9 . 9 9 9 9 9 9 9 m =')),
-        'Under 1mm',
+        'Under 0.0001m',
       );
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 . 0 0 0 1 m =')),
+        '-0.0001m',
+      );
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 . 0 0 0 0 1 m =')),
         'Below zero',
       );
     });
@@ -1438,10 +1445,7 @@ void main() {
     });
 
     test('an area under the rounding reads in words', () {
-      expect(
-        landed(press(const Tape(), '1 / 8 in × 1 / 8 in =')),
-        'Under 0.01ft²',
-      );
+      expect(landed(press(const Tape(), '1 / 8 in × 1 / 8 in =')), '0.0001ft²');
     });
 
     test('rule 4.15: a typed difference is never rounded away: 9999999 − '
@@ -1460,7 +1464,7 @@ void main() {
             '9 9 9 9 9 9 9 m m − 9 9 9 9 9 9 8 . 9 9 9 9 9 m m =',
           ),
         ),
-        'Under 0.01m²',
+        'Under 0.0001m²',
       );
       final thirteenth = press(
         const Tape(),
@@ -1485,7 +1489,7 @@ void main() {
             '9 9 9 9 9 9 9 m m − 9 9 9 9 9 9 8 . 9 9 9 9 9 9 9 m m =',
           ),
         ),
-        'Under 0.01m²',
+        'Under 0.0001m²',
       );
       final fifteenth = press(
         const Tape(),
@@ -1559,26 +1563,22 @@ void main() {
       expect(last(press(const Tape(), '1 0 ft ÷ 3 ft =')), exactly(10 / 3));
     });
 
-    test('B5: a weight under the rounding reads in words, in tons "Under '
-        '0.01 tons" (row 590), a true zero does not, and the band leaves the '
-        'real difference alone', () {
+    test('B5: a thousandth of a pound, a ton or a kilogram left over is a '
+        'number, and a true zero reads 0', () {
       expect(
         landed(press(const Tape(), '5 lbs − 4 . 9 9 9 lbs =')),
-        'Under 0.01lbs',
+        '0.001lbs',
       );
       expect(
         landed(press(const Tape(), '4 . 9 9 9 lbs − 5 lbs =')),
-        'Below zero',
+        '-0.001lbs',
       );
       expect(landed(press(const Tape(), '5 lbs − 5 lbs =')), '0lbs');
       expect(
         landed(press(const Tape(), '5 ton − 4 . 9 9 9 ton =')),
-        'Under 0.01 tons',
+        '0.001 ton',
       );
-      expect(
-        landed(press(const Tape(), '5 kg − 4 . 9 9 9 kg =')),
-        'Under 0.01kg',
-      );
+      expect(landed(press(const Tape(), '5 kg − 4 . 9 9 9 kg =')), '0.001kg');
     });
 
     test('1 mm + 1 mm = is still 2mm', () {

@@ -50,7 +50,7 @@ class QuantityParser extends Equatable {
   /// unit inside a compound, a fraction over zero, a length past
   /// [Length.maxTicks]), so that the caller shows the error it already has.
   /// A compound whose exact sum outgrows a [Rational] (8ft
-  /// 1.23456789012341in) is kept to 1/512 of a tick ([Length.computed]). A
+  /// 1.23456789012341in) is kept to 1/8192 of a tick ([Length.computed]). A
   /// weight, an area and a volume carry their exact value beside the double
   /// ([Weight.exactHundredthsOfPound], [Area.exactSquareInches],
   /// [Volume.exactCubicFeet]) when it fits a [Rational], and stay a value
@@ -126,7 +126,7 @@ class QuantityParser extends Equatable {
     final lengthUnit = _footInchForImperialCompound(tokens, unit);
     if (inches != null) return Length.exact(inches, unit: lengthUnit);
     if (ticks > Length.maxTicks) return null;
-    return Length.computed(ticks, unit: lengthUnit);
+    return Length.computed(ticks, unit: lengthUnit, isWorkedOut: false);
   }
 
   /// The number [token] spells, exactly: its digits over the fraction's

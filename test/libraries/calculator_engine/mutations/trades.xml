@@ -52,20 +52,11 @@
             <mutation text="bool get hasFace =&gt; squareTicks &gt; 0;"/>
         </regex>
 
-        <!-- RULE 8: the count is written as any result, with other decimals,
-             or with its trailing zeros dropped (0.003 reads 0, not 0.00) -->
-        <regex pattern="Scalar get value =&gt;\s*Scalar\(count, decimals: countDecimals, padsDecimals: true\);" dotAll="true" id="trades.count.decimals">
+        <!-- RULE 8: the count is written as any result, or with its zeros
+             at the end dropped (12.5 for 12.50) -->
+        <regex pattern="Scalar get value =&gt;\s*Scalar\(count, padsDecimals: true\);" dotAll="true" id="trades.count.decimals">
             <mutation text="Scalar get value =&gt; Scalar(count);"/>
-            <mutation text="Scalar get value =&gt; Scalar(count, decimals: 3, padsDecimals: true);"/>
-            <mutation text="Scalar get value =&gt; Scalar(count, decimals: 1, padsDecimals: true);"/>
-            <mutation text="Scalar get value =&gt; Scalar(count, decimals: countDecimals);"/>
-        </regex>
-
-        <!-- RULE 8b: a padded count loses its zeros, or a whole count its
-             point (12 reads 12., or 12 where it is 12.00) -->
-        <regex pattern="keptZeros:\s+padsDecimals\s+\?\s+decimals\s+:\s+0," dotAll="true" id="formatter.padded_number.zeros">
-            <mutation text="keptZeros: 0,"/>
-            <mutation text="keptZeros: padsDecimals ? decimals - 1 : 0,"/>
+            <mutation text="Scalar get value =&gt; Scalar(count, decimals: 2);"/>
         </regex>
 
         <!-- RULE 6: an area of zero or less, or one that is not a finite
@@ -180,13 +171,13 @@
         <!-- RULE 17a (R3, decision C6): the fence and the members count the
              length as typed or computed instead of as the screen writes it,
              or as the default settings write it whatever the user chose -->
-        <regex pattern="length: QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsWritten\(length\)," dotAll="true" id="trades.fence.counts_the_written_length">
+        <regex pattern="length: QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsCounted\(length\)," dotAll="true" id="trades.fence.counts_the_written_length">
             <mutation text="length: length,"/>
-            <mutation text="length: const QuantityFormatter().lengthAsWritten(length),"/>
+            <mutation text="length: const QuantityFormatter().lengthAsCounted(length),"/>
         </regex>
-        <regex pattern="final written = QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsWritten\(span\);" dotAll="true" id="trades.spacing.counts_the_written_length">
-            <mutation text="final written = span;"/>
-            <mutation text="final written = const QuantityFormatter().lengthAsWritten(span);"/>
+        <regex pattern="final counted = QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsCounted\(span\);" dotAll="true" id="trades.spacing.counts_the_written_length">
+            <mutation text="final counted = span;"/>
+            <mutation text="final counted = const QuantityFormatter().lengthAsCounted(span);"/>
         </regex>
 
         <!-- RULE 17c (R3, nit 4): rails per section whose count passes 2⁵³
@@ -223,8 +214,8 @@
         <regex pattern="if \(!_isAboveZero\(span\)\) return const \[\];" dotAll="true" id="trades.spacing.guards">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(_isAboveZero\(spacing\)\)\s*SpacingCount\(span: written, spacing: spacing\)," dotAll="true" id="trades.spacing.spacing_guard">
-            <mutation text="SpacingCount(span: written, spacing: spacing),"/>
+        <regex pattern="if \(_isAboveZero\(spacing\)\)\s*SpacingCount\(span: counted, spacing: spacing\)," dotAll="true" id="trades.spacing.spacing_guard">
+            <mutation text="SpacingCount(span: counted, spacing: spacing),"/>
         </regex>
 
         <!-- E2 (CA-1068) -->

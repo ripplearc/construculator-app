@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A length keeps if it was worked out and the unit it was first made in
+         (review of PR #1221) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE: a unit key drops that the length was worked out -->
+        <regex pattern="cameThroughDoubleMath: cameThroughDoubleMath,\s*isWorkedOut: isWorkedOut,\s*firstMadeIn: firstMadeIn," dotAll="true" id="length.spelled_in.exact">
+            <mutation text="cameThroughDoubleMath: cameThroughDoubleMath, firstMadeIn: firstMadeIn,"/>
+            <mutation text="cameThroughDoubleMath: cameThroughDoubleMath, isWorkedOut: isWorkedOut,"/>
+        </regex>
+        <!-- RULE: the same for a length kept in whole ticks -->
+        <regex pattern="_wholeTicks,\s*unit: unit,\s*isWorkedOut: isWorkedOut,\s*firstMadeIn: firstMadeIn," dotAll="true" id="length.spelled_in.whole_ticks">
+            <mutation text="_wholeTicks, unit: unit, firstMadeIn: firstMadeIn,"/>
+            <mutation text="_wholeTicks, unit: unit, isWorkedOut: isWorkedOut,"/>
+        </regex>
+        <!-- RULE: the same for a computed length -->
+        <regex pattern="return Length\.computed\(\s*ticks,\s*unit: unit,\s*isWorkedOut: isWorkedOut,\s*firstMadeIn: firstMadeIn," dotAll="true" id="length.spelled_in.computed">
+            <mutation text="return Length.computed(ticks, unit: unit, isWorkedOut: isWorkedOut,"/>
+        </regex>
+        <!-- RULE: a computed length is taken for a typed one -->
+        <regex pattern="bool isWorkedOut = true," dotAll="true" id="length.computed.worked_out">
+            <mutation text="bool isWorkedOut = false,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="length_worked_out" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/trades_worked_out_length_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

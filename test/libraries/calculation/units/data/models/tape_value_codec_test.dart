@@ -31,7 +31,7 @@ void main() {
         const Angle(-0.5),
         const Scalar(13.25),
         const Scalar(0.013, decimals: 3),
-        const Scalar(12, decimals: 2, padsDecimals: true),
+        const Scalar(12, padsDecimals: true),
         const Scalar(0),
         const Length(0, unit: Unit.inch),
         const Money(19680000),
@@ -193,6 +193,55 @@ void main() {
           'unit': 'foot',
         }, 'value'),
         unreadable('value.double'),
+      );
+    });
+
+    test('a worked-out length keeps its mark and its first unit, and one saved '
+        'without them reads as a typed length first made in its unit', () {
+      for (final length in [
+        const Length.exact(
+          Rational(10, 3),
+          unit: Unit.metre,
+          isWorkedOut: true,
+        ),
+        Length.computed(1.5, unit: Unit.metre),
+      ]) {
+        final read =
+            TapeValueCodec.quantityFrom(
+                  TapeValueCodec.quantity(length.spelledIn(Unit.yard)),
+                  'value',
+                )
+                as Length;
+        expect(read, length.spelledIn(Unit.yard));
+        expect(read.isWorkedOut, isTrue);
+        expect(read.firstMadeIn, Unit.metre);
+      }
+      final typedLong = Length.computed(
+        1.5,
+        unit: Unit.metre,
+        isWorkedOut: false,
+      );
+      final readLong =
+          TapeValueCodec.quantityFrom(
+                TapeValueCodec.quantity(typedLong),
+                'value',
+              )
+              as Length;
+      expect(readLong.isWorkedOut, isFalse);
+      const typed = Length.exact(Rational(10, 3), unit: Unit.metre);
+      final json = TapeValueCodec.quantity(typed);
+      expect(json, isNot(contains('worked')));
+      expect(json, isNot(contains('first')));
+      final read = TapeValueCodec.quantityFrom(json, 'value') as Length;
+      expect(read.isWorkedOut, isFalse);
+      expect(read.firstMadeIn, Unit.metre);
+      expect(
+        () => TapeValueCodec.quantityFrom({...json, 'worked': 1}, 'value'),
+        unreadable('value.worked'),
+      );
+      expect(
+        () => TapeValueCodec.quantityFrom({...json, 'first': 'acre'}, 'value'),
+        unreadable('value.first.unit'),
       );
     });
 
@@ -419,6 +468,7 @@ void main() {
         {'dim': 'angle', 'value': 1, 'spelling': 'radians'},
         {'dim': 'scalar', 'value': 1, 'decimals': 'two', 'pads': false},
         {'dim': 'scalar', 'value': 1, 'pads': 'no'},
+        {'dim': 'scalar', 'value': 1, 'decimals': 21, 'pads': true},
         {'dim': 'length', 'inches': '9007199254740993/1', 'unit': 'foot'},
         {'dim': 'length', 'inches': '9223372036854775807/1', 'unit': 'foot'},
         {'dim': 'length', 'inches': '12/1', 'unit': 'pound'},
@@ -527,6 +577,17 @@ void main() {
           );
         }
       }
+    });
+
+    test('a count saved with decimals of its own reads as the same count '
+        'made today (CA-1639)', () {
+      final read = TapeValueCodec.quantityFrom({
+        'dim': 'scalar',
+        'value': 5.625,
+        'decimals': 2,
+        'pads': true,
+      }, 'value');
+      expect(read, const Scalar(5.625, padsDecimals: true));
     });
 
     test('a bare number\'s decimals outside 0 to 20 are unreadable, and '

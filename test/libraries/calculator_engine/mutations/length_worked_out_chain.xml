@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A sum, a product and a quotient are worked out (review of PR #1221) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/chain_arithmetic.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE: an exact answer counts as a typed length -->
+        <regex pattern="cameThroughDoubleMath: cameThroughDoubleMath,\s*isWorkedOut: true," dotAll="true" id="chain_arithmetic.length.worked_out">
+            <mutation text="cameThroughDoubleMath: cameThroughDoubleMath,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="length_worked_out_chain" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/trades_worked_out_length_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -8,23 +8,49 @@ import 'package:equatable/equatable.dart';
 /// part N2). The constants are the table; a kind that is written with a
 /// count of decimals of its own takes [DecimalRules.fixed].
 class DecimalRules extends Equatable {
-  /// Lengths in feet, yards and centimetres: 6.22yd.
-  static const DecimalRules length = DecimalRules(decimals: 2);
+  /// The most decimals a small length, area, volume, weight or count gets.
+  static const int mostSmallDecimals = 4;
 
-  /// Lengths in millimetres: 1,001mm.
-  static const DecimalRules millimetres = DecimalRules(decimals: 0);
+  /// Lengths in feet, yards, centimetres and millimetres: 6.22yd, 1.67mm,
+  /// and 0.083ft for 1in.
+  static const DecimalRules length = DecimalRules(
+    decimals: 2,
+    smallDecimals: mostSmallDecimals,
+  );
 
-  /// Areas in square units: 410.67ft².
-  static const DecimalRules area = DecimalRules(decimals: 2);
+  /// Areas in square units: 410.67ft², and 0.042ft² for 6in².
+  static const DecimalRules area = DecimalRules(
+    decimals: 2,
+    smallDecimals: mostSmallDecimals,
+  );
 
   /// Areas in acres: 0.3673 acre.
   static const DecimalRules acres = DecimalRules(decimals: 4);
 
-  /// Volumes in cubic units and in board feet: 16.67yd³.
-  static const DecimalRules volume = DecimalRules(decimals: 2);
+  /// Volumes in cubic units and in board feet: 16.67yd³, and 0.074yd³ for
+  /// 2ft³.
+  static const DecimalRules volume = DecimalRules(
+    decimals: 2,
+    smallDecimals: mostSmallDecimals,
+  );
 
-  /// Weights: 22.28 ton.
-  static const DecimalRules weight = DecimalRules(decimals: 2);
+  /// Weights: 22.28 ton, and 0.039 ton for 78lbs.
+  static const DecimalRules weight = DecimalRules(
+    decimals: 2,
+    smallDecimals: mostSmallDecimals,
+  );
+
+  /// Counts of sheets and pieces, which keep their zeros and never take
+  /// typed decimals: 572.00, and 0.031 below a tenth.
+  static const DecimalRules count = DecimalRules(
+    // TODO: [CA-1639] Say a count below the smallest step in words, "Under
+    // 0.0001 sheets" or "Below zero", where it reads 0.00 now.
+    // https://ripplearc.youtrack.cloud/issue/CA-1639
+    decimals: 2,
+    keptZeros: 2,
+    smallDecimals: mostSmallDecimals,
+    usesTypedDecimals: false,
+  );
 
   /// Angles in decimal degrees: 53.13°.
   static const DecimalRules degrees = DecimalRules(decimals: 2);
@@ -67,6 +93,11 @@ class DecimalRules extends Equatable {
   /// Whether a result of this kind keeps the decimals that were typed.
   final bool usesTypedDecimals;
 
+  /// The smallest number of this kind that is written: 0.0001, which the
+  /// words for a smaller one name ("Under 0.0001yd³", rule B8).
+  String get smallestStep =>
+      smallDecimals == 0 ? '1' : '0.${'0' * (smallDecimals - 1)}1';
+
   /// The rules of a kind of result.
   const DecimalRules({
     required this.decimals,
@@ -76,7 +107,7 @@ class DecimalRules extends Equatable {
   }) : smallDecimals = smallDecimals ?? decimals;
 
   /// A number always written to [decimals] places, whatever was typed: a
-  /// count, a ratio, a stored size, a density.
+  /// ratio, a stored size, a density.
   const DecimalRules.fixed(this.decimals, {this.keptZeros = 0})
     : smallDecimals = decimals,
       usesTypedDecimals = false;

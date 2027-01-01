@@ -42,9 +42,10 @@
             <mutation text="final amount = '$quantity';"/>
         </regex>
 
-        <regex pattern="static\s+const\s+_amountRules\s+=\s+DecimalRules\.fixed\(2\);" dotAll="true" id="meta.shown.three_decimals">
-            <mutation text="static const _amountRules = DecimalRules.fixed(3);"/>
-            <mutation text="static const _amountRules = DecimalRules.fixed(1);"/>
+        <regex pattern="static\s+const\s+_amountRules\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+DecimalRules\.mostSmallDecimals,\s*\);" dotAll="true" id="meta.shown.three_decimals">
+            <mutation text="static const _amountRules = DecimalRules(decimals: 3, smallDecimals: DecimalRules.mostSmallDecimals);"/>
+            <mutation text="static const _amountRules = DecimalRules(decimals: 1, smallDecimals: DecimalRules.mostSmallDecimals);"/>
+            <mutation text="static const _amountRules = DecimalRules.fixed(2);"/>
         </regex>
 
 
@@ -143,8 +144,8 @@
             <mutation text="String get text =&gt; lead;"/>
         </regex>
 
-        <regex pattern="static\s+const\s+_amountRules\s+=\s+DecimalRules\.fixed\(2\);" dotAll="true" id="meta.amount.fixed_two_decimals">
-            <mutation text="static const _amountRules = DecimalRules.fixed(2, keptZeros: 2);"/>
+        <regex pattern="static\s+const\s+_amountRules\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+DecimalRules\.mostSmallDecimals,\s*\);" dotAll="true" id="meta.amount.fixed_two_decimals">
+            <mutation text="static const _amountRules = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: DecimalRules.mostSmallDecimals);"/>
         </regex>
 
 

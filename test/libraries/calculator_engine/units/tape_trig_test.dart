@@ -287,8 +287,8 @@ void main() {
           ('2 m × SIN 4 5 × SIN 4 5 × 1 m = − 1 m m =', 'Calc 0m²'),
           ('3 m × SIN 4 5 ÷ SIN 4 5 × 2 m × 2 m − 1 2 m m m =', 'Calc 0m³'),
           ('3 m × SIN 4 5 ÷ SIN 4 5 ÷ 3 m − 1 =', 'Calc 0'),
-          ('1 mm × SIN 1 × 1 0 0 0 =', 'Calc 17mm'),
-          ('SIN 1 × 1 0 0 0 × 1 mm =', 'Calc 17mm'),
+          ('1 mm × SIN 1 × 1 0 0 0 =', 'Calc 17.45mm'),
+          ('SIN 1 × 1 0 0 0 × 1 mm =', 'Calc 17.45mm'),
         ]) {
           expect(lastResult(press(const Tape(), keys)), answer, reason: keys);
         }
@@ -323,7 +323,7 @@ void main() {
           lastResult(
             press(const Tape(), '5 . 0 0 0 0 0 0 0 0 0 0 0 0 0 1 m − 5 m ='),
           ),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
         );
       });
 
@@ -396,8 +396,8 @@ void main() {
             lastResult(
               press(const Tape(), '3 0 SIN × 1 0 m − 4 . 9 9 9 9 m ='),
             ),
-            'Calc Under 1mm',
-            reason: 'a real 0.1mm left over still reads in words',
+            'Calc 0.0001m',
+            reason: 'a real 0.1mm left over is a number',
           );
           expect(
             lastResult(press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 1 m =')),
@@ -408,18 +408,18 @@ void main() {
             lastResult(
               press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 0 . 9 9 9 9 m ='),
             ),
-            'Calc Under 1mm',
+            'Calc 0.0001m',
           );
         },
       );
 
       test('B16: a real difference far below the rounding stays after a trig '
-          'step, because an exact product is not kept to 1/512 of a tick', () {
+          'step, because an exact product is not kept to 1/8192 of a tick', () {
         for (final (keys, text) in [
-          ('3 0 SIN × 1 0 m − 4 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
-          ('1 0 m ÷ TAN 4 5 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
-          ('3 0 SIN × 1 0 m × 2 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
-          ('3 0 SIN × 1 0 m ÷ 2 − 2 . 4 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
+          ('3 0 SIN × 1 0 m − 4 . 9 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
+          ('1 0 m ÷ TAN 4 5 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
+          ('3 0 SIN × 1 0 m × 2 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
+          ('3 0 SIN × 1 0 m ÷ 2 − 2 . 4 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
           ('3 0 SIN × 1 0 in − 4 . 9 9 9 9 9 in =', 'Calc Under 1/16in'),
           ('3 0 SIN × 1 0 m − 5 . 0 0 0 0 0 0 1 m =', 'Calc Below zero'),
           ('3 0 SIN × 1 0 in − 5 in =', 'Calc 0ft 0in'),
@@ -446,7 +446,7 @@ void main() {
           lastResult(
             press(const Tape(), '3 0 SIN × 1 0 m m ÷ 5 m − 0 . 9 9 9 9 m ='),
           ),
-          'Calc Under 1mm',
+          'Calc 0.0001m',
         );
       });
 
@@ -485,7 +485,7 @@ void main() {
               '1 0 m × TAN 1 × TAN 8 9 − 9 . 9 9 9 9 9 5 m =',
             ),
           ),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
           reason: 'a real difference is kept',
         );
       });
@@ -526,7 +526,7 @@ void main() {
         ]) {
           expect(
             lastResult(press(const Tape(), keys)),
-            'Calc Under 0.01kg',
+            'Calc Under 0.0001kg',
             reason: '$keys: a real difference is kept',
           );
         }
@@ -593,12 +593,12 @@ void main() {
         }
         expect(
           lastResult(carried('1 0 m × TAN 1 × TAN 8 9 = − 9 . 9 9 9 9 9 m')),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
           reason: 'a real difference is kept',
         );
         expect(
           lastResult(carried('1 0 m × 2 = − 1 9 . 9 9 9 9 9 9 9 9 9 9 9 9 m')),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
           reason: 'an exact Calc has no error to allow for',
         );
         expect(
@@ -608,7 +608,7 @@ void main() {
               '− 1 . 0 0 0 0 3 0 0 0 0 5 0 9 kg',
             ),
           ),
-          'Calc Under 0.01kg',
+          'Calc Under 0.0001kg',
           reason: 'nor when the sum itself is too long to keep exactly',
         );
       });
@@ -678,7 +678,10 @@ void main() {
         for (final (keys, text) in [
           ('TAN 8 9 . 9 9 9 9 9 − 5 7 2 9 5 7 7 . 9 =', '0.041'),
           ('TAN 8 9 . 9 9 9 9 − 5 7 2 9 5 7 . 7 9 5 =', '0.0001'),
-          ('3 0 kg × TAN 8 9 . 9 9 9 9 − 1 7 1 8 8 7 3 3 . 8 4 kg =', '0.01kg'),
+          (
+            '3 0 kg × TAN 8 9 . 9 9 9 9 − 1 7 1 8 8 7 3 3 . 8 4 kg =',
+            '0.013kg',
+          ),
           (
             '1 ft × TAN 8 9 . 9 9 9 9 9 − 5 7 2 9 5 7 7 ft 1 1 in =',
             '0ft 0-5/16in',
@@ -750,7 +753,7 @@ void main() {
           ('ATAN 1 × 4 . 1 − 1 8 4 . 5 = SIN × 1 m =', 'Calc 0m'),
           (
             'ASIN . 5 − 2 9 . 9 9 9 9 9 9 9 = SIN × 1 9 9 9 9 9 9 9 mm =',
-            'Calc Under 1mm',
+            'Calc 0.035mm',
           ),
         ]) {
           expect(lastResult(press(const Tape(), keys)), text, reason: keys);
@@ -767,11 +770,11 @@ void main() {
         for (final (keys, text) in [
           (
             '$zero m − 9 9 9 9 9 9 9 . 5 m + 0 . 0 0 0 0 0 0 0 1 m =',
-            'Calc Under 1mm',
+            'Calc Under 0.0001m',
           ),
           (
             '$zero kg − 9 9 9 9 9 9 9 . 5 kg + 0 . 0 0 0 0 0 0 0 1 kg =',
-            'Calc Under 0.01kg',
+            'Calc Under 0.0001kg',
           ),
           ('$zero m − 9 9 9 9 9 9 9 . 5 m =', 'Calc 0m'),
         ]) {
@@ -785,10 +788,10 @@ void main() {
         final short = press(const Tape(), '1 in × SIN 1 . 2 =');
         expect(lastResult(short), 'Calc Under 1/16in');
         for (final (unit, text) in [
-          (Unit.foot, 'Calc Under 0.01ft'),
-          (Unit.yard, 'Calc Under 0.01yd'),
+          (Unit.foot, 'Calc 0.0017ft'),
+          (Unit.yard, 'Calc 0.0006yd'),
           (Unit.inch, 'Calc Under 1/16in'),
-          (Unit.metre, 'Calc Under 1mm'),
+          (Unit.metre, 'Calc 0.0005m'),
         ]) {
           expect(
             lastResult(changed(short.pressUnit(unit))),
@@ -815,7 +818,7 @@ void main() {
           'from its whole 1/64in ticks', () {
         expect(
           lastResult(press(const Tape(), '8 9 TAN × 1 0 0 0 mm =')),
-          'Calc 57,290mm',
+          'Calc 57,289.96mm',
         );
         expect(
           lastResult(press(const Tape(), '8 9 TAN × 1 0 . 3 in =')),

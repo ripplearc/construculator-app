@@ -51,6 +51,9 @@ class QuantitySpeller extends Equatable {
 
   /// The tokens that show [value] in the unit it wears.
   List<Token> spell(Quantity value) => switch (value) {
+    // TODO: [CA-1644] Write the answer of a unit key with the decimals of its
+    // conversion chip: 5 lbs [Tons] is 0.003ton here and 0.0025 ton there.
+    // https://ripplearc.youtrack.cloud/issue/CA-1644
     Length(unit: Unit.footInch) => _wholeFeetAndDecimalInches(value.inches),
     Length() => [
       Token(

@@ -354,7 +354,7 @@ void main() {
       });
 
       test('keeps a compound whose exact sum is too long for a Rational to '
-          '1/512 of a tick, in the unit any compound has', () {
+          '1/8192 of a tick, in the unit any compound has', () {
         final feetAndInches =
             parser.parse(const [
                   Token(digits: '8', unit: Unit.foot),
@@ -365,7 +365,7 @@ void main() {
         expect(feetAndInches.isKeptToPartOfATick, isTrue);
         expect(
           feetAndInches.preciseTicks,
-          closeTo((96 + 1.23456789012341) * Length.ticksPerInch, 1 / 1024),
+          closeTo((96 + 1.23456789012341) * Length.ticksPerInch, 1 / 16384),
         );
         final metric =
             parser.parse(const [

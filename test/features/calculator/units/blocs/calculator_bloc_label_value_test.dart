@@ -212,7 +212,11 @@ void main() {
             ],
           ),
         );
-        expect(tiny.valueText, 'Under 1mm', reason: 'a step, not an answer');
+        expect(
+          tiny.valueText,
+          'Under 0.0001mm',
+          reason: 'a step, not an answer',
+        );
 
         final open = stateOf('2 + ( 3 × 4');
         expect(

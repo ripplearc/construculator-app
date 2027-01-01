@@ -169,7 +169,7 @@ void main() {
         final left = arithmetic.combine(answer.value, Operator.subtract, typed);
         expect(
           formatter.format((left as ArithmeticValue).value),
-          startsWith('0'),
+          matches(RegExp('^0[a-z]')),
           reason: key,
         );
       }

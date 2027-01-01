@@ -37,7 +37,10 @@ class CostLineMetaFormatter {
 
   static const _laborRateKey = 'laborRate';
   static const _numbers = DecimalNumberFormatter();
-  static const _amountRules = DecimalRules.fixed(2);
+  static const _amountRules = DecimalRules(
+    decimals: 2,
+    smallDecimals: DecimalRules.mostSmallDecimals,
+  );
 
   /// The meta row of [item] in the language of [l10n].
   static CostLineMeta? format(CostItem item, AppLocalizations l10n) =>

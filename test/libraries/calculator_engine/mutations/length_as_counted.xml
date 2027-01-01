@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A worked-out length is rounded once before a count (UX Design Doc
+         Section 9, "Fence"; review of PR #1221) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE: a typed length is rounded too, or a worked-out one counts as it is shown -->
+        <regex pattern="if \(!value\.isWorkedOut\) return lengthAsWritten\(value\);" dotAll="true" id="length_as_counted.typed_and_worked_out">
+            <mutation text=""/>
+            <mutation text="return lengthAsWritten(value);"/>
+            <mutation text="if (value.isWorkedOut) return lengthAsWritten(value);"/>
+        </regex>
+        <!-- RULE: the step follows the unit on screen, or is always the same -->
+        <regex pattern="value\.firstMadeIn\.isMetric\s*\?" dotAll="true" id="length_as_counted.step">
+            <mutation text="value.unit.isMetric ?"/>
+            <mutation text="true ?"/>
+            <mutation text="false ?"/>
+        </regex>
+        <!-- RULE: a metric length is rounded to 0.01mm -->
+        <regex pattern="DecimalRules\.whole,\s*\)\s*\*\s*Unit\.millimetre\.inchesPer" dotAll="true" id="length_as_counted.one_millimetre">
+            <mutation text="const DecimalRules.fixed(2)) * Unit.millimetre.inchesPer"/>
+        </regex>
+        <!-- RULE: the counted length forgets what it is, so a second round changes it -->
+        <regex pattern="unit: value\.unit,\s*isWorkedOut: true,\s*firstMadeIn: value\.firstMadeIn," dotAll="true" id="length_as_counted.keeps_its_facts">
+            <mutation text="unit: value.unit, firstMadeIn: value.firstMadeIn,"/>
+            <mutation text="unit: value.unit, isWorkedOut: true,"/>
+            <mutation text="unit: value.firstMadeIn, isWorkedOut: true, firstMadeIn: value.firstMadeIn,"/>
+        </regex>
+        <!-- RULE: a length too long to round throws -->
+        <regex pattern="\} on RationalOverflow \{\s*return value;(?=\s*\}\s*\}\s*Rational _nearestFraction)" dotAll="true" id="length_as_counted.too_long">
+            <mutation text="} on FormatException { return value;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="length_as_counted" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/trades_worked_out_length_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
