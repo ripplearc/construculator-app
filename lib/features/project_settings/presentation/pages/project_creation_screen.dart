@@ -2,7 +2,6 @@ import 'package:construculator/features/project_settings/presentation/bloc/proje
 import 'package:construculator/features/project_settings/presentation/widgets/project_action_area.dart';
 import 'package:construculator/features/project_settings/presentation/widgets/project_creation_success_sheet.dart';
 import 'package:construculator/features/project_settings/presentation/widgets/project_name_text_field.dart';
-import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,9 +16,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 // TODO: [CA-733] Add CostFileSection
 // TODO: [CA-734] Add ExportFolderSection
 class ProjectCreationScreen extends StatefulWidget {
-  final AuthManager authManager;
-
-  const ProjectCreationScreen({super.key, required this.authManager});
+  const ProjectCreationScreen({super.key});
 
   @override
   State<ProjectCreationScreen> createState() => _ProjectCreationScreenState();
@@ -43,7 +40,6 @@ class _ProjectCreationScreenState extends State<ProjectCreationScreen> {
         name: _nameController.text.trim(),
         // TODO: [CA-175] Pass description once AddDescriptionSheet is implemented
         description: null,
-        creatorUserId: widget.authManager.getCurrentCredentials().data?.id,
         exportStorageProvider: null,
       ),
     );

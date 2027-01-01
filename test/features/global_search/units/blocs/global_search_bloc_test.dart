@@ -51,7 +51,7 @@ Map<String, dynamic> _fakeProjectData({String? id, String? projectName}) {
     DatabaseConstants.exportStorageProviderColumn: null,
     DatabaseConstants.createdAtColumn: '2024-01-01T00:00:00.000Z',
     DatabaseConstants.updatedAtColumn: '2024-01-01T00:00:00.000Z',
-    DatabaseConstants.statusColumn: 'active',
+    DatabaseConstants.projectStatusColumn: 'active',
   };
 }
 

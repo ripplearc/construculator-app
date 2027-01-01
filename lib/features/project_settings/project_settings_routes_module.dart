@@ -29,7 +29,12 @@ class ProjectSettingsRoutesModule extends Module {
 
   @override
   void binds(Injector i) {
-    i.add<ProjectSettingsBloc>(() => ProjectSettingsBloc(repository: i()));
+    i.add<ProjectSettingsBloc>(
+      () => ProjectSettingsBloc(
+        repository: i(),
+        authManager: Modular.get<AuthManager>(),
+      ),
+    );
     i.add<ProjectDetailsBloc>(
       () => ProjectDetailsBloc(
         projectRepository: Modular.get<ProjectRepository>(),
@@ -44,7 +49,7 @@ class ProjectSettingsRoutesModule extends Module {
       guards: [AuthGuard(() => Modular.get<AuthManager>())],
       child: (_) => BlocProvider(
         create: (_) => Modular.get<ProjectSettingsBloc>(),
-        child: ProjectCreationScreen(authManager: Modular.get<AuthManager>()),
+        child: const ProjectCreationScreen(),
       ),
     );
     r.child(

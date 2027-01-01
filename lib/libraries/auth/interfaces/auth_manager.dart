@@ -18,6 +18,14 @@ abstract class AuthManager {
   /// Returns an [AuthResult] of [User] with the user profile or null if the user is not found.
   Future<AuthResult<User?>> getUserProfile(String credentialId);
 
+  /// Returns the profile id (`users.id`) of the signed-in user.
+  ///
+  /// Projects and memberships link to this id, not to the sign-in id of
+  /// [getCurrentCredentials]. The data is null when nobody is signed in or the
+  /// account has no profile yet. Unlike [getUserProfile], it announces nothing
+  /// on the auth notifier.
+  Future<AuthResult<String?>> getCurrentProfileId();
+
   /// Used to create a new user profile
   ///
   /// [user] - The user profile to create.

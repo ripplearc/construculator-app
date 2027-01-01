@@ -656,7 +656,7 @@ Map<String, dynamic> _createProjectRow({
     DatabaseConstants.creatorUserIdColumn: creatorUserId,
     DatabaseConstants.createdAtColumn: DateTime(2025, 1, 1),
     DatabaseConstants.updatedAtColumn: updatedAt,
-    DatabaseConstants.statusColumn: 'active',
+    DatabaseConstants.projectStatusColumn: 'active',
   };
 }
 

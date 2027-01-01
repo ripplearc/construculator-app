@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <files>
+        <file>lib/features/project_settings/presentation/bloc/project_settings_bloc/project_settings_bloc.dart</file>
+    </files>
+
+    <rules>
+        <literal text="if (event.name.trim().isEmpty) {" id="name-guard">
+            <mutation text="if (false) {"/>
+        </literal>
+        <literal text="if (creatorUserId == null) {" id="no-creator">
+            <mutation text="if (false) {"/>
+        </literal>
+        <literal text="failure: errorType == null" id="error-kind">
+            <mutation text="failure: errorType != null"/>
+        </literal>
+        <literal text="creatorUserId: creatorUserId," id="creator-id">
+            <mutation text="creatorUserId: '',"/>
+        </literal>
+    </rules>
+
+    <commands>
+        <command group="project_settings_bloc" expected-return="0">flutter test --timeout 2s test/features/project_settings/units/blocs/project_settings_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

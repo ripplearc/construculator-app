@@ -338,6 +338,6 @@ Map<String, dynamic> _projectRow({
     'export_storage_provider': null,
     DatabaseConstants.createdAtColumn: DateTime(2025, 1, 1).toIso8601String(),
     DatabaseConstants.updatedAtColumn: DateTime(2025, 1, 2).toIso8601String(),
-    DatabaseConstants.statusColumn: 'active',
+    DatabaseConstants.projectStatusColumn: 'active',
   };
 }

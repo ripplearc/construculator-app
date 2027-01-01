@@ -11,6 +11,9 @@ import 'package:construculator/features/dashboard/presentation/bloc/project_drop
 import 'package:construculator/features/dashboard/presentation/bloc/recent_estimations_bloc/recent_estimations_bloc.dart';
 import 'package:construculator/features/dashboard/presentation/widgets/projects_bottom_sheet.dart';
 import 'package:construculator/features/estimation/presentation/pages/cost_estimation_landing_page.dart';
+import 'package:construculator/features/project/presentation/bloc/get_project_bloc/get_project_bloc.dart';
+import 'package:construculator/features/project/presentation/project_ui_provider_impl.dart';
+import 'package:construculator/features/project/project_module.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/feature_flag_repository.dart';
 import 'package:construculator/libraries/analytics/testing/fake_feature_flag_repository.dart';
@@ -29,6 +32,7 @@ import 'package:construculator/libraries/project/testing/fake_project_repository
 import 'package:construculator/libraries/project/testing/fake_project_ui_provider.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/calculator_routes.dart';
+import 'package:construculator/libraries/router/routes/global_search_routes.dart';
 import 'package:construculator/libraries/router/routes/project_search_routes.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -419,6 +423,17 @@ void main() {
   });
 
   group('Project Search Entry', () {
+    void showRealHeaderOfSelectedProject() {
+      Modular.bindModule(ProjectModule(appBootstrap));
+      Modular.replaceInstance<ProjectUIProvider>(
+        // ignore: no_direct_instantiation
+        ProjectUIProviderImpl(
+          getProjectBlocBuilder: () => Modular.get<GetProjectBloc>(),
+        ),
+      );
+      fakeProjectNotifier.setCurrentProjectId('project-a');
+    }
+
     // The sheet's full content needs more height than the default 800x600
     // test view; width stays at 800 so the dashboard behind the sheet lays
     // out as in the other tests.
@@ -442,6 +457,48 @@ void main() {
 
         expect(find.byType(ProjectsBottomSheet), findsOneWidget);
         expect(find.text(l10n().projectsSheetTitle), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping the name in the real header of a selected project opens the '
+      'projects bottom sheet',
+      (tester) async {
+        showRealHeaderOfSelectedProject();
+
+        useTallSurface(tester);
+        await tester.pumpWidget(makeApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.bySemanticsLabel(
+            RegExp(RegExp.escape(l10n().projectDropdownSemanticLabel)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ProjectsBottomSheet), findsOneWidget);
+        expect(find.text(l10n().projectsSheetTitle), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping search in the real header of a selected project opens global '
+      'search',
+      (tester) async {
+        final fakeRouter = FakeAppRouter();
+        Modular.replaceInstance<AppRouter>(fakeRouter);
+        showRealHeaderOfSelectedProject();
+
+        await tester.pumpWidget(makeApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('project_header_search_button')));
+        await tester.pump();
+
+        expect(fakeRouter.navigationHistory, [
+          const RouteCall(fullGlobalSearchRoute, null),
+        ]);
       },
     );
 

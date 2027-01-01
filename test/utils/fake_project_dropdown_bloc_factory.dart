@@ -1,5 +1,6 @@
 import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
+import 'package:construculator/libraries/auth/data/models/auth_user.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_manager.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
@@ -23,9 +24,10 @@ class FakeProjectDropdownBlocFactory {
     String? authenticatedUserId,
   }) {
     final clock = FakeClockImpl();
+    final authRepository = FakeAuthRepository(clock: clock);
     final authManager = FakeAuthManager(
       authNotifier: FakeAuthNotifier(),
-      authRepository: FakeAuthRepository(clock: clock),
+      authRepository: authRepository,
       wrapper: FakeSupabaseWrapper(clock: clock),
       clock: clock,
     );
@@ -36,6 +38,12 @@ class FakeProjectDropdownBlocFactory {
           email: '$authenticatedUserId@test.com',
           metadata: const {},
           createdAt: clock.now(),
+        ),
+      );
+      authRepository.setUserProfile(
+        User.empty(createdAt: clock.now(), updatedAt: clock.now()).copyWith(
+          id: '$authenticatedUserId-profile',
+          credentialId: authenticatedUserId,
         ),
       );
     }

@@ -3,6 +3,7 @@ import 'package:construculator/features/project_settings/presentation/bloc/proje
 import 'package:construculator/features/project_settings/presentation/pages/project_creation_screen.dart';
 import 'package:construculator/features/project_settings/project_settings_routes_module.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_setting_repository.dart';
 import 'package:construculator/libraries/project/testing/fake_project_setting_repository.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +37,7 @@ void main() {
     );
     fakeRepository =
         Modular.get<ProjectSettingRepository>() as FakeProjectSettingRepository;
+    Modular.replaceInstance<AuthManager>(const StubAuthManager());
     bloc = Modular.get<ProjectSettingsBloc>();
   });
 
@@ -51,7 +53,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider.value(
           value: bloc,
-          child: const ProjectCreationScreen(authManager: StubAuthManager()),
+          child: const ProjectCreationScreen(),
         ),
       );
 

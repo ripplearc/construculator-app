@@ -6,6 +6,7 @@ import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 
 const String kStubTestUserId = 'test-user-id';
+const String kStubTestProfileId = 'test-profile-id';
 
 class StubAuthManager implements AuthManager {
   final String? userId;
@@ -24,6 +25,10 @@ class StubAuthManager implements AuthManager {
       ),
     );
   }
+
+  @override
+  Future<AuthResult<String?>> getCurrentProfileId() async =>
+      AuthResult.success(userId == null ? null : kStubTestProfileId);
 
   @override
   Future<AuthResult<UserCredential>> loginWithEmail(

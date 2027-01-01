@@ -42,6 +42,7 @@ void main() {
     );
     fakeRepository =
         Modular.get<ProjectSettingRepository>() as FakeProjectSettingRepository;
+    Modular.replaceInstance<AuthManager>(const StubAuthManager());
     bloc = Modular.get<ProjectSettingsBloc>();
   });
 
@@ -51,16 +52,14 @@ void main() {
     fakeRepository.reset();
   });
 
-  Widget buildScreen({AuthManager? authManager}) => MaterialApp(
+  Widget buildScreen() => MaterialApp(
         theme: createTestTheme(),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider.value(
           value: bloc,
-          child: ProjectCreationScreen(
-            authManager: authManager ?? const StubAuthManager(),
-          ),
+          child: const ProjectCreationScreen(),
         ),
       );
 
@@ -178,15 +177,21 @@ void main() {
           );
           await tester.pumpAndSettle();
 
+          final bloc = BlocProvider.of<ProjectSettingsBloc>(
+            tester.element(find.byKey(const Key('create_project_button'))),
+          );
+          final created = bloc.stream.firstWhere(
+            (state) => state is ProjectSettingsCreated,
+          );
           await tester.tap(find.byKey(const Key('create_project_button')));
-          await tester.pump();
-          await tester.pump();
+          await tester.runAsync(() => created);
+          await tester.pumpAndSettle();
 
           final calls = fakeRepository.getMethodCallsFor('createProject');
           expect(calls, hasLength(1));
           final project = calls.first['project'] as Project;
           expect(project.projectName, 'My Building');
-          expect(project.creatorUserId, kStubTestUserId);
+          expect(project.creatorUserId, kStubTestProfileId);
         },
       );
 
@@ -265,9 +270,7 @@ void main() {
                       MaterialPageRoute<void>(
                         builder: (_) => BlocProvider.value(
                           value: bloc,
-                          child: const ProjectCreationScreen(
-                            authManager: StubAuthManager(),
-                          ),
+                          child: const ProjectCreationScreen(),
                         ),
                       ),
                     );
@@ -330,7 +333,7 @@ void main() {
           expect(calls, hasLength(1));
           final project = calls.first['project'] as Project;
           expect(project.projectName, 'My Building');
-          expect(project.creatorUserId, kStubTestUserId);
+          expect(project.creatorUserId, kStubTestProfileId);
         },
       );
     });

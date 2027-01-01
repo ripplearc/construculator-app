@@ -63,6 +63,8 @@ class _ProviderRow extends StatelessWidget {
     final colors = context.colorTheme;
     final typography = context.textTheme;
 
+    // TODO: [CA-734] let a long folder name shorten, so the row does not overflow.
+    // https://ripplearc.youtrack.cloud/issue/CA-734
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

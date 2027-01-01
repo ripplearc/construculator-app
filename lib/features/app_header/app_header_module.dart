@@ -22,9 +22,9 @@ class AppHeaderModule extends Module {
   ///
   /// When [currentProjectNotifier] reports a selected project, delegates to
   /// the project header provided by [projectUIProvider]. Otherwise shows a
-  /// [TitleSearchAppBar] with search navigation wired through [router] to the
-  /// global search route. [onProjectTap] is forwarded to the title's project
-  /// selector.
+  /// [TitleSearchAppBar]. In both, a search tap opens the global search route
+  /// through [router], and [onProjectTap] is called when the project selector
+  /// is tapped.
   ///
   /// Dependencies are passed in by the caller (resolved once at
   /// field-initialisation time) rather than looked up via `Modular.get()`
@@ -35,12 +35,17 @@ class AppHeaderModule extends Module {
     required ProjectUIProvider projectUIProvider,
     VoidCallback? onProjectTap,
   }) {
+    void onSearchTap() => router.pushNamed(fullGlobalSearchRoute);
+
     final projectId = currentProjectNotifier.currentProjectId;
     if (projectId != null && projectId.isNotEmpty) {
-      return projectUIProvider.buildProjectHeaderAppbar();
+      // TODO: [CA-1714] update this header when the user picks another project.
+      // https://ripplearc.youtrack.cloud/issue/CA-1714
+      return projectUIProvider.buildProjectHeaderAppbar(
+        onProjectTap: onProjectTap,
+        onSearchTap: onSearchTap,
+      );
     }
-
-    void onSearchTap() => router.pushNamed(fullGlobalSearchRoute);
 
     return TitleSearchAppBar(
       onSearchTap: onSearchTap,

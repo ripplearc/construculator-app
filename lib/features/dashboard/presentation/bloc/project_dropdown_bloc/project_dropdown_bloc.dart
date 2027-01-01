@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/project/domain/entities/project_entity.dart';
@@ -21,6 +22,7 @@ class ProjectDropdownBloc
   final ProjectRepository _projectRepository;
   final AuthManager _authManager;
   StreamSubscription<List<Project>>? _projectsSubscription;
+  int _startGeneration = 0;
 
   /// Creates a [ProjectDropdownBloc].
   ///
@@ -57,17 +59,35 @@ class ProjectDropdownBloc
     ProjectDropdownStarted event,
     Emitter<ProjectDropdownState> emit,
   ) async {
+    final generation = ++_startGeneration;
     emit(const ProjectDropdownLoadInProgress());
 
-    final userId = _authManager.getCurrentCredentials().data?.id ?? '';
-    if (userId.isEmpty) {
+    await _projectsSubscription?.cancel();
+
+    final profileId = await _authManager.getCurrentProfileId();
+    if (isClosed || generation != _startGeneration) return;
+    if (!profileId.isSuccess) {
+      emit(
+        ProjectDropdownLoadFailure(
+          failure: AuthFailure(
+            errorType: profileId.errorType ?? AuthErrorType.serverError,
+          ),
+          cachedProjects: const [],
+          searchQuery: '',
+          settingsAccessibleProjectIds: const {},
+        ),
+      );
+      return;
+    }
+
+    final userId = profileId.data;
+    if (userId == null || userId.isEmpty) {
       emit(
         ProjectDropdownLoadSuccess(projects: const [], selectedProject: null),
       );
       return;
     }
 
-    await _projectsSubscription?.cancel();
     _projectsSubscription = _projectRepository
         .watchProjects(userId)
         .listen(

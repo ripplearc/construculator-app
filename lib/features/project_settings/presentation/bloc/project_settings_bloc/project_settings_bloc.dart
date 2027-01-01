@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/project/domain/entities/enums.dart';
 import 'package:construculator/libraries/project/domain/entities/project_entity.dart';
@@ -14,7 +15,9 @@ class ProjectSettingsBloc
     extends Bloc<ProjectSettingsEvent, ProjectSettingsState> {
   final ProjectSettingRepository _repository;
 
-  ProjectSettingsBloc({required this._repository})
+  final AuthManager _authManager;
+
+  ProjectSettingsBloc({required this._repository, required this._authManager})
       : super(const ProjectSettingsInitial()) {
     on<ProjectSettingsLoadRequested>(_onLoadRequested);
     on<ProjectSettingsEditingStarted>(_onEditingStarted);
@@ -109,13 +112,21 @@ class ProjectSettingsBloc
       return;
     }
 
-    final creatorUserId = event.creatorUserId;
+    emit(const ProjectSettingsCreating());
+
+    final profileId = await _authManager.getCurrentProfileId();
+    final creatorUserId = profileId.data;
     if (creatorUserId == null) {
-      emit(ProjectSettingsError(failure: UnexpectedFailure()));
+      final errorType = profileId.errorType;
+      emit(
+        ProjectSettingsError(
+          failure: errorType == null
+              ? UnexpectedFailure()
+              : AuthFailure(errorType: errorType),
+        ),
+      );
       return;
     }
-
-    emit(const ProjectSettingsCreating());
 
     final now = DateTime.now();
     final project = Project(
