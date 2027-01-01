@@ -13,9 +13,10 @@ import 'package:equatable/equatable.dart';
 /// Which end of the drawer's six decimals an angle fell past (rule 4.16):
 /// it reads 0 or 90 at six decimals and is not 0 or 90, so the drawer shows
 /// it as "Under 0.000001°" or "Over 89.999999°" rather than a number that
-/// lies. The words are the screen's; the engine says only which. An angle
-/// below zero keeps its value, and the screen writes "Below zero" for one
-/// that reads 0, as the result does.
+/// lies. [QuantityFormatter.format] writes the same words for a result, so
+/// a screen should take them from there. This enum says only which limit.
+/// An angle below zero keeps its value, and the screen writes "Below zero"
+/// for one that reads 0, as the result does.
 enum AngleDrawerLimit {
   /// Its size is above 0 and under 0.000001°, so it reads 0 at six
   /// decimals.
