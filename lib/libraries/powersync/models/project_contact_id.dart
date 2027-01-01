@@ -4,7 +4,8 @@ import 'package:powersync/powersync.dart' show uuid;
 ///
 /// Every phone gives the contact with one email on one project the same id, so
 /// two phones that add the same person with no signal end with one row on the
-/// server, and the upload received last gives its name and role. The database
+/// server. The upload received last gives its name, and its role when it has
+/// one. An upload with no role keeps the saved role. The database
 /// works out the same id (`project_contact_id`) and refuses an insert with
 /// another one, so the two formulas and their examples change together.
 // TODO: [CA-1177] an edit that changes a contact's email keeps the id, so adding the old email again would overwrite the edited contact; settle that with Edit contact.
