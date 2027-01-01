@@ -11,23 +11,23 @@
 
     <rules>
         <!-- T2a 3/3 (CA-1095): "+ Add size" -->
-        <regex pattern="on&lt;CalculatorSizeEditorClosed&gt;\(_onSizeEditorClosed\);" dotAll="true" id="calculator_bloc.size_added.unhandled">
+        <regex pattern="on&lt;CalculatorSizeSubmitted&gt;\(_onSizeSubmitted\);" dotAll="true" id="calculator_bloc.size_added.unhandled">
             <mutation text=""/>
         </regex>
         <regex pattern="final height = state\.sizeEntryLength\(widthText\);" dotAll="true" id="calculator_bloc.size_added.square_of_the_length">
             <mutation text="final height = state.sizeEntryLength(lengthText);"/>
         </regex>
-        <regex pattern="if \(event\.fields case \[final lengthText, final widthText\]\)" dotAll="true" id="calculator_bloc.size_added.fields_swapped">
-            <mutation text="if (event.fields case [final widthText, final lengthText])"/>
+        <regex pattern="if \(fields case \[final lengthText, final widthText\]\) \{\s*final width = state" dotAll="true" id="calculator_bloc.size_added.fields_swapped">
+            <mutation text="if (fields case [final widthText, final lengthText]) { final width = state"/>
         </regex>
 
         <!-- T2a 3/3 R1 (N2): nobody signed in raises the Alert, a size the
-             store refuses raises none, or the next key leaves it up -->
+             store refuses is not said, or the next key leaves it up -->
         <regex pattern="if \(failure case CalculatorFailure\(\s*errorType: CalculatorErrorType\.notSignedIn,\s*\)\) \{\s*return;\s*\}" dotAll="true" id="calculator_bloc.size_added.signed_out_alerted">
             <mutation text=""/>
         </regex>
-        <regex pattern="added\.fold\(\s*\(failure\) =&gt;\s*_tellUnlessSignedOut\(\s*emit,\s*failure,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\)," dotAll="true" id="calculator_bloc.size_added.refusal_silent">
-            <mutation text="added.fold((failure) =&gt; _tellUnlessSignedOut(emit, failure, state.copyWith(toastClosed: false),"/>
+        <regex pattern="_ =&gt; const CalculatorSizeNotAddedToast\(\),\s*\},\s*\(_\) =&gt; null," dotAll="true" id="calculator_bloc.size_added.refusal_silent">
+            <mutation text="_ =&gt; null, }, (_) =&gt; null,"/>
         </regex>
         <regex pattern="refusedUnit: \(\) =&gt; null,\s*toastClosed: false,\s*sizeNotAdded: false," dotAll="true" id="calculator_bloc.size_added.alert_outlives_the_next_key">
             <mutation text="refusedUnit: () =&gt; null, toastClosed: false,"/>
@@ -101,6 +101,7 @@
 
     <commands>
         <command group="calculator_bloc_add_size" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_add_size_test.dart</command>
+        <command group="calculator_bloc_add_size" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_size_not_added_test.dart</command>
     </commands>
 
     <threshold failure="85">

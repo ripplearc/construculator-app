@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE RED ALERT ABOVE THE EDITOR SHEET (CA-1538; decision tree rows 505 and 525) -->
+
+    <files>
+        <file>lib/features/calculator/presentation/widgets/calculator_store_editor.dart</file>
+        <file>lib/features/calculator/presentation/widgets/alert_above_editor.dart</file>
+    </files>
+
+    <rules>
+        <!-- the Alert never shows, is said inside the sheet too, or is not read aloud -->
+        <regex pattern="setState\(\(\) =&gt; _refusal = refusal\);" dotAll="true" id="calculator_store_editor.alert_never_shows">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="\s*showInline: false," dotAll="true" id="calculator_store_editor.said_twice">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="SemanticsService\.sendAnnouncement\(\s*View\.of\(context\),\s*body,\s*Directionality\.of\(context\),\s*\);" dotAll="true" id="calculator_store_editor.not_read_aloud">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="message: body,\s*showInline: false,\s*\);" dotAll="true" id="calculator_store_editor.refusal_closes">
+            <mutation text="message: body, showInline: false, ) == null ? null : null;"/>
+        </regex>
+
+        <regex pattern="title: labels\.toastTitle\(refusal\),\s*description: labels\.toastBody\(refusal\)," dotAll="true" id="calculator_store_editor.body_said_twice">
+            <mutation text="title: labels.toastBody(refusal), description: labels.toastBody(refusal),"/>
+        </regex>
+
+        <!-- the Alert stays after its close key, the next Add or a changed field, or goes with no change -->
+        <regex pattern="onClose: _removeAlert," dotAll="true" id="calculator_store_editor.close_key">
+            <mutation text="onClose: () {},"/>
+        </regex>
+
+        <regex pattern="_removeAlert\(\);\s*final refusal" dotAll="true" id="calculator_store_editor.next_add_keeps_it">
+            <mutation text="final refusal"/>
+        </regex>
+
+        <regex pattern="controller\.addListener\(_removeAlertOnceAFieldChanges\);" dotAll="true" id="calculator_store_editor.changed_field_keeps_it">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="if \(isAnyChanged\) _removeAlert\(\);" dotAll="true" id="calculator_store_editor.any_touch_removes_it">
+            <mutation text="_removeAlert();"/>
+        </regex>
+
+        <!-- the gap is 4 px, and the Alert stays under the status bar -->
+        <regex pattern="CoreSpacing\.space4,\s*CoreSpacing\.space1," dotAll="true" id="calculator_store_editor.gap">
+            <mutation text="CoreSpacing.space4, CoreSpacing.space2,"/>
+            <mutation text="CoreSpacing.space4, 0,"/>
+        </regex>
+
+        <regex pattern="\)\.viewPadding\.top," dotAll="true" id="calculator_store_editor.status_bar">
+            <mutation text=").viewPadding.bottom,"/>
+        </regex>
+
+        <regex pattern="if \(fields is RenderBox\) _fieldsBox = fields;" dotAll="true" id="calculator_store_editor.fields_not_found">
+            <mutation text=""/>
+        </regex>
+
+        <!-- an editor with no store waits for an answer that never comes, or one with a store never asks it -->
+        <regex pattern="widget\.onSubmit == null \? null : _submit" dotAll="true" id="calculator_store_editor.always_asks">
+            <mutation text="null"/>
+        </regex>
+
+        <!-- the room of the Alert: it covers the fields, loses the header, or leaves the screen -->
+        <regex pattern="maxHeight: max\(0, room - editorSize\.height \+ editorHeader\)," dotAll="true" id="alert_above_editor.covers_the_fields">
+            <mutation text="maxHeight: constraints.maxHeight,"/>
+            <mutation text="maxHeight: max(0, room - editorSize.height),"/>
+        </regex>
+
+        <regex pattern="min\(alert\.size\.height, roomAboveEditor\)" dotAll="true" id="alert_above_editor.pushes_the_sheet_down">
+            <mutation text="alert.size.height"/>
+            <mutation text="roomAboveEditor"/>
+        </regex>
+
+        <regex pattern="top: max\(0, editorSize\.height - room\)" dotAll="true" id="alert_above_editor.over_the_status_bar">
+            <mutation text="top: 0"/>
+        </regex>
+
+        <regex pattern="constraints\.maxHeight - _statusBarHeight" dotAll="true" id="alert_above_editor.room_ignores_the_status_bar">
+            <mutation text="constraints.maxHeight"/>
+        </regex>
+
+        <regex pattern="max\(0\.0, room - editorSize\.height\)" dotAll="true" id="alert_above_editor.room_below_zero">
+            <mutation text="room - editorSize.height"/>
+        </regex>
+
+        <regex pattern="children\.toList\(\)\.reversed" dotAll="true" id="alert_above_editor.painted_or_tapped_under_the_sheet">
+            <mutation text="children"/>
+        </regex>
+
+        <regex pattern="_statusBarHeight = statusBarHeight;\s*markNeedsLayout\(\);" dotAll="true" id="alert_above_editor.not_laid_out_again">
+            <mutation text="_statusBarHeight = statusBarHeight;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_store_editor" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_store_editor_test.dart</command>
+        <command group="calculator_store_editor" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_page_size_not_added_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
