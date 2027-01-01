@@ -9,7 +9,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 ///
 /// A long title wraps to more lines and makes the bar taller. It never ends in
 /// an ellipsis.
-// TODO: [CA-1618] Replace with CoreAppBar once it can wrap its title and grow. https://ripplearc.youtrack.cloud/issue/CA-1618
+// TODO: [CA-1618] Replace with CoreAppBar and its wrapTitle. https://ripplearc.youtrack.cloud/issue/CA-1618
 class PreviewTopBar extends StatelessWidget {
   /// Key of the back arrow.
   static const backKey = Key('preview_back_button');

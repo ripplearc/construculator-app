@@ -44,7 +44,7 @@ class PreviewStatusPill extends StatelessWidget {
           includeYear: includeYear,
         ),
       ),
-      // TODO: [CA-1616] Replace with CoreUI's blue status badge once it exists. https://ripplearc.youtrack.cloud/issue/CA-1616
+      // TODO: [CA-1616] Replace with CoreStatusBadge and its info variant. https://ripplearc.youtrack.cloud/issue/CA-1616
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: context.colorTheme.backgroundBlueLight,
