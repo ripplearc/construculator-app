@@ -682,18 +682,17 @@ void main() {
       }
     });
 
-    test('the Calc of a lone bracket is Too large when feet and inches, the '
-        'reading = lands it in, are above the limit, and comes back once the '
-        'bracket is edited', () {
+    test('the Calc of a lone bracket of yards is in yards, so 9,999,999yd is '
+        'under the limit, and it follows an edit of the bracket', () {
       final large = press(const Tape(), '( 9 9 9 9 9 9 9 yd =');
-      expect(texts(large), ['(9999999yd)', 'outOfRange']);
+      expect(texts(large), ['(9999999yd)', 'Calc9,999,999yd']);
       expect(texts(press(large, 'tap:0 ⌫ ⌫ yd =')), [
         '(999999yd)',
-        'Calc2999997ft 0in',
+        'Calc999,999yd',
       ]);
       expect(
         texts(press(large, 'tap:0 ⌫ ⌫ yd (')).last,
-        'Calc2999997ft 0in',
+        'Calc999,999yd',
         reason: 'it is back as soon as the bracket closes, before =',
       );
       expect(
@@ -702,10 +701,10 @@ void main() {
         reason: 'a volume alone in its bracket keeps the unit it was typed in',
       );
       final edited = press(const Tape(), '( 1 yd ( = tap:0 ⌫ ⌫');
-      expect(texts(press(edited, '6 yd =')), ['(6yd)', 'Calc18ft 0in']);
+      expect(texts(press(edited, '6 yd =')), ['(6yd)', 'Calc6yd']);
       expect(texts(press(edited, '9 9 9 9 9 9 9 yd =')), [
         '(9999999yd)',
-        'outOfRange',
+        'Calc9,999,999yd',
       ]);
     });
 
