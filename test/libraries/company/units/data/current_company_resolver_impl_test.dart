@@ -303,6 +303,7 @@ void main() {
 
     test('a call that starts while the cleared session\'s call is still '
         'running is not cut off when the old call finishes', () async {
+      // ignore: no_direct_instantiation, reason: a test-local wrapper that holds each rpc call open
       final perCallWrapper = _PerCallRpcWrapper();
       final localDataSource = Modular.get<LocalCurrentCompanyDataSource>();
       // ignore: no_direct_instantiation, reason: needs a wrapper whose rpc calls are held one by one, which Modular's shared fake cannot do

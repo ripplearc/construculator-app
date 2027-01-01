@@ -302,6 +302,7 @@ void main() {
       wrapper.setCurrentUser(
         FakeUser(id: 'user-a', email: 'a@example.com', createdAt: '2026-11-01'),
       );
+      // ignore: no_direct_instantiation, reason: fake of this test whose logout never finishes, which no module makes
       final hangingLogout = _HangingLogoutAuthManager(
         authNotifier: FakeAuthNotifier(),
         authRepository: FakeAuthRepository(clock: FakeClockImpl()),

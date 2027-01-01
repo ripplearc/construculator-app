@@ -5,7 +5,6 @@ import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
-import 'package:construculator/libraries/powersync/data/connectors/supabase_powersync_connector.dart';
 import 'package:construculator/libraries/powersync/models/schema.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/testing/fake_cost_item_refusal_database.dart';
@@ -14,6 +13,7 @@ import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -453,18 +453,13 @@ void main() {
           'calculation': '{"quantity": 2.0}',
         };
         late FakeCostItemRefusalDatabase phone;
-        late SupabasePowerSyncConnector clockedConnector;
-        late String? Function() activeUser;
+        late PowerSyncBackendConnector clockedConnector;
 
         setUp(() {
-          activeUser = () => fakeSupabase.currentUser?.id;
           phone = FakeCostItemRefusalDatabase()..seedCostItem(phoneLine);
-          clockedConnector = SupabasePowerSyncConnector(
-            supabaseWrapper: fakeSupabase,
-            envLoader: fakeEnvLoader,
-            clock: FakeClockImpl(refusedAt),
-            activeUserId: () => activeUser(),
-          );
+          Modular.replaceInstance<Clock>(FakeClockImpl(refusedAt));
+          Modular.dispose<PowerSyncBackendConnector>();
+          clockedConnector = Modular.get<PowerSyncBackendConnector>();
         });
 
         void refuseWithRlsDenial({required bool onUpdate}) {
@@ -526,7 +521,7 @@ void main() {
         test('refused with 42501 after the session ended keeps the edit and '
             'records nothing', () async {
           refuseWithRlsDenial(onUpdate: false);
-          activeUser = () => 'user-1';
+          _activeUserOf = () => 'user-1';
           fakeSupabase.setCurrentUser(null);
           final transaction = FakeCrudTransaction([putLine()]);
           phone.setNextTransaction(transaction);
@@ -536,6 +531,7 @@ void main() {
             throwsA(isA<Exception>()),
           );
 
+          expect(fakeSupabase.getMethodCallsFor('upsert'), hasLength(1));
           expect(phone.refusals, isEmpty);
           expect(transaction.isCompleted, isFalse);
         });
@@ -1016,6 +1012,7 @@ void main() {
               throwsA(isA<Exception>()),
             );
 
+            expect(fakeSupabase.getMethodCallsFor('upsert'), hasLength(1));
             expect(transaction.isCompleted, isFalse);
           });
 
@@ -1424,6 +1421,7 @@ void main() {
         test('records a refused rate without a price when the lookup of the '
             'last accepted price gets no answer', () {
           fakeAsync((async) {
+            // ignore: no_direct_instantiation, reason: fake database of this test, which no module makes
             final phone = _PhoneWithYourRate({
               'id': 'rate-1',
               'company_id': 'company-1',
@@ -1609,6 +1607,7 @@ void main() {
               throwsA(isA<Exception>()),
             );
 
+            expect(fakeSupabase.getMethodCallsFor('upsert'), hasLength(1));
             expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
             expect(transaction.isCompleted, isFalse);
           });
