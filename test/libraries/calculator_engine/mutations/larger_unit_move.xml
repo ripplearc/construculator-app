@@ -13,6 +13,8 @@
         <file>lib/libraries/calculator_engine/models/chip.dart</file>
         <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
         <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+        <file>lib/libraries/calculator_engine/deterministic_rules.dart</file>
     </files>
 
     <rules>
@@ -79,11 +81,11 @@
         </regex>
 
         <!-- RULE CA-1571: a unit picked by a unit tap cannot show the answer: it stays over the limit there, or no unit of its system is tried -->
-        <regex pattern="final\s+shown\s+when\s*!formatter\.isTooLarge\(shown\)\s*=&gt;\s*shown," dotAll="true" id="larger_unit_move.picked_unit_over_the_limit">
-            <mutation text="final shown =&gt; shown,"/>
+        <regex pattern="return formatter\.isTooLarge\(picked\) \? value : picked;" dotAll="true" id="larger_unit_move.picked_unit_over_the_limit">
+            <mutation text="return picked;"/>
         </regex>
-        <regex pattern="switch\s*\(formatter\.asOffered\(\s*converted,\s*\)\)\s*\{" dotAll="true" id="larger_unit_move.picked_unit_never_moves">
-            <mutation text="switch (converted) {"/>
+        <regex pattern="formatter\.asOffered\(ladder\.spelledAsPicked\(value, unit\)\);" dotAll="true" id="larger_unit_move.picked_unit_never_moves">
+            <mutation text="ladder.spelledAsPicked(value, unit);"/>
         </regex>
 
         <!-- RULE CA-1571: a result of a saved tape stays over the limit in its own unit -->
@@ -124,30 +126,71 @@
         </regex>
 
         <!-- RULE CA-1571: a volume over the limit does not move -->
-        <regex pattern="Quantity\s+asLanded\(Quantity\s+value\)\s+=&gt;\s+_inAUnitThatShowsIt\(switch\s+\(value\)\s+\{\s+final\s+Volume\s+volume\s+=&gt;\s+volume\.shownAsAnswerUnder\(preferences\.system\),\s+_\s+=&gt;\s+value,\s+\}\);" dotAll="true" id="larger_unit_move.volume_never_moves">
-            <mutation text="Quantity asLanded(Quantity value) =&gt; switch (value) { final Volume volume =&gt; volume.shownAsAnswerUnder(preferences.system), _ =&gt; _inAUnitThatShowsIt(value), };"/>
+        <regex pattern="Quantity\s+asLanded\(Quantity\s+value\)\s+=&gt;\s+_inAUnitThatShowsIt\(switch\s+\(value\)\s+\{\s+final\s+Volume\s+volume\s+=&gt;\s+volume\.shownAsAnswerUnder\(\s+preferences\.system,\s+writtenCubicFeet: _writtenCubicFeet\(volume\),\s+\),\s+_\s+=&gt;\s+value,\s+\}\);" dotAll="true" id="larger_unit_move.volume_never_moves">
+            <mutation text="Quantity asLanded(Quantity value) =&gt; switch (value) { final Volume volume =&gt; volume.shownAsAnswerUnder(preferences.system, writtenCubicFeet: _writtenCubicFeet(volume)), _ =&gt; _inAUnitThatShowsIt(value), };"/>
         </regex>
         <!-- RULE CA-1571: a step after an area or a volume that moved goes on in the larger unit, or in the first unit also when it did not move, or when the user picked the unit; a cost is priced by the rounded acres (row 810) -->
-        <regex pattern="Area\(:final firstMadeIn\) =&gt; answer\.spelledIn\(firstMadeIn\),\s*Volume\(:final firstShownIn\) =&gt; answer\.spelledIn\(firstShownIn\)," dotAll="true" id="larger_unit_move.next_step_kinds">
-            <mutation text="Area(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn),"/>
-            <mutation text="Volume(:final firstShownIn) =&gt; answer.spelledIn(firstShownIn),"/>
-            <mutation text="Area(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn), Volume(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn),"/>
+        <regex pattern=" Length\(:final firstMadeIn\) =&gt; answer\.spelledIn\(own \?\? firstMadeIn\)," dotAll="true" id="larger_unit_move.next_step_length">
+            <mutation text=" Length() =&gt; answer,"/>
+            <mutation text=" Length() =&gt; answer.spelledIn(own ?? answer.unit),"/>
+            <mutation text=" Length(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn),"/>
+        </regex>
+        <regex pattern=" Area\(:final firstMadeIn\) =&gt; answer\.spelledIn\(own \?\? firstMadeIn\)," dotAll="true" id="larger_unit_move.next_step_kinds">
+            <mutation text=" Area() =&gt; answer,"/>
+            <mutation text=" Area(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn),"/>
+        </regex>
+        <regex pattern=" Volume\(:final firstShownIn\) =&gt; answer\.spelledIn\(own \?\? firstShownIn\)," dotAll="true" id="larger_unit_move.next_step_volume">
+            <mutation text=" Volume() =&gt; answer,"/>
+            <mutation text=" Volume(:final firstMadeIn) =&gt; answer.spelledIn(own ?? firstMadeIn),"/>
+            <mutation text=" Volume(:final firstShownIn) =&gt; answer.spelledIn(firstShownIn),"/>
+        </regex>
+        <regex pattern=" Weight\(:final firstMadeIn\) =&gt; answer\.spelledIn\(own \?\? firstMadeIn\)," dotAll="true" id="larger_unit_move.next_step_weight">
+            <mutation text=" Weight() =&gt; answer,"/>
+            <mutation text=" Weight(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn),"/>
+        </regex>
+        <!-- RULE CA-1571: a picked unit of another kind is forced on the answer, or one that fits is not taken -->
+        <regex pattern="picked == Unit\.footInch \? Unit\.foot : picked,\s*\(Area\(\), Dimension\.area\)" dotAll="true" id="larger_unit_move.picked.feet_and_inches_squared">
+            <mutation text="picked, (Area(), Dimension.area)"/>
+        </regex>
+        <regex pattern="\(Area\(\), Dimension\.area\) =&gt; picked,\s*\(Volume\(\), Dimension\.volume\) =&gt; picked," dotAll="true" id="larger_unit_move.picked.acre_and_board_feet">
+            <mutation text="(Area(), Dimension.area) =&gt; picked,"/>
+            <mutation text="(Volume(), Dimension.volume) =&gt; picked,"/>
+        </regex>
+        <regex pattern="\(Weight\(\), Dimension\.weight\) =&gt; picked,\s*_ =&gt; null," dotAll="true" id="larger_unit_move.picked.other_kind">
+            <mutation text="(Weight(), Dimension.weight) =&gt; picked, _ =&gt; picked,"/>
+            <mutation text="_ =&gt; null,"/>
+        </regex>
+        <!-- RULE CA-1571: a length or a weight forgets its first unit when it is written in a larger one, or a rule's length keeps the unit of one side -->
+        <regex pattern="Length spelledIn\(Unit unit\) =&gt; _written\(unit, firstMadeIn\);" dotAll="true" id="larger_unit_move.length_first_unit_forgotten">
+            <mutation text="Length spelledIn(Unit unit) =&gt; _written(unit, unit);"/>
+        </regex>
+        <regex pattern="Length madeIn\(Unit unit\) =&gt; _written\(unit, unit\);" dotAll="true" id="larger_unit_move.length_made_in_an_old_unit">
+            <mutation text="Length madeIn(Unit unit) =&gt; _written(unit, firstMadeIn);"/>
+        </regex>
+        <regex pattern="cameThroughDoubleMath: cameThroughDoubleMath,\s*firstMadeIn: firstMadeIn," dotAll="true" id="larger_unit_move.length_first_unit_exact">
+            <mutation text="cameThroughDoubleMath: cameThroughDoubleMath,"/>
+        </regex>
+        <regex pattern="hundredthsOfPound,\s*unit: unit,\s*firstMadeIn: firstMadeIn," dotAll="true" id="larger_unit_move.weight_first_unit_forgotten">
+            <mutation text="hundredthsOfPound, unit: unit,"/>
+        </regex>
+        <regex pattern="Length\(\) =&gt; value\.madeIn\(unit\)," dotAll="true" id="larger_unit_move.rule_length_keeps_a_side">
+            <mutation text="Length() =&gt; value.spelledIn(unit),"/>
         </regex>
         <regex pattern="return isTooLarge\(before\) \? before : answer;" dotAll="true" id="larger_unit_move.next_step_unit">
             <mutation text="return answer;"/>
             <mutation text="return before;"/>
         </regex>
-        <regex pattern="_asFirstMade\(\s*isUnitTapped \? value : formatter\.beforeTheMove\(value\),?\s*\)" dotAll="true" id="larger_unit_move.next_step_after_a_picked_unit">
-            <mutation text="_asFirstMade(formatter.beforeTheMove(value))"/>
+        <regex pattern="formatter\.beforeTheMove\(value, picked: readIn\)" dotAll="true" id="larger_unit_move.next_step_after_a_picked_unit">
+            <mutation text="formatter.beforeTheMove(value)"/>
+            <mutation text="(readIn == null ? formatter.beforeTheMove(value) : value)"/>
         </regex>
         <regex pattern="RateUnit\.of\(value\) == null \? formatter\.beforeTheMove\(value\) : value," dotAll="true" id="larger_unit_move.cost_after_the_move">
             <mutation text="value,"/>
             <mutation text="formatter.beforeTheMove(value),"/>
         </regex>
-        <regex pattern="RateUnit\.of\(onScreen\) != null &amp;&amp;\s*const QuantityFormatter\(\)\.isTooLarge\(asMade\)\s*\? onScreen" dotAll="true" id="larger_unit_move.cost_on_screen">
-            <mutation text="false ? onScreen"/>
-            <mutation text="const QuantityFormatter().isTooLarge(asMade) ? onScreen"/>
-            <mutation text="RateUnit.of(onScreen) != null ? onScreen"/>
+        <regex pattern="return RateUnit\.of\(shown\) == null \? asMade : shown;" dotAll="true" id="larger_unit_move.cost_on_screen">
+            <mutation text="return asMade;"/>
+            <mutation text="return shown;"/>
         </regex>
     </rules>
 

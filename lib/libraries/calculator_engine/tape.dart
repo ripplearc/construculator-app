@@ -4304,9 +4304,6 @@ class Tape extends Equatable {
     // an area above the limit in ft² that reads in acres is priced in ft²,
     // as its offer is, also when the user picked the acre: 40000ft × 1000ft at
     // $0.10/ft² is $4,000,000.00, not the price of the rounded 918.2736acre.
-    // TODO: [CA-1754] Show a dash for the accepted cost while the area reads in
-    // acres (decision tree row 806).
-    // https://ripplearc.youtrack.cloud/issue/CA-1754
     final priced = pricedChip;
     final (value, isSheetCount) = switch (priced) {
       ResultChip(:final key, :final value) => (

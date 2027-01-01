@@ -59,13 +59,13 @@
             <mutation text="final Weight weight when density != null =&gt; weight.spelledIn(MaterialWeight.tonUnder(preferences.system)),"/>
         </regex>
 
-        <regex pattern="Area\(:final firstMadeIn\) =&gt; _asFirstShown\(\s*value,\s*value\.spelledIn\(firstMadeIn\),\s*\)," dotAll="true" id="cost.of.area_first_made_in.repaired">
+        <regex pattern="Area\(:final firstMadeIn\) =&gt; _asFirstShown\(\s*value\.spelledIn\(firstMadeIn\),?\s*\)," dotAll="true" id="cost.of.area_first_made_in.repaired">
             <mutation text="Area() =&gt; value,"/>
         </regex>
 
-        <regex pattern="Volume\(:final firstShownIn\) =&gt; _asFirstShown\(\s*value,\s*value\.spelledIn\(firstShownIn\),\s*\)," dotAll="true" id="cost.of.first_shown.repaired">
+        <regex pattern="Volume\(:final firstShownIn\) =&gt; _asFirstShown\(\s*value\.spelledIn\(firstShownIn\),?\s*\)," dotAll="true" id="cost.of.first_shown.repaired">
             <mutation text=""/>
-            <mutation text="Volume(:final firstMadeIn) =&gt; _asFirstShown(value, value.spelledIn(firstMadeIn)),"/>
+            <mutation text="Volume(:final firstMadeIn) =&gt; _asFirstShown(value.spelledIn(firstMadeIn)),"/>
         </regex>
     </rules>
 

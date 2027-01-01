@@ -130,6 +130,72 @@ void main() {
       }
     });
 
+    test('a step after a weight or a length that moved goes on in the unit '
+        'it was made in too, as the same keys without the = do (decision '
+        'tree row 810; CA-1571)', () {
+      for (final (keys, moved, next) in const [
+        ('1 5 0 0 0 0 0 0 kg × 2', '30,000 m tons', '3,000,000kg'),
+        ('1 5 0 0 0 0 0 0 lbs × 2', '15,000 ton', '3,000,000lbs'),
+        ('1 9 9 9 9 9 9 9 cm × 2', '399,999.98m', '3,999,999.8cm'),
+        ('1 0 0 0 0 0 0 0 mm × 2', '20,000m', '2,000,000mm'),
+        ('1 9 9 9 9 9 9 9 ft + 1 ft', '6,666,666.67yd', '2000000ft 0in'),
+      ]) {
+        final answer = press(const Tape(), '$keys =');
+        expect(landed(answer), moved, reason: keys);
+        expect(landed(press(answer, '÷ 1 0 =')), next, reason: keys);
+        expect(
+          landed(press(const Tape(), '$keys ÷ 1 0 =')),
+          next,
+          reason: '$keys with no =',
+        );
+      }
+    });
+
+    test('a step after a weight or a length read in a unit the user picked '
+        'goes on in that unit (CA-1571)', () {
+      for (final (keys, next) in const [
+        ('1 5 0 0 0 0 0 0 lbs × 2 = kg ÷ 1 0 =', '1,360,777.11kg'),
+        ('1 9 9 9 9 9 9 9 ft + 1 ft = m ÷ 1 0 =', '609,600m'),
+      ]) {
+        expect(landed(press(const Tape(), keys)), next, reason: keys);
+      }
+    });
+
+    test('a unit tap never changes the cost of an answer that moved to a '
+        'larger unit (rule 4.15; CA-1571)', () {
+      const rates = [
+        CostRate(unit: RateUnit.squareFoot, dollars: 0.1),
+        CostRate(unit: RateUnit.squareYard, dollars: 123),
+        CostRate(unit: RateUnit.cubicMetre, dollars: 196),
+        CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+      ];
+      String costOf(Tape tape) => switch (tape.chips.last) {
+        ResultChip(:final value) => switch (const Trades().costFor(
+          value,
+          rates,
+        )) {
+          final cost? => formatter.format(cost.cost),
+          null => 'no cost',
+        },
+        final chip => throw StateError('no result: $chip'),
+      };
+      for (final (keys, tap, cost) in const [
+        ('4 0 0 0 0 ft × 1 0 0 0 ft =', 'yd', '\$4,000,000.00'),
+        ('5 0 0 0 mm × 5 0 0 0 mm × 1 0 0 0 mm =', 'ft', '\$4,900.00'),
+      ]) {
+        final answer = press(
+          const Tape(
+            preferences: CalculatorPreferences(
+              system: MeasurementSystem.metric,
+            ),
+          ),
+          keys,
+        );
+        expect(costOf(answer), cost, reason: keys);
+        expect(costOf(press(answer, tap)), cost, reason: '$keys $tap');
+      }
+    });
+
     test('a step after an area read in a unit the user picked goes on in that '
         'unit (CA-1571)', () {
       const area = '7 0 0 0 ft × 7 0 0 0 ft =';

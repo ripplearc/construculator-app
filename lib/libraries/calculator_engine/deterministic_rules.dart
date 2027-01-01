@@ -651,7 +651,7 @@ class DeterministicRules extends Equatable {
   }
 
   static Quantity _writtenIn(Unit unit, Quantity value) => switch (value) {
-    Length() => value.spelledIn(unit),
+    Length() => value.madeIn(unit),
     Area(:final squareTicks, :final exactSquareInches) => Area(
       squareTicks,
       unit: unit,

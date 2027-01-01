@@ -205,4 +205,69 @@ void main() {
       );
     });
   });
+
+  group('QuantityFormatter.beforeTheMove (decision tree row 810; CA-1571)', () {
+    const formatter = QuantityFormatter();
+
+    test('an area or a volume picked in feet and inches goes on in ft² or '
+        'ft³', () {
+      const squareTicks = 4096.0 * 144 * 30000000;
+      final area = formatter.beforeTheMove(
+        const Area(squareTicks, unit: Unit.acre, firstMadeIn: Unit.yard),
+        picked: Unit.footInch,
+      );
+      expect(area, const Area(squareTicks, firstMadeIn: Unit.yard));
+
+      final volume = formatter.beforeTheMove(
+        const Volume(30000000, unit: Unit.yard, firstShownIn: Unit.yard),
+        picked: Unit.footInch,
+      );
+      expect((volume as Volume).unit, Unit.foot);
+    });
+
+    test('an acre picked for an area and board feet picked for a volume are '
+        'units of theirs', () {
+      const squareTicks = 4096.0 * 144 * 43560 * 30000000;
+      final area = formatter.beforeTheMove(
+        const Area(squareTicks, unit: Unit.metre),
+        picked: Unit.acre,
+      );
+      expect((area as Area).unit, Unit.acre);
+
+      final lumber = formatter.beforeTheMove(
+        const Volume(2000000, unit: Unit.yard),
+        picked: Unit.boardFoot,
+      );
+      expect((lumber as Volume).unit, Unit.boardFoot);
+    });
+
+    test('an answer that did not move keeps its unit, and an angle, a number '
+        'and money have no other', () {
+      const metres = Length(64, unit: Unit.metre, firstMadeIn: Unit.centimetre);
+      expect(formatter.beforeTheMove(metres), same(metres));
+      for (final answer in const [Angle(30), Scalar(30000000), Money(1e12)]) {
+        expect(
+          formatter.beforeTheMove(answer, picked: Unit.foot),
+          same(answer),
+        );
+      }
+    });
+  });
+
+  test('a length a rule writes in the unit of its sides is made in that '
+      'unit, so the next step never goes back to a unit of one side', () {
+    const millimetres = Length(64, unit: Unit.millimetre);
+    expect(millimetres.spelledIn(Unit.metre).firstMadeIn, Unit.millimetre);
+    expect(millimetres.madeIn(Unit.metre).firstMadeIn, Unit.metre);
+    expect(millimetres.madeIn(Unit.metre).unit, Unit.metre);
+
+    final perimeter = const DeterministicRules()
+        .answersFor(const {
+          'Length': Length(64, unit: Unit.millimetre),
+          'Width': Length(6400, unit: Unit.metre),
+        })
+        .singleWhere((answer) => answer.key == 'Perimeter')
+        .value;
+    expect((perimeter as Length).firstMadeIn, perimeter.unit);
+  });
 }

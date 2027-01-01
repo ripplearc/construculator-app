@@ -20,6 +20,7 @@ void main() {
     'ft' => unit(tape, Unit.foot),
     'in' => unit(tape, Unit.inch),
     'yd' => unit(tape, Unit.yard),
+    'ac' => unit(tape, Unit.acre),
     'm' => unit(tape, Unit.metre),
     'mm' => unit(tape, Unit.millimetre),
     'ton' => unit(tape, Unit.ton),
@@ -123,6 +124,46 @@ void main() {
         final edited = press(read, 'tap:0 ⌫ ⌫ $edit =');
 
         expect(texts(edited).last, 'Calc$large', reason: keys);
+      }
+    });
+
+    test('a step after an answer read in a picked unit, which an edit moved '
+        'to a larger one, goes on in the picked unit: yd² and not acres, '
+        'while picked acres stay acres (CA-1571)', () {
+      for (final (pick, moved, next) in const [
+        ('yd', '45,913.6823acre', '2,222,222.22yd²'),
+        ('ac', '45,913.6823acre', '459.1368acre'),
+      ]) {
+        final edited = press(
+          const Tape(),
+          '5 0 0 0 ft × 2 0 0 0 ft × 1 = $pick tap:2 ⌫ 2 0 0 =',
+        );
+        expect(texts(edited).last, 'Calc$moved', reason: pick);
+        expect(
+          texts(press(edited, '÷ 1 0 0 =')).last,
+          'Calc$next',
+          reason: pick,
+        );
+      }
+    });
+
+    test('a step after a weight read in a picked unit, which an edit moved '
+        'to tons, goes on in the picked unit (CA-1571)', () {
+      final edited = press(const Tape(), '1 0 0 0 ton × 1 = lbs tap:1 ⌫ 2 0 =');
+      expect(texts(edited).last, 'Calc20,000 ton');
+      expect(texts(press(edited, '÷ 1 0 =')).last, 'Calc4,000,000lbs');
+    });
+
+    test('a picked unit that no longer fits the answer after an edit is left '
+        'out of the next step (CA-1571)', () {
+      for (final (keys, answer, next) in const [
+        ('2 ton × 1 = lbs tap:0 ⌫ ⌫ 5 ft =', '5ft 0in', '10ft 0in'),
+        ('2 ft × 1 = m tap:0 ⌫ ⌫ 5 lbs =', '5lbs', '10lbs'),
+        ('3 ft × 2 ft = ac tap:1 ⌫ ⌫ 2 =', '6ft 0in', '12ft 0in'),
+      ]) {
+        final edited = press(const Tape(), keys);
+        expect(texts(edited).last, 'Calc$answer', reason: keys);
+        expect(texts(press(edited, '× 2 =')).last, 'Calc$next', reason: keys);
       }
     });
 

@@ -31,8 +31,8 @@
         </regex>
 
         <!-- RULE 12: a result chip's operator is ignored -->
-        <regex pattern="running = _joined\(\s*running,\s*operator,\s*_asFirstMade\(isUnitTapped \? value : formatter\.beforeTheMove\(value\)\),\s*noise: operator != null" dotAll="true" id="chain_evaluator.fold.result_operator_ignored.repaired">
-            <mutation text="running = _joined(running, null, _asFirstMade(isUnitTapped ? value : formatter.beforeTheMove(value)), noise: operator != null"/>
+        <regex pattern="running = _joined\(\s*running,\s*operator,\s*_asFirstMade\(formatter\.beforeTheMove\(value, picked: readIn\)\),\s*noise: operator != null" dotAll="true" id="chain_evaluator.fold.result_operator_ignored.repaired">
+            <mutation text="running = _joined(running, null, _asFirstMade(formatter.beforeTheMove(value, picked: readIn)), noise: operator != null"/>
         </regex>
 
         <!-- RULE 13: = lands a failed step as a Calc 0 instead of an error

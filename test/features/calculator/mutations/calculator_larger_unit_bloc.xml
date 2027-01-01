@@ -34,9 +34,9 @@
         </regex>
 
         <!-- RULE CA-1571: the card of a failed chain says "carried forward" when it was not, or loses its error -->
-        <regex pattern="error:\s+error,\s+isBelowTheLimit:\s+banked\.endsBelowTheLimit,\s+carriedForward:\s+bankedCarriedForward," dotAll="true" id="calculator_state.card.always_carried.repaired">
+        <regex pattern="error:\s+error,\s+isBelowTheLimit:\s+banked\.endsBelowTheLimit,\s+carriedForward:\s+carriedForward," dotAll="true" id="calculator_state.card.always_carried.repaired">
             <mutation text="error: error, isBelowTheLimit: banked.endsBelowTheLimit, carriedForward: true,"/>
-            <mutation text="error: null, isBelowTheLimit: banked.endsBelowTheLimit, carriedForward: bankedCarriedForward,"/>
+            <mutation text="error: null, isBelowTheLimit: banked.endsBelowTheLimit, carriedForward: carriedForward,"/>
         </regex>
     </rules>
 

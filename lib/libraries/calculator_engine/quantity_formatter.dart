@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/larger_unit_move.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
+import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
@@ -253,12 +254,17 @@ class QuantityFormatter extends Equatable {
   /// above the limit there ([asLanded]); an answer that did not move stays as
   /// it is, and so does 1,000,000yd³ made from feet. The user did not pick the
   /// acre of 7000ft × 7000ft, so the next step goes on in ft²: ÷ 10 = reads
-  /// 4,900,000ft² (decision tree row 810).
-  Quantity beforeTheMove(Quantity answer) {
+  /// 4,900,000ft² (decision tree row 810), and 30,000 m tons made in kg goes
+  /// on in kg. A unit the user [picked] is the unit before the move instead:
+  /// an area read in yd² that an edit moved to acres goes on in yd².
+  Quantity beforeTheMove(Quantity answer, {Unit? picked}) {
+    final own = picked == null ? null : _unitFor(answer, picked);
     final before = switch (answer) {
-      Area(:final firstMadeIn) => answer.spelledIn(firstMadeIn),
-      Volume(:final firstShownIn) => answer.spelledIn(firstShownIn),
-      _ => answer,
+      Length(:final firstMadeIn) => answer.spelledIn(own ?? firstMadeIn),
+      Area(:final firstMadeIn) => answer.spelledIn(own ?? firstMadeIn),
+      Volume(:final firstShownIn) => answer.spelledIn(own ?? firstShownIn),
+      Weight(:final firstMadeIn) => answer.spelledIn(own ?? firstMadeIn),
+      Angle() || Scalar() || Money() => answer,
     };
     return isTooLarge(before) ? before : answer;
   }
@@ -267,6 +273,17 @@ class QuantityFormatter extends Equatable {
       volume.cubicFeet.abs() < _firstWholeNumberPastTheLimit
       ? double.parse(_volumeNumber(volume.spelledIn(Unit.foot), false))
       : volume.cubicFeet;
+
+  static Unit? _unitFor(Quantity answer, Unit picked) =>
+      switch ((answer, picked.dimension)) {
+        (Length(), Dimension.length) => picked,
+        (Area() || Volume(), Dimension.length) =>
+          picked == Unit.footInch ? Unit.foot : picked,
+        (Area(), Dimension.area) => picked,
+        (Volume(), Dimension.volume) => picked,
+        (Weight(), Dimension.weight) => picked,
+        _ => null,
+      };
 
   /// [value], an answer that has not landed yet, in the unit the page writes
   /// it in: the one it lands in ([asLanded]) once its own would show a

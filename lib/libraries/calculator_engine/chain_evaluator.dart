@@ -378,12 +378,12 @@ class ChainEvaluator extends Equatable {
           :final key,
           :final value,
           :final operator,
-          :final isUnitTapped,
+          :final readIn,
         ):
           running = _joined(
             running,
             operator,
-            _asFirstMade(isUnitTapped ? value : formatter.beforeTheMove(value)),
+            _asFirstMade(formatter.beforeTheMove(value, picked: readIn)),
             noise: operator != null
                 ? 1
                 : key == Tape.calcKey
