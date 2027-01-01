@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SUPABASE WRAPPER REDIRECT URL MUTATION TESTING -->
+    <!-- Targets: the redirect URL that each email request carries -->
+
+    <files>
+        <file>lib/libraries/supabase/supabase_wrapper_impl.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: Drop the redirect URL of sign-up and of the one-time code -->
+        <regex pattern="emailRedirectTo: redirectTo," dotAll="true" id="wrapper.redirect.drop_email_redirect">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 2: Drop the redirect URL of the recovery email -->
+        <regex pattern="email,\s*redirectTo: redirectTo," dotAll="true" id="wrapper.redirect.drop_recovery_redirect">
+            <mutation text="email,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="supabase_wrapper_impl_redirect_url" expected-return="0">flutter test --timeout 2s test/libraries/supabase/units/supabase_wrapper_impl_redirect_url_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>

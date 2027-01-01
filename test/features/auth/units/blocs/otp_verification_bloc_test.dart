@@ -1,6 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/auth/presentation/bloc/otp_verification_bloc/otp_verification_bloc.dart';
 import 'package:construculator/features/auth/testing/auth_test_module.dart';
+import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
+import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -62,6 +65,18 @@ void main() {
           OtpVerificationResendLoading(),
           OtpVerificationOtpResendSuccess(),
         ],
+        verify: (_) {
+          expect(
+            fakeSupabase
+                .getMethodCallsFor('signInWithOtp')
+                .map((call) => call['email']),
+            [testEmail],
+          );
+          expect(
+            fakeSupabase.getMethodCallsFor('resetPasswordForEmail'),
+            isEmpty,
+          );
+        },
       );
 
       blocTest<OtpVerificationBloc, OtpVerificationState>(
@@ -75,6 +90,47 @@ void main() {
         expect: () => [
           OtpVerificationResendLoading(),
           isA<OtpVerificationResendFailure>(),
+        ],
+      );
+    });
+
+    group('OtpVerificationRecoveryResendRequested', () {
+      blocTest<OtpVerificationBloc, OtpVerificationState>(
+        'asks for a password recovery email and no one-time code email',
+        build: () => bloc,
+        act: (bloc) => bloc.add(
+          const OtpVerificationRecoveryResendRequested(contact: testEmail),
+        ),
+        expect: () => [
+          OtpVerificationResendLoading(),
+          OtpVerificationOtpResendSuccess(),
+        ],
+        verify: (_) {
+          expect(
+            fakeSupabase
+                .getMethodCallsFor('resetPasswordForEmail')
+                .map((call) => call['email']),
+            [testEmail],
+          );
+          expect(fakeSupabase.getMethodCallsFor('signInWithOtp'), isEmpty);
+        },
+      );
+
+      blocTest<OtpVerificationBloc, OtpVerificationState>(
+        'emits the rate limit failure when the recovery email is refused',
+        build: () {
+          fakeSupabase.shouldThrowOnResetPassword = true;
+          fakeSupabase.authErrorCode = SupabaseAuthErrorCode.rateLimited;
+          return bloc;
+        },
+        act: (bloc) => bloc.add(
+          const OtpVerificationRecoveryResendRequested(contact: testEmail),
+        ),
+        expect: () => [
+          OtpVerificationResendLoading(),
+          OtpVerificationResendFailure(
+            AuthFailure(errorType: AuthErrorType.rateLimited),
+          ),
         ],
       );
     });

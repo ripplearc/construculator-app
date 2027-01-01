@@ -68,6 +68,8 @@ class SignInLinkHandler implements Disposable {
   Future<void> _signInWith(String code) async {
     try {
       await _supabaseWrapper.exchangeCodeForSession(code);
+      // TODO: [CA-1744] Open the right screen after a link signed the user in.
+      // https://ripplearc.youtrack.cloud/issue/CA-1744
     } on supabase.AuthException catch (error) {
       _logger.warning('Supabase refused a sign-in link: ${error.runtimeType}');
     } on Object catch (error, stackTrace) {

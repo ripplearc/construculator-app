@@ -119,7 +119,11 @@ class AuthTestModule extends Module {
     i.add<LoginUseCase>(() => LoginUseCase(i()));
     i.add<SetNewPasswordUseCase>(() => SetNewPasswordUseCase(i()));
     i.add<OtpVerificationBloc>(
-      () => OtpVerificationBloc(verifyOtpUseCase: i(), sendOtpUseCase: i()),
+      () => OtpVerificationBloc(
+        verifyOtpUseCase: i(),
+        sendOtpUseCase: i(),
+        resetPasswordUseCase: i(),
+      ),
     );
     i.add<RegisterWithEmailBloc>(
       () => RegisterWithEmailBloc(

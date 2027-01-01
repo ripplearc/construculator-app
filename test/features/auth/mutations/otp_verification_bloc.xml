@@ -27,6 +27,16 @@
         <regex pattern="[\s]if[\s]*\((.*?)\)[\s]*{" dotAll="true" id="if-negation">
             <mutation text=" if (!($1)) {"/>
         </regex>
+
+        <!-- A recovery resend must ask for a recovery email, not a one-time code -->
+        <regex pattern="_resetPasswordUseCase\(event\.contact\)" id="resend.recovery_sends_code">
+            <mutation text="_sendOtpUseCase(event.contact, OtpReceiver.email)"/>
+        </regex>
+
+        <!-- An ordinary resend must ask for a one-time code, not a recovery email -->
+        <regex pattern="_sendOtpUseCase\(event\.contact, OtpReceiver\.email\)" id="resend.code_sends_recovery">
+            <mutation text="_resetPasswordUseCase(event.contact)"/>
+        </regex>
     </rules>
 
     <commands>

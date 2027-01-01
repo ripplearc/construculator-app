@@ -453,12 +453,14 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   Future<supabase.AuthResponse> signUp({
     required String email,
     required String password,
+    String? redirectTo,
   }) async {
     final attempt = _freshSignInMarks.begin();
     _methodCalls.add({
       'method': 'signUp',
       'email': email,
       'password': password,
+      'redirectTo': redirectTo,
     });
 
     if (shouldThrowOnSignUp) {
@@ -490,12 +492,14 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     String? email,
     String? phone,
     bool shouldCreateUser = false,
+    String? redirectTo,
   }) async {
     _methodCalls.add({
       'method': 'signInWithOtp',
       'email': email,
       'phone': phone,
       'shouldCreateUser': shouldCreateUser,
+      'redirectTo': redirectTo,
     });
 
     if (shouldDelayOperations) {

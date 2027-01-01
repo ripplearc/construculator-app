@@ -249,6 +249,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining(l10n().otpResendSuccess), findsOneWidget);
+      expect(
+        fakeSupabase
+            .getMethodCallsFor('resetPasswordForEmail')
+            .map((call) => call['email']),
+        ['reset@example.com', 'reset@example.com'],
+      );
+      expect(fakeSupabase.getMethodCallsFor('signInWithOtp'), isEmpty);
     });
 
     testWidgets('sees error when OTP resend fails', (tester) async {
@@ -258,7 +265,7 @@ void main() {
       expect(isContinueButtonEnabled(tester), isTrue);
       await tapContinueButton(tester);
 
-      fakeSupabase.shouldThrowOnOtp = true;
+      fakeSupabase.shouldThrowOnResetPassword = true;
       fakeSupabase.authErrorCode = SupabaseAuthErrorCode.rateLimited;
 
       final resendButton = find.text(l10n().resendButton);

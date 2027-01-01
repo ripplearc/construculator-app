@@ -12,6 +12,7 @@ import 'package:construculator/libraries/auth/domain/validation/auth_validation.
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_notifier_controller.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
+import 'package:construculator/libraries/auth/sign_in_links/sign_in_link_parser.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
@@ -28,6 +29,7 @@ class AuthManagerImpl implements AuthManager {
   final CurrentCompanyResolver? Function() _currentCompanyResolver;
   final Future<void> Function() _clearKeptCompanyId;
   final ActiveUserProvider _activeUserProvider;
+  final SignInLinkParser _signInLinkParser;
   final _logger = AppLogger().tag('AuthManagerImpl');
   late final StreamSubscription<supabase.AuthState> _authSubscription;
 
@@ -43,6 +45,7 @@ class AuthManagerImpl implements AuthManager {
     required this._currentCompanyResolver,
     required this._clearKeptCompanyId,
     required this._activeUserProvider,
+    this._signInLinkParser = const SignInLinkParser(),
   }) {
     _initAuthListener();
   }
@@ -270,9 +273,11 @@ class AuthManagerImpl implements AuthManager {
     }
 
     try {
-      // TODO: [CA-1592] Send the sign-in callback link as the redirect URL.
-      // https://ripplearc.youtrack.cloud/issue/CA-1592
-      final response = await _wrapper.signUp(email: email, password: password);
+      final response = await _wrapper.signUp(
+        email: email,
+        password: password,
+        redirectTo: _signInLinkParser.callbackLink,
+      );
       final user = response.user;
       if (user == null) {
         _logger.warning('Registration failed, no user returned');
@@ -307,12 +312,11 @@ class AuthManagerImpl implements AuthManager {
     }
 
     try {
-      // TODO: [CA-1592] Send the sign-in callback link as the redirect URL.
-      // https://ripplearc.youtrack.cloud/issue/CA-1592
       await _wrapper.signInWithOtp(
         email: receiver == OtpReceiver.email ? address : null,
         phone: receiver == OtpReceiver.phone ? address : null,
         shouldCreateUser: true,
+        redirectTo: _signInLinkParser.callbackLink,
       );
 
       _logger.info('OTP sent successfully');
@@ -384,9 +388,10 @@ class AuthManagerImpl implements AuthManager {
     }
 
     try {
-      // TODO: [CA-1592] Send the sign-in callback link as the redirect URL.
-      // https://ripplearc.youtrack.cloud/issue/CA-1592
-      await _wrapper.resetPasswordForEmail(email, redirectTo: null);
+      await _wrapper.resetPasswordForEmail(
+        email,
+        redirectTo: _signInLinkParser.callbackLink,
+      );
 
       _logger.info('Password reset email sent successfully');
       return AuthResult.success(null);

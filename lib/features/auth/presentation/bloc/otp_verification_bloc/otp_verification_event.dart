@@ -39,6 +39,19 @@ class OtpVerificationResendRequested extends OtpVerificationEvent {
   List<Object> get props => [contact];
 }
 
+/// Asks for a new password recovery email, for a user who is resetting their
+/// password.
+class OtpVerificationRecoveryResendRequested extends OtpVerificationEvent {
+  /// The email address to send the recovery email to.
+  final String contact;
+
+  /// Creates a request for a new recovery email to [contact].
+  const OtpVerificationRecoveryResendRequested({required this.contact});
+
+  @override
+  List<Object> get props => [contact];
+}
+
 /// This is the event class for the OTP verification OTP changed event.
 /// It is triggered when the OTP input field is being edited.
 class OtpVerificationOtpChanged extends OtpVerificationEvent {

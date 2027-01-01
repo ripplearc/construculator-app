@@ -139,9 +139,14 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
   Future<supabase.AuthResponse> signUp({
     required String email,
     required String password,
+    String? redirectTo,
   }) async {
     return await _asSignInAttempt(
-      () => _supabaseClient.auth.signUp(email: email, password: password),
+      () => _supabaseClient.auth.signUp(
+        email: email,
+        password: password,
+        emailRedirectTo: redirectTo,
+      ),
     );
   }
 
@@ -150,11 +155,13 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
     String? email,
     String? phone,
     bool shouldCreateUser = false,
+    String? redirectTo,
   }) async {
     await _supabaseClient.auth.signInWithOtp(
       email: email,
       phone: phone,
       shouldCreateUser: shouldCreateUser,
+      emailRedirectTo: redirectTo,
     );
   }
 
