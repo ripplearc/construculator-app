@@ -1185,25 +1185,37 @@ class Tape extends Equatable {
 
   /// The counts the tape ends on: the trade results accepted one after
   /// another from the area before them, last first (Section 9: "the other
-  /// sizes stay on the strip").
-  List<ResultChip> get acceptedCounts => [
-    for (final chip in chips.reversed.takeWhile(_isACount)) chip as ResultChip,
-  ];
+  /// sizes stay on the strip"), one that is Too large included.
+  List<ResultChip> get acceptedCounts => chips.reversed
+      .map(_countIn)
+      .takeWhile((count) => count != null)
+      .nonNulls
+      .toList();
 
-  static bool _isACount(TapeChip chip) =>
-      chip is ResultChip &&
-      Trade.values.any((trade) => trade.resultKey == chip.key);
+  static ResultChip? _countIn(TapeChip chip) => switch (chip) {
+    final ResultChip count || ErrorChip(answer: final count?)
+        when Trade.values.any((trade) => trade.resultKey == count.key) =>
+      count,
+    _ => null,
+  };
 
   /// The weights the tape ends on for the volume before them, last first
   /// (Section 9, "Weight": "after accepting, every other stored material
   /// answers the same volume"). [landAnswer] keeps one: another material
-  /// accepted right after it takes its place (walkthrough 20.3).
-  List<ResultChip> get acceptedWeights => [
-    for (final chip in chips.reversed.takeWhile(_isAWeight)) chip as ResultChip,
-  ];
+  /// accepted right after it takes its place (walkthrough 20.3). One that an
+  /// edit took above the limit is among them.
+  List<ResultChip> get acceptedWeights => chips.reversed
+      .map(_weightIn)
+      .takeWhile((weight) => weight != null)
+      .nonNulls
+      .toList();
 
-  static bool _isAWeight(TapeChip chip) =>
-      chip is ResultChip && chip.key == MaterialWeight.key;
+  static ResultChip? _weightIn(TapeChip chip) => switch (chip) {
+    final ResultChip weight || ErrorChip(answer: final weight?)
+        when weight.key == MaterialWeight.key =>
+      weight,
+    _ => null,
+  };
 
   /// The chip whose value the strip prices and weighs (rule 4.4, rung 4;
   /// Section 9, "Cost" and "Weight"): the one being typed, else the one the
@@ -1282,10 +1294,19 @@ class Tape extends Equatable {
   /// [EntryRefusal.tooLarge] (Section 5.3) when none does: 9999999yd by
   /// 9999999yd.
   ///
+  /// When the count of the area is above the limit at every one of [sizes],
+  /// the stored sizes of the trade, the strip has none to offer, so the
+  /// first one lands as Too large after the named area: 99999ft × 99999ft
+  /// then Drywal (Section 5.3; decision tree row 705).
+  ///
   /// `null` when the key has nothing to name: no area, more than one the
   /// named values could mean (a room has a floor and walls), a chip
   /// reopened or a bracket open. The caller answers those.
-  TapeOutcome? pressTradeKey(Trade trade, {bool storeIsEmpty = false}) {
+  TapeOutcome? pressTradeKey(
+    Trade trade, {
+    bool storeIsEmpty = false,
+    List<PieceSize> sizes = const [],
+  }) {
     if (editing != null || openBracket != null) return null;
     final area = _areaATradeKeyNames;
     if (area == null) {
@@ -1303,7 +1324,7 @@ class Tape extends Equatable {
       });
     }
     final named = trade.coveredAreaKey;
-    return switch (beingTyped ?? chips.lastOrNull) {
+    final outcome = switch (beingTyped ?? chips.lastOrNull) {
       final ResultChip shown => _replaceLastChip(
         ResultChip(
           key: named,
@@ -1318,6 +1339,32 @@ class Tape extends Equatable {
         area,
       ),
       _ => _landedNaming(named, area, DeterministicRules.areaKey),
+    };
+    return switch ((outcome, _countAboveTheLimit(trade, area, sizes))) {
+      (TapeChanged(:final tape, :final notice, :final removed), final count?) =>
+        TapeChanged(
+          tape.append(_orTooLarge(count, replacesAResult: false)),
+          notice: notice,
+          removed: removed,
+        ),
+      _ => outcome,
+    };
+  }
+
+  ResultChip? _countAboveTheLimit(
+    Trade trade,
+    Area area,
+    List<PieceSize> sizes,
+  ) {
+    final counts = const Trades().countsFor(trade, area, sizes);
+    if (counts.any((count) => !formatter.isTooLarge(count.value))) return null;
+    return switch (counts.firstOrNull) {
+      final first? => ResultChip(
+        key: trade.resultKey,
+        value: first.value,
+        size: first.size,
+      ),
+      null => null,
     };
   }
 
@@ -1833,12 +1880,7 @@ class Tape extends Equatable {
   }
 
   TapeChip _landedAnswer(String key, Quantity answer) =>
-      formatter.isTooLarge(answer)
-      ? ErrorChip(
-          CalculationError.outOfRange,
-          trigKey: TrigFunction.named(key)?.key,
-        )
-      : ResultChip(key: key, value: answer);
+      _orTooLarge(ResultChip(key: key, value: answer), replacesAResult: false);
 
   String? get _keyOfATooLargeTrigAnswer =>
       _offersATooLargeTrigAnswer && !trigAnswerContinuesAChain
@@ -3313,8 +3355,9 @@ class Tape extends Equatable {
   /// before the answer makes it again by the same rule, unless a unit tap
   /// chose its unit (rule 4.8).
   ///
-  /// An answer above the limit lands in the larger unit that shows it
-  /// (Section 5.3; decision tree rows 147, 368 and 522).
+  /// An answer above the limit lands in the larger unit that shows it, and
+  /// one that no unit shows, or a count above the limit, lands as the Too
+  /// large error chip (Section 5.3; decision tree rows 147, 368 and 522).
   TapeOutcome landAnswer(
     String key,
     Quantity value, {
@@ -3347,12 +3390,15 @@ class Tape extends Equatable {
       );
     }
     final tape = _withFractionClosedAsInches()._withFieldClosed();
-    final answer = ResultChip(
-      key: key,
-      value: formatter.asLanded(value),
-      size: size,
-      rate: rate,
-      density: density,
+    final answer = _orTooLarge(
+      ResultChip(
+        key: key,
+        value: formatter.asLanded(value),
+        size: size,
+        rate: rate,
+        density: density,
+      ),
+      replacesAResult: false,
     );
     if (tape.endsWithOperator) {
       return const TapeRefused(TapeRefusal.answerNeedsANumber);
@@ -3375,12 +3421,16 @@ class Tape extends Equatable {
   /// The tape with the count it ends on made again at [size] (rule 4.7:
   /// "Editing the pill recomputes the result in place from the values the
   /// chip holds"): the count keeps its place and its key, and carries
-  /// [size] from now on. When the area before it has no count at [size],
-  /// or one above the limit, the count goes and is named, as it is when an
-  /// edit of the area takes it there. `null` when the tape does not end on
-  /// a count that carries a size.
+  /// [size] from now on. A count above the limit stays in place as Too
+  /// large (decision tree row 522), and so does a count whose area an edit
+  /// takes above the limit (row 665). When the area before it has no count
+  /// at [size], the count goes and is named, as it is when an edit takes the
+  /// area to zero or less. `null` when the tape does not end on a count that
+  /// carries a size.
   TapeOutcome? withLastCountAt(PieceSize size) {
-    if (chips.lastOrNull case ResultChip(size: _?) && final count) {
+    if (chips.lastOrNull
+        case final ResultChip count || ErrorChip(answer: final count?)
+        when count.size != null) {
       final recount = _recounted(count, size);
       return _changed(
         _with([...chips.sublist(0, chips.length - 1), ?recount]),
@@ -3895,7 +3945,9 @@ class Tape extends Equatable {
   };
 
   static bool _needsAValueBefore(TapeChip chip) => switch (chip) {
-    ValueChip(operator: _?) || BracketChip(operator: _?) || ErrorChip() => true,
+    ValueChip(operator: _?) ||
+    BracketChip(operator: _?) ||
+    ErrorChip(answer: null) => true,
     _ => false,
   };
 
@@ -4027,7 +4079,7 @@ class Tape extends Equatable {
       } else if (!removesStale) {
         kept.add(chip);
       } else if (chip
-          case ResultChip(:final key) || ErrorChip(trigKey: final key?)) {
+          case ResultChip(:final key) || ErrorChip(answerKey: final key?)) {
         broken.add(index);
         removed.add(key);
         leftWentMissing = key != calcKey;
@@ -4084,6 +4136,9 @@ class Tape extends Equatable {
         ResultChip(key: key, value: const Scalar(0)),
         closesTheEdit: closesTheEdit,
       );
+    }
+    if (error.answer case final answer?) {
+      return _rebuilt(answer, closesTheEdit: closesTheEdit, wasTooLarge: true);
     }
     return _withinTheEdit(
       _rebuiltCalcError(error, closesTheEdit: closesTheEdit),
@@ -4144,16 +4199,22 @@ class Tape extends Equatable {
   TapeChip? _withinTheEdit(TapeChip? rebuilt, {required bool closesTheEdit}) =>
       rebuilt is ErrorChip && !closesTheEdit ? null : rebuilt;
 
-  TapeChip _orTooLarge(ResultChip rebuilt) =>
-      formatter.isTooLarge(rebuilt.value)
+  TapeChip _orTooLarge(ResultChip answer, {bool replacesAResult = true}) =>
+      formatter.isTooLarge(answer.value)
       ? ErrorChip(
           CalculationError.outOfRange,
-          replacesAResult: true,
-          readIn: rebuilt.readIn,
-          trigKey: TrigFunction.named(rebuilt.key)?.key,
-          readInDimension: _kindReadIn(rebuilt),
+          replacesAResult: replacesAResult,
+          readIn: answer.readIn,
+          trigKey: TrigFunction.named(answer.key)?.key,
+          readInDimension: _kindReadIn(answer),
+          answer: _isANamedAnswer(answer.key) ? answer : null,
         )
-      : rebuilt;
+      : answer;
+
+  static bool _isANamedAnswer(String key) =>
+      key != calcKey &&
+      TrigFunction.named(key) == null &&
+      !DeterministicRules.isPitchKey(key);
 
   bool get _lastChainIsALoneClosedBracket =>
       switch ([for (final index in _chainOf(chips.length)) chips[index]]) {
@@ -4161,18 +4222,40 @@ class Tape extends Equatable {
         _ => false,
       };
 
-  TapeChip? _rebuilt(ResultChip result, {required bool closesTheEdit}) {
+  TapeChip? _rebuilt(
+    ResultChip result, {
+    required bool closesTheEdit,
+    bool wasTooLarge = false,
+  }) {
     if (TrigFunction.values.any((function) => _isAnswerOf(result, function))) {
       final rebuilt = rebuiltTrigAnswer(result);
       if (rebuilt == null) return null;
       return _withinTheEdit(_orTooLarge(rebuilt), closesTheEdit: closesTheEdit);
     }
-    if (result.size case final size?) return _recounted(result, size);
-    if (result.rate case final rate?) return _recosted(result, rate);
-    if (result.density case final density?) {
-      return _reweighed(result, density);
+    if (result.size case final size?) {
+      return _withinTheEdit(
+        _recounted(result, size),
+        closesTheEdit: closesTheEdit,
+      );
     }
-    if (isACoveredAreaKey(result.key)) return _coveredAgain(result);
+    if (result.rate case final rate?) {
+      return _withinTheEdit(
+        _recosted(result, rate),
+        closesTheEdit: closesTheEdit,
+      );
+    }
+    if (result.density case final density?) {
+      return _withinTheEdit(
+        _reweighed(result, density, wasTooLarge: wasTooLarge),
+        closesTheEdit: closesTheEdit,
+      );
+    }
+    if (isACoveredAreaKey(result.key)) {
+      return _withinTheEdit(
+        _coveredAgain(result),
+        closesTheEdit: closesTheEdit,
+      );
+    }
     if (result.key == calcKey) {
       final rebuilt = switch (_lastChainTotal) {
         ChainValue(:final value, :final isCalculation)
@@ -4209,14 +4292,17 @@ class Tape extends Equatable {
     );
     for (final answer in answers) {
       if (answer.key == result.key) {
-        return _unlessTooLarge(
-          ResultChip(
-            key: result.key,
-            value: _inTheReadingOf(result, formatter.asLanded(answer.value)),
-            operator: result.operator,
-            isUnitTapped: result.isUnitTapped,
-            readIn: result.readIn,
+        return _withinTheEdit(
+          _orTooLarge(
+            ResultChip(
+              key: result.key,
+              value: _inTheReadingOf(result, formatter.asLanded(answer.value)),
+              operator: result.operator,
+              isUnitTapped: result.isUnitTapped,
+              readIn: result.readIn,
+            ),
           ),
+          closesTheEdit: closesTheEdit,
         );
       }
     }
@@ -4241,14 +4327,21 @@ class Tape extends Equatable {
     return null;
   }
 
-  // A covered area is made again from what it named: the answer of the
-  // named values it was ([ResultChip.namedFrom]: Area, Wall area…), or for
-  // a Calc and a typed area the area the chain before it comes to; with
-  // nothing left to name, the chip goes.
-  ResultChip? _coveredAgain(ResultChip covered) {
+  TapeChip? _coveredAgain(ResultChip covered) {
+    // A covered area is made again from what it named: the answer of the
+    // named values it was ([ResultChip.namedFrom]: Area, Wall area…), or for
+    // a Calc and a typed area the area the chain before it comes to; with
+    // nothing left to name, the chip goes.
     final from = covered.namedFrom;
-    final area = from == null || from == calcKey
-        ? switch (_lastChainTotal) {
+    final total = _lastChainTotal;
+    final isOfTheChain = from == null || from == calcKey;
+    if (total case ChainFailed(
+      error: CalculationError.outOfRange,
+    ) when isOfTheChain) {
+      return _tooLargeAsItsValue(covered);
+    }
+    final area = isOfTheChain
+        ? switch (total) {
             ChainValue(value: final Area area) => area,
             _ => null,
           }
@@ -4259,7 +4352,7 @@ class Tape extends Equatable {
               .whereType<Area>()
               .firstOrNull;
     if (area == null) return null;
-    return _unlessTooLarge(
+    return _orTooLarge(
       ResultChip(
         key: covered.key,
         value: _inTheReadingOf(covered, _areaShown(area)),
@@ -4274,27 +4367,41 @@ class Tape extends Equatable {
   ResultChip? _unlessTooLarge(ResultChip rebuilt) =>
       formatter.isTooLarge(rebuilt.value) ? null : rebuilt;
 
-  // A count is made again from the area before it at the size it was made
-  // at (rule 4.7: "recomputes in place"); with no area left to count, or an
-  // area of zero or less, there is no count and the chip goes, as it does
-  // when the count is above the limit.
-  ResultChip? _recounted(ResultChip count, PieceSize size) {
-    final area = _finishedAreaIn(
-      chips.reversed.skip(acceptedCounts.length).firstOrNull,
-    );
+  TapeChip? _recounted(ResultChip count, PieceSize size) {
+    // A count is made again from the area before it at the size it was made
+    // at (rule 4.7: "recomputes in place"); with no area left to count, or an
+    // area of zero or less, there is no count and the chip goes. Under an area
+    // that is Too large the count is Too large too, and comes back with the
+    // area, at the size asked for here (rule 4.8; decision tree row 665).
+    final counted = chips.reversed.skip(acceptedCounts.length).firstOrNull;
+    if (counted case ErrorChip(answer: _?)) {
+      return _tooLargeAsItsValue(
+        ResultChip(key: count.key, value: count.value, size: size),
+      );
+    }
+    final area = _finishedAreaIn(counted);
     final trade = Trade.values
         .where((trade) => trade.resultKey == count.key)
         .firstOrNull;
     if (area == null || trade == null) return null;
     return switch (const Trades().countsFor(trade, area, [size])) {
-      [final made] => _unlessTooLarge(
+      [final made] => _orTooLarge(
         ResultChip(key: count.key, value: made.value, size: size),
       ),
       _ => null,
     };
   }
 
-  ResultChip? _recosted(ResultChip cost, CostRate rate) {
+  // TODO: [CA-1754] Show a dash when the line before this one is over the
+  // limit, or is zero or less. This line then has no value of its own.
+  // https://ripplearc.youtrack.cloud/issue/CA-1754
+  static ErrorChip _tooLargeAsItsValue(ResultChip answer) => ErrorChip(
+    CalculationError.outOfRange,
+    replacesAResult: true,
+    answer: answer,
+  );
+
+  TapeChip? _recosted(ResultChip cost, CostRate rate) {
     // A cost is made again from the value the tape ends on — the chips
     // before the cost, as the rebuild hands them — at the rate it was priced
     // at (rule 4.7: "recomputes in place"), a typed value as it was typed
@@ -4304,7 +4411,12 @@ class Tape extends Equatable {
     // an area above the limit in ft² that reads in acres is priced in ft²,
     // as its offer is, also when the user picked the acre: 40000ft × 1000ft at
     // $0.10/ft² is $4,000,000.00, not the price of the rounded 918.2736acre.
+    // Under a value that is Too large the cost is Too large too, and comes
+    // back with the value (rule 4.8; decision tree rows 665 and 803).
     final priced = pricedChip;
+    if (priced case ErrorChip(error: CalculationError.outOfRange)) {
+      return _tooLargeAsItsValue(cost);
+    }
     final (value, isSheetCount) = switch (priced) {
       ResultChip(:final key, :final value) => (
         RateUnit.of(value) == null ? formatter.beforeTheMove(value) : value,
@@ -4325,12 +4437,24 @@ class Tape extends Equatable {
     };
   }
 
-  ResultChip? _reweighed(ResultChip weight, NamedDensity density) {
+  TapeChip? _reweighed(
+    ResultChip weight,
+    NamedDensity density, {
+    required bool wasTooLarge,
+  }) {
     // A weight is made again from the volume before it, as a cost is priced
     // again (rules 4.7 and 4.8), as the material it was weighed as and in
-    // the unit a unit key read it in; with no volume left before it, board
-    // feet (row 680), or a new weight above 19,999,999.99, the chip goes.
+    // the unit a unit key read it in; with no volume left before it, or with
+    // board feet (row 680), the chip goes. A new weight above 19,999,999.99,
+    // or one of a volume that is Too large, stays as Too large and comes back
+    // with the next edit (rule 4.8; decision tree row 804). A weight that the
+    // edit does not change stays as it is, also when only a new System of
+    // units carried it above the limit, but one that read Too large before
+    // the edit still does (Section 5.3).
     final weighed = pricedChip;
+    if (weighed case ErrorChip(error: CalculationError.outOfRange)) {
+      return _tooLargeAsItsValue(weight);
+    }
     final volume = switch (weighed) {
       ResultChip(value: final Volume volume) => volume,
       final ValueChip chip => switch (chip.value(parser)) {
@@ -4347,8 +4471,10 @@ class Tape extends Equatable {
       isTyped: weighed is ValueChip,
     )) {
       [final made]
-          when !formatter.isTooLarge(made.weight) ||
+          when !wasTooLarge &&
               _inTheReadingOf(weight, made.weight) == weight.value =>
+        weight,
+      [final made] => _orTooLarge(
         ResultChip(
           key: weight.key,
           value: _inTheReadingOf(weight, made.weight),
@@ -4356,6 +4482,7 @@ class Tape extends Equatable {
           readIn: weight.readIn,
           density: density,
         ),
+      ),
       _ => null,
     };
   }

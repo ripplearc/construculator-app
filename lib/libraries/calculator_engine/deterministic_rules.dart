@@ -108,10 +108,25 @@ final class Answer extends Equatable {
   /// order the rule read them.
   final List<String> sources;
 
-  const Answer({required this.key, required this.value, required this.sources});
+  /// Whether [value] is above [Quantity.largestShown] in every unit of its
+  /// kind, so that the answer reads "Over 19,999,999.99" (decision tree row
+  /// 368): Length and Width of 9999999yd earn such an Area.
+  final bool isTooLarge;
+
+  /// An answer of [value] under [key], worked out from [sources].
+  const Answer({
+    required this.key,
+    required this.value,
+    required this.sources,
+    this.isTooLarge = false,
+  });
+
+  /// This answer marked as Too large.
+  Answer get markedTooLarge =>
+      Answer(key: key, value: value, sources: sources, isTooLarge: true);
 
   @override
-  List<Object?> get props => [key, value, sources];
+  List<Object?> get props => [key, value, sources, isTooLarge];
 }
 
 /// The deterministic rules of UX Design Doc Section 8: as soon as the named
@@ -329,16 +344,20 @@ class DeterministicRules extends Equatable {
   /// empty when no rule matches. [namedValues] maps a chip key to the
   /// value under it, as [Tape.namedValues] collects them. An answer above
   /// 19,999,999.99 in the unit it lands in ([QuantityFormatter.asLanded]) is
-  /// left out, as the chain leaves such a step out (Section 5.3, "Too
-  /// large"): Length and Width of 19,999,999m earn no Area, and a Pitch a
-  /// hair under 90° earns no rise in 12in and no grade, which the formatter
-  /// could not write. A box of 27,000,000ft³ earns its Volume, 1,000,000yd³.
+  /// marked [Answer.isTooLarge]: Length and Width of 19,999,999m earn an Area
+  /// that reads "Over 19,999,999.99" (decision tree row 368). A box of
+  /// 27,000,000ft³ earns its Volume, 1,000,000yd³. A pitch has no larger unit
+  /// and is left out: a Pitch a hair under 90° earns no rise in 12in and no
+  /// grade, which the formatter could not write.
   List<Answer> answersFor(
     Map<String, Quantity> namedValues, {
     QuantityFormatter formatter = const QuantityFormatter(),
   }) => [
     for (final answer in _everyAnswerTo(namedValues))
-      if (!formatter.isTooLarge(formatter.asLanded(answer.value))) answer,
+      if (!formatter.isTooLarge(formatter.asLanded(answer.value)))
+        answer
+      else if (answer.value is! Angle)
+        answer.markedTooLarge,
   ];
 
   /// The Area [namedValues] make when it is the one area they could mean,

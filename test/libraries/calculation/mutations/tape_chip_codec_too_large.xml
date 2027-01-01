@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE NAMED ANSWER THAT WAS TOO LARGE, SAVED AND READ (CA-1571) -->
+
+    <files>
+        <file>lib/libraries/calculation/data/models/tape_chip_codec.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if\s+\(chip\.answer\s+case\s+final\s+answer\?\)\s+_answerKey:\s+_chip\(answer,\s+null\)," dotAll="true" id="tape_chip_codec.error.answer_not_saved">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="answer:\s+switch\s+\(json\[_answerKey\]\)\s+\{" dotAll="true" id="tape_chip_codec.error.answer_not_read">
+            <mutation text="answer: switch (null as Object?) {"/>
+        </regex>
+
+        <regex pattern="final\s+ResultChip\s+answer\s+=&gt;\s+answer,\s+_\s+=&gt;\s+throw\s+FormatException\('Unreadable\s+tape:\s+\$where\.\$_typeKey'\)," dotAll="true" id="tape_chip_codec.error.answer_of_another_type">
+            <mutation text="final ResultChip answer =&gt; answer, _ =&gt; const ResultChip(key: '', value: Scalar(0)),"/>
+        </regex>
+
+        <regex pattern="\},\s*\),\s+_\s+=&gt;\s+throw\s+FormatException\('Unreadable\s+tape:\s+\$where\.\$_typeKey'\)," dotAll="true" id="tape_chip_codec.chip.unknown_type_read.repaired">
+            <mutation text="}, ), _ =&gt; const ErrorChip(CalculationError.outOfRange),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_chip_codec_too_large" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculation/units/data/models/tape_chip_codec_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

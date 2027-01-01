@@ -197,6 +197,11 @@ class CalculatorLabelFormatter {
         CalculatorSuggestion(:final text) => text,
       };
 
+  /// The count in a row of the sheet table (5.63), or "Over 19,999,999.99"
+  /// for one above the limit (Section 5.3, "Too large").
+  String sizeRowCountText(CalculatorSizeRow row) =>
+      row.isTooLarge ? l10n.calculatorValueTooLarge : row.countText;
+
   /// The screen reader label of a conversion on the strip: the value as the
   /// chip shows it, with its unit only, then the unit in words, "180ft², in
   /// square feet" (CA-1073, product decision of 6 December 2026, item 1:
@@ -964,20 +969,22 @@ class CalculatorLabelFormatter {
   /// The result named beside a card's message — "Calc 60ft²", or "Calc
   /// 60ft² carried forward" (rule 4.9) — or the keys and the error of a
   /// tape that ended in one ("9999999 × 9999999 = Over 19,999,999.99",
-  /// decision tree rows 35 and 153); `null` when the toast names none.
+  /// decision tree rows 35 and 153), or a named answer that was Too large
+  /// ("Area Over 19,999,999.99"); `null` when the toast names none.
   String? toastHighlight(CalculatorToast toast) => switch (toast) {
     CalculatorSavedToHistoryToast(
-      resultText: final text?,
+      :final resultText,
       :final resultKey,
       :final error,
       :final isBelowTheLimit,
       :final carriedForward,
-    ) =>
+    )
+        when resultText != null || error != null =>
       switch ([
         if (resultKey != null) displayLabel(resultKey),
-        text,
+        ?resultText,
         if (error != null) ...[
-          equalsSign,
+          if (resultText != null) equalsSign,
           _errorOnTheCard(error, isBelowTheLimit: isBelowTheLimit),
         ],
       ].join(' ')) {

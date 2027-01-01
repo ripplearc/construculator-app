@@ -38,8 +38,8 @@
         <!-- RULES (G1, CA-1072; rule 4.7): the Sheet size pill is read off
              the last chip while another one is on the display; every trade
              names the count, or none does; a trade's pill is the other's -->
-        <regex pattern="if \(_chipRead case ResultChip\(:final key, size: final size\?\)\)" dotAll="true" id="calculator_state.size_pill.read_off_the_last_chip">
-            <mutation text="if (tape.chips.lastOrNull case ResultChip(:final key, size: final size?))"/>
+        <regex pattern="if \(_chipRead\s*case ResultChip\(:final key, size: final size\?\) \|\|" dotAll="true" id="calculator_state.size_pill.read_off_the_last_chip">
+            <mutation text="if (tape.chips.lastOrNull case ResultChip(:final key, size: final size?) ||"/>
         </regex>
         <regex pattern="if \(trade\.resultKey == key\) return \(trade: trade, size: size\);" dotAll="true" id="calculator_state.size_pill.which_trade">
             <mutation text="return (trade: trade, size: size);"/>

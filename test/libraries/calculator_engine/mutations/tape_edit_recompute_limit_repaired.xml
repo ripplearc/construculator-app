@@ -11,19 +11,19 @@
 
     <rules>
         <!-- RULE G1-4: the count made again keeps its old value -->
-        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.old_value_kept.repaired">
-            <mutation text="[final made] =&gt; _unlessTooLarge(ResultChip(key: count.key, value: count.value, size: size)),"/>
+        <regex pattern="\[final\s+made\]\s+=&gt;\s+_orTooLarge\(\s*ResultChip\(key:\s+count\.key,\s+value:\s+made\.value,\s+size:\s+size\),\s*\)" dotAll="true" id="tape_edit.recount.old_value_kept.repaired">
+            <mutation text="[final made] =&gt; _orTooLarge(ResultChip(key: count.key, value: count.value, size: size))"/>
         </regex>
 
         <!-- RULE G1-5: the count made again loses its size -->
-        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.size_lost.repaired">
-            <mutation text="[final made] =&gt; _unlessTooLarge(ResultChip(key: count.key, value: made.value)),"/>
+        <regex pattern="\[final\s+made\]\s+=&gt;\s+_orTooLarge\(\s*ResultChip\(key:\s+count\.key,\s+value:\s+made\.value,\s+size:\s+size\),\s*\)" dotAll="true" id="tape_edit.recount.size_lost.repaired">
+            <mutation text="[final made] =&gt; _orTooLarge(ResultChip(key: count.key, value: made.value))"/>
         </regex>
 
         <!-- RULE T2b-1 (CA-1096; rule 4.7): a count that names no size is
              made again at the size asked for, or no count is -->
-        <regex pattern="case ResultChip\(size: _\?\) &amp;&amp; final count\) \{" dotAll="true" id="tape_edit.resize.count_without_a_size.repaired">
-            <mutation text="case final ResultChip count) {"/>
+        <regex pattern="case final ResultChip count \|\| ErrorChip\(answer: final count\?\)\s*when count\.size != null\) \{" dotAll="true" id="tape_edit.resize.count_without_a_size.repaired">
+            <mutation text="case final ResultChip count || ErrorChip(answer: final count?)) {"/>
         </regex>
 
         <!-- RULE T2b-2: the count made again is put after the old one, or

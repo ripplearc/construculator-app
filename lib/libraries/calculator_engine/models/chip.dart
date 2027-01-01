@@ -635,6 +635,12 @@ final class ErrorChip extends TapeChip {
   /// every kind it can write.
   final Dimension? readInDimension;
 
+  /// The named answer that was Too large here — an Area, a covered area or a
+  /// count at its size — else `null`; a Calc, a trig answer and a pitch keep
+  /// none. An edit that brings the answer under the limit shows it again, in
+  /// the unit it was read in (decision tree row 368; rule 4.8).
+  final ResultChip? answer;
+
   /// Creates the chip of [error], which stands for no result unless told.
   const ErrorChip(
     this.error, {
@@ -642,7 +648,12 @@ final class ErrorChip extends TapeChip {
     this.readIn,
     this.trigKey,
     this.readInDimension,
+    this.answer,
   });
+
+  /// The key of the answer that was Too large here, or `null` for a Calc, a
+  /// pitch and any other error.
+  String? get answerKey => trigKey ?? answer?.key;
 
   /// Whether this is the error chip of a ÷ 0 whose divisor can still be
   /// retyped (Section 5, "Division by zero"), in whatever unit the result
@@ -658,5 +669,6 @@ final class ErrorChip extends TapeChip {
     readIn,
     trigKey,
     readInDimension,
+    answer,
   ];
 }

@@ -3,11 +3,33 @@
     <!-- RULES REPAIRED BY CA-1571: rules of the large files whose code changed -->
 
     <files>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
         <file>lib/libraries/calculator_engine/tape.dart</file>
         <file>lib/libraries/calculator_engine/cost.dart</file>
     </files>
 
     <rules>
+        <regex pattern="!tape\.chips\.any\(\(chip\)\s+=&gt;\s+_lands\(chip,\s+answer\.key\)\)" dotAll="true" id="arbiter.rules.landed_answer_offered_again.repaired">
+            <mutation text="true"/>
+        </regex>
+
+        <regex pattern="when\s+Trade\.values\.any\(\(trade\)\s+=&gt;\s+trade\.resultKey\s+==\s+count\.key\)\s+=&gt;" dotAll="true" id="arbiter.counts.which_result_is_a_count.repaired">
+            <mutation text="when true =&gt;"/>
+            <mutation text="when false =&gt;"/>
+        </regex>
+
+        <regex pattern="landed\.key\s+==\s+key\s+\|\|\s+landed\.namedFrom\s+==\s+key," dotAll="true" id="arbiter.rules.named_area_offered_again.repaired">
+            <mutation text="landed.key == key,"/>
+        </regex>
+
+        <regex pattern="chips\.reversed\s+\.map\(_countIn\)" dotAll="true" id="arbiter.counts.second_count_loses_the_area.repaired">
+            <mutation text="chips.reversed.take(1).map(_countIn)"/>
+        </regex>
+
+        <regex pattern="final\s+countOffers\s+=\s+runningTotal\s+!=\s+null\s+\?\s+const\s+&lt;StripOffer&gt;\[\]\s+:\s+_notYetAccepted\(\[" dotAll="true" id="arbiter.rules.counts_beside_calc.repaired">
+            <mutation text="final countOffers = _notYetAccepted(["/>
+        </regex>
+
         <regex pattern="return\s+Tape\(chips:\s+_resultsFollowing\(next\),\s+preferences:\s+preferences\);" dotAll="true" id="tape.with_preferences.results_not_followed.repaired">
             <mutation text="return next;"/>
         </regex>
@@ -54,6 +76,10 @@
             <mutation text="chained.cubicFeet == stored.cubicFeet,"/>
         </regex>
 
+        <regex pattern="final\s+tape\s+=\s+_withFractionClosedAsInches\(\)\._withFieldClosed\(\);\s+final\s+answer\s+=\s+_orTooLarge\(" dotAll="true" id="tape.land_answer.skips_close.repaired">
+            <mutation text="final tape = this; final answer = _orTooLarge("/>
+        </regex>
+
         <regex pattern="final\s+Weight\s+weight\s+when\s+density\s+!=\s+null\s+=&gt;\s+weight\.spelledIn\(\s*MaterialWeight\.tonUnder\(next\.preferences\.system\),\s*\)," dotAll="true" id="tape_cost.with_preferences.weight_keeps_old_ton.repaired">
             <mutation text=""/>
             <mutation text="final Weight weight when density != null =&gt; weight.spelledIn(MaterialWeight.tonUnder(preferences.system)),"/>
@@ -66,6 +92,23 @@
         <regex pattern="Volume\(:final firstShownIn\) =&gt; _asFirstShown\(\s*value\.spelledIn\(firstShownIn\),?\s*\)," dotAll="true" id="cost.of.first_shown.repaired">
             <mutation text=""/>
             <mutation text="Volume(:final firstMadeIn) =&gt; _asFirstShown(value.spelledIn(firstMadeIn)),"/>
+        </regex>
+
+        <regex pattern="ValueChip\(operator:\s+_\?\)\s+\|\|\s+BracketChip\(operator:\s+_\?\)\s+\|\|\s+ErrorChip\(answer:\s+null\)\s+=&gt;\s+true," dotAll="true" id="tape_edit.backspace.first_chip_before_an_error.repaired">
+            <mutation text="ValueChip(operator: _?) || BracketChip(operator: _?) =&gt; true,"/>
+        </regex>
+
+        <regex pattern="if\s+\(result\.size\s+case\s+final\s+size\?\)\s+\{\s+return\s+_withinTheEdit\(\s*_recounted\(result,\s+size\),\s+closesTheEdit:\s+closesTheEdit,\s*\);\s+\}" dotAll="true" id="tape_edit.recount.count_not_made_again.repaired">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="chips\.reversed\.skip\(acceptedCounts\.length\)\.firstOrNull;" dotAll="true" id="tape_edit.recount.area_read_from_the_counts.repaired">
+            <mutation text="chips.reversed.firstOrNull;"/>
+            <mutation text="chips.reversed.skip(acceptedCounts.length + 1).firstOrNull;"/>
+        </regex>
+
+        <regex pattern="if\s+\(isACoveredAreaKey\(result\.key\)\)\s+\{\s+return\s+_withinTheEdit\(\s*_coveredAgain\(result\),\s+closesTheEdit:\s+closesTheEdit,\s*\);\s+\}" dotAll="true" id="tape_trade_key.rebuild.not_made_again.repaired">
+            <mutation text=""/>
         </regex>
     </rules>
 

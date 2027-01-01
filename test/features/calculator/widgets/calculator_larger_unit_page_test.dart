@@ -155,6 +155,38 @@ void main() {
     );
   });
 
+  testWidgets('the table of sizes writes "Over 19,999,999.99" in the row of a '
+      'count over the limit (CA-1571; Section 5.3)', (tester) async {
+    // A tablet-wide view: on a phone the two Dimensions tiles overflow with
+    // values this long in CoreUI 0.106.0.
+    await pumpPage(tester, size: const Size(800, 844));
+    final l10n = l10nOf(tester);
+    await pressKeys(tester, 'Length 7 0 0 0 0 0 0 ft Width 1 0 0 ft');
+    final bloc = blocOf(tester);
+    bloc.add(CalculatorSuggestionAccepted(bloc.state.suggestions.first));
+    await settle(tester);
+    await tester.tap(
+      find.bySemanticsLabel(l10n.calculatorKeypadHandleHideSemantics),
+    );
+    await settle(tester);
+
+    Finder inPanel(String text) => find.descendant(
+      of: find.byKey(const Key('calculator_detail_panel')),
+      matching: find.text(text),
+    );
+    for (final (size, count) in [
+      ('48in x 96in', l10n.calculatorValueTooLarge),
+      ('48in x 108in', '19,444,444.44'),
+      ('48in x 120in', '17,500,000.00'),
+    ]) {
+      expect(
+        tester.getCenter(inPanel(count)).dy,
+        tester.getCenter(inPanel(size)).dy,
+        reason: size,
+      );
+    }
+  });
+
   testWidgets('0 − 19999999 × 2 = reads "Below -19,999,999.99", never "Over" '
       '(CA-1571; decision tree row 707)', (tester) async {
     await pumpPage(tester);

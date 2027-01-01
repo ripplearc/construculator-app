@@ -307,5 +307,26 @@ void main() {
       expect(calcs(named), hasLength(1));
       expect(calcs(named.withPreferences(metric)), calcs(named));
     });
+
+    test('a value over 19,999,999.99 in every unit of its kind lands the Too '
+        'large error chip, and ⌫ removes it (CA-1571; decision tree row '
+        '368)', () {
+      final sides = press(
+        const Tape(),
+        '[Length] 9 9 9 9 9 9 9 ft [Width] 9 9 9 9 9 9 9 ft',
+      );
+      final area = const DeterministicRules()
+          .answersFor(sides.namedValues)
+          .first;
+      expect(area.key, DeterministicRules.areaKey);
+      final landed = changed(sides.landAnswer(area.key, area.value));
+      expect(
+        landed.chips.last,
+        isA<ErrorChip>()
+            .having((chip) => chip.error, 'error', CalculationError.outOfRange)
+            .having((chip) => chip.answerKey, 'answerKey', area.key),
+      );
+      expect(changed(landed.backspace()).chips, sides.chips);
+    });
   });
 }

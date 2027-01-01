@@ -90,9 +90,28 @@ void main() {
         const ErrorChip(CalculationError.dimensionError),
         const ErrorChip(CalculationError.divisionByZero),
         const ErrorChip(CalculationError.outOfRange, trigKey: 'Tangent'),
+        const ErrorChip(
+          CalculationError.outOfRange,
+          answer: ResultChip(
+            key: 'Area',
+            value: Area(5.9e19, unit: Unit.acre),
+            namedFrom: 'Wall area',
+          ),
+        ),
         const ValueChip(key: 'Height', entry: EntryBuffer([])),
         const BracketChip(inner: [two], isOpen: false),
         length,
+        const ErrorChip(
+          CalculationError.outOfRange,
+          answer: ResultChip(
+            key: 'Number of sheets',
+            value: Scalar(312499.96875),
+            size: PieceSize(
+              width: Length(48 * Length.ticksPerInch, unit: Unit.inch),
+              height: Length(96 * Length.ticksPerInch, unit: Unit.inch),
+            ),
+          ),
+        ),
       ];
       final json = TapeChipCodec.encode(chips);
       final read = TapeChipCodec.decode(json);
@@ -106,7 +125,7 @@ void main() {
       expect(readPitch.isActive, isTrue);
       expect((read[3] as ValueChip).exact, converted.exact);
       expect((read[4] as ValueChip).poundsPerTon, 2240);
-      expect(read.sublist(14), [
+      expect(read.sublist(15, 17), [
         const BracketChip(inner: [two], isOpen: false),
         length,
       ]);
@@ -547,6 +566,30 @@ void main() {
       expect(
         (written[1]! as Map<String, Object?>).containsKey('named_from'),
         isFalse,
+      );
+    });
+
+    test('an error writes no answer unless a named one was Too large in its '
+        'place, and an answer that is no result is an unreadable tape', () {
+      final json = TapeChipCodec.encode(const [
+        ErrorChip(CalculationError.dimensionError),
+      ]);
+      expect(json, isNot(contains('answer')));
+      expect(
+        () => TapeChipCodec.decode(
+          json.replaceFirst(
+            '"error":"dimensionError"',
+            '"error":"outOfRange","answer":'
+                '{"type":"error","error":"outOfRange"}',
+          ),
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            'Unreadable tape: chips[0].answer.type',
+          ),
+        ),
       );
     });
 

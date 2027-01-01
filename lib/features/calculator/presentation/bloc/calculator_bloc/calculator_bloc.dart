@@ -186,11 +186,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   MeasurementSystem? _watchedSystem;
   CalculatorPreferences? _historyPreferences;
 
-  StreamSubscription<TradeStores>? _emptyStoresSubscription;
+  StreamSubscription<TradeStores>? _tradeStoresSubscription;
 
-  MeasurementSystem? _emptyStoresSystem;
+  MeasurementSystem? _tradeStoresSystem;
 
-  Set<Trade>? _emptyStores;
+  TradeStores? _storesToCountBy;
 
   final List<_SaveInFlight> _savesInFlight = [];
 
@@ -270,7 +270,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       _lastStreamed = preferences;
       add(CalculatorPreferencesArrived(preferences));
     });
-    _watchEmptyStores(state.tape.preferences.system);
+    _watchTradeStores(state.tape.preferences.system);
     _followThePreferences(state);
     _groupOrderSubscription = _groupOrder.watchGroupOrder().listen(
       (order) => add(CalculatorGroupOrderArrived(order)),
@@ -305,7 +305,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     }
     await _preferencesSubscription.cancel();
     await _storesSubscription?.cancel();
-    await _emptyStoresSubscription?.cancel();
+    await _tradeStoresSubscription?.cancel();
     await _historySubscription?.cancel();
     await _groupOrderSubscription.cancel();
     return super.close();
@@ -404,22 +404,19 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       _tapesLeft++;
     }
     _followTheMeasureOnScreen(change.nextState);
-    _watchEmptyStores(change.nextState.tape.preferences.system);
+    _watchTradeStores(change.nextState.tape.preferences.system);
     _followThePreferences(change.nextState);
   }
 
-  void _watchEmptyStores(MeasurementSystem system) {
-    if (system == _emptyStoresSystem) return;
-    unawaited(_emptyStoresSubscription?.cancel());
-    _emptyStoresSystem = system;
-    _emptyStores = null;
-    _emptyStoresSubscription = _tradeStores(system: system).listen(
-      (stores) => _emptyStores = {
-        for (final trade in Trade.values)
-          if (stores.sizesFor(trade).isEmpty) trade,
-      },
+  void _watchTradeStores(MeasurementSystem system) {
+    if (system == _tradeStoresSystem) return;
+    unawaited(_tradeStoresSubscription?.cancel());
+    _tradeStoresSystem = system;
+    _storesToCountBy = null;
+    _tradeStoresSubscription = _tradeStores(system: system).listen(
+      (stores) => _storesToCountBy = stores,
       onError: (Object error, StackTrace stackTrace) =>
-          _logger.warning('The empty stores watch failed', error, stackTrace),
+          _logger.warning('The trade stores watch failed', error, stackTrace),
     );
   }
 
@@ -680,7 +677,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       return _press(emit, (tape) => _pressUnit(tape, unit), unit: unit);
     }
     final trade = _tradeKeys[id];
-    final storeIsEmpty = _emptyStores?.contains(trade) ?? false;
+    final sizes = trade == null ? null : _storesToCountBy?.sizesFor(trade);
     _press(
       emit,
       (tape) {
@@ -691,7 +688,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
         if (trade != null) {
           final answered = tape.pressTradeKey(
             trade,
-            storeIsEmpty: storeIsEmpty,
+            storeIsEmpty: sizes?.isEmpty ?? false,
+            sizes: sizes ?? const [],
           );
           if (answered != null) return answered;
         }

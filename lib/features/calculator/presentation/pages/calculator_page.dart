@@ -381,7 +381,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
     ],
     rows: [
       for (final row in table.rows)
-        CoreSizeCardData(id: row.id, values: [row.sizeText, row.countText]),
+        CoreSizeCardData(
+          id: row.id,
+          values: [row.sizeText, labels.sizeRowCountText(row)],
+        ),
     ],
     deleteRowSemanticsLabelBuilder: (row) =>
         labels.l10n.calculatorSheetTableDeleteSemantics(row.values.first),

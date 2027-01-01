@@ -54,14 +54,7 @@ class Arbiter extends Equatable {
     final trade = tape.countedAreaTrade;
     final counts = area == null
         ? const <TradeCount>[]
-        : [
-            for (final count in _trades.countsFor(
-              trade,
-              area,
-              stores.sizesFor(trade),
-            ))
-              if (!tape.formatter.isTooLarge(count.value)) count,
-          ];
+        : _trades.countsFor(trade, area, stores.sizesFor(trade));
     final silence = _silenceOf(tape);
     final volume = _volumeOnDisplay(tape);
     if (silence != null) {
@@ -91,7 +84,10 @@ class Arbiter extends Equatable {
     final trigLeads = trigAnswer != null && !tape.trigAnswerContinuesAChain;
     final countOffers = runningTotal != null
         ? const <StripOffer>[]
-        : _notYetAccepted(counts, accepted);
+        : _notYetAccepted([
+            for (final count in counts)
+              if (!tape.formatter.isTooLarge(count.value)) count,
+          ], accepted);
     final ruleOffers =
         runningTotal != null || accepted.isNotEmpty || weighsAlready
         ? const <StripOffer>[]
@@ -260,23 +256,24 @@ class Arbiter extends Equatable {
   }
 
   /// The answers the rules compute from the named values of [tape], minus
-  /// the ones already landed as result chips: the rule answers of row 1,
-  /// and the tiles of the detail panel, which stay while Calc or a count
-  /// takes the row.
+  /// the ones already landed as result chips or as Too large: the rule
+  /// answers of row 1, and the tiles of the detail panel, which stay while
+  /// Calc or a count takes the row.
   List<StripOffer> ruleAnswersFor(Tape tape) => [
     for (final answer in _rules.answersFor(
       tape.namedValues,
       formatter: tape.formatter,
     ))
-      if (!tape.chips.any(
-        (chip) => chip is ResultChip && _lands(chip, answer.key),
-      ))
+      if (!answer.isTooLarge &&
+          !tape.chips.any((chip) => _lands(chip, answer.key)))
         _answer(answer, tape.formatter),
   ];
 
-  // An area a trade key named is the answer it named, landed.
-  static bool _lands(ResultChip chip, String key) =>
-      chip.key == key || chip.namedFrom == key;
+  static bool _lands(TapeChip chip, String key) => switch (chip) {
+    final ResultChip landed || ErrorChip(answer: final landed?) =>
+      landed.key == key || landed.namedFrom == key,
+    _ => false,
+  };
 
   static StripOffer _answer(Answer answer, QuantityFormatter formatter) =>
       StripOffer(

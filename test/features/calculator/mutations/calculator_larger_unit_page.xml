@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE SHEET TABLE ON THE PAGE, REPAIRED BY CA-1571 -->
+
+    <files>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="values:\s+\[row\.sizeText,\s+labels\.sizeRowCountText\(row\)\]," dotAll="true" id="calculator_page.sheet_table.count_column_shows_the_size.repaired">
+            <mutation text="values: [row.sizeText, row.sizeText],"/>
+            <mutation text="values: [row.sizeText, row.countText],"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_larger_unit_page" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_larger_unit_page_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

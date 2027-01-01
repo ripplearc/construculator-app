@@ -30,11 +30,16 @@ class CalculatorSizeRow extends Equatable {
   /// The size, width first (48in x 96in).
   final String sizeText;
 
-  /// The count as the strip's chip writes it (5.63).
+  /// The count as the strip's chip writes it (5.63); empty when
+  /// [isTooLarge].
   final String countText;
 
   /// The count the row shows, which a delete removes the size of.
   final TradeCount count;
+
+  /// Whether the count is above 19,999,999.99, so that the page reads "Over
+  /// 19,999,999.99" in its place (Section 5.3, "Too large").
+  final bool isTooLarge;
 
   /// Creates a row.
   const CalculatorSizeRow({
@@ -42,8 +47,9 @@ class CalculatorSizeRow extends Equatable {
     required this.sizeText,
     required this.countText,
     required this.count,
+    this.isTooLarge = false,
   });
 
   @override
-  List<Object?> get props => [id, sizeText, countText, count];
+  List<Object?> get props => [id, sizeText, countText, count, isTooLarge];
 }

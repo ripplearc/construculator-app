@@ -20,8 +20,10 @@ import 'package:construculator/libraries/calculator_engine/trades.dart';
 /// the stored size it was made at (`size`, written only for a result that
 /// carries one, so a tape with none reads and writes as before), and an
 /// area a trade key named the key of the answer it named (`named_from`,
-/// written the same way); a bracket
-/// keeps what was typed inside it, whether it is open, and the list a
+/// written the same way); an error keeps the key of the trig answer that
+/// was Too large in its place, or the named answer that was (`answer`, a
+/// result of its own), so that an edit after a reopen shows it again; a
+/// bracket keeps what was typed inside it, whether it is open, and the list a
 /// reopened bracket can be restored to. The operator that leads a chip is
 /// its `op`; the values are written by `TapeValueCodec`.
 ///
@@ -62,6 +64,7 @@ abstract final class TapeChipCodec {
   static const String _isOpenKey = 'open';
   static const String _originalKey = 'original';
   static const String _errorKey = 'error';
+  static const String _answerKey = 'answer';
   static const String _sizeKey = 'size';
   static const String _widthKey = 'width';
   static const String _heightKey = 'height';
@@ -235,6 +238,7 @@ abstract final class TapeChipCodec {
         _typeKey: 'error',
         _errorKey: chip.error.name,
         _keyKey: ?chip.trigKey,
+        if (chip.answer case final answer?) _answerKey: _chip(answer, null),
       },
     },
     if (text != null) _textKey: text(chip),
@@ -336,6 +340,13 @@ abstract final class TapeChipCodec {
       CalculationError.values.asNameMap()[json[_errorKey]] ??
           (throw FormatException('Unreadable tape: $where.$_errorKey')),
       trigKey: TapeValueCodec.optionalText(json, _keyKey, where),
+      answer: switch (json[_answerKey]) {
+        null => null,
+        final answer => _answer(
+          TapeValueCodec.object(answer, '$where.$_answerKey'),
+          '$where.$_answerKey',
+        ),
+      },
     ),
     _ => throw FormatException('Unreadable tape: $where.$_typeKey'),
   };
@@ -358,6 +369,12 @@ abstract final class TapeChipCodec {
       switch (json[key]) {
         final num value => value.toDouble(),
         _ => throw FormatException('Unreadable tape: $where.$key'),
+      };
+
+  static ResultChip _answer(Map<String, Object?> json, String where) =>
+      switch (_chipFrom(json, where, insideBracket: true)) {
+        final ResultChip answer => answer,
+        _ => throw FormatException('Unreadable tape: $where.$_typeKey'),
       };
 
   static PieceSize _size(Map<String, Object?> json, String where) => PieceSize(

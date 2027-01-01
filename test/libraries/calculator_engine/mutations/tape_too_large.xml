@@ -37,8 +37,8 @@
         </regex>
 
         <!-- RULE CA-1201 (R4): a count made again above the limit is shown -->
-        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.above_the_limit">
-            <mutation text="[final made] =&gt; ResultChip(key: count.key, value: made.value, size: size),"/>
+        <regex pattern="\[final\s+made\]\s+=&gt;\s+_orTooLarge\(\s*ResultChip\(key:\s+count\.key,\s+value:\s+made\.value,\s+size:\s+size\),\s*\)" dotAll="true" id="tape_edit.recount.above_the_limit">
+            <mutation text="[final made] =&gt; ResultChip(key: count.key, value: made.value, size: size)"/>
         </regex>
 
         <!-- RULE CA-1201 (R5): a count that a smaller size takes above the
@@ -59,6 +59,11 @@
         </regex>
         <regex pattern="chip\s+is\s+ResultChip\s+\?\s+_orTooLarge\(chip\.withValue\(formatter\.asOffered\(chip\.value\)\)\)\s+:\s+chip," dotAll="true" id="tape_edit_recompute.saved.above_the_limit">
             <mutation text="chip,"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a covered area made again above the limit is shown -->
+        <regex pattern="return\s+_orTooLarge\(\s*ResultChip\(\s*key:\s+covered\.key,\s+value:\s+_inTheReadingOf\(covered,\s+_areaShown\(area\)\)," dotAll="true" id="tape_trade_key.covered_again.above_the_limit">
+            <mutation text="return ((ResultChip chip) =&gt; chip)( ResultChip( key: covered.key, value: _inTheReadingOf(covered, _areaShown(area)),"/>
         </regex>
 
         <!-- RULE CA-1201 (R4): the key names an area above the limit -->

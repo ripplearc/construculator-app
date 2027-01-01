@@ -459,7 +459,9 @@ class CalculatorState extends Equatable {
   /// when the display reads anything else, a count that names no size
   /// included.
   ({Trade trade, PieceSize size})? get countOnDisplay {
-    if (_chipRead case ResultChip(:final key, size: final size?)) {
+    if (_chipRead
+        case ResultChip(:final key, size: final size?) ||
+            ErrorChip(answer: ResultChip(:final key, size: final size?))) {
       for (final trade in Trade.values) {
         if (trade.resultKey == key) return (trade: trade, size: size);
       }
@@ -578,8 +580,8 @@ class CalculatorState extends Equatable {
   Area? get areaForCounts => _arbitration.countedArea;
 
   /// Every count of [areaForCounts] at the stored sizes, the accepted ones
-  /// included, in the store's order; empty while the store's answer is
-  /// still on its way.
+  /// included, in the store's order, and the ones above the limit, which the
+  /// strip leaves out; empty while the store's answer is still on its way.
   List<TradeCount> get materialCounts => _arbitration.counts;
 
   /// The volume the implications rung weighs (rule 4.4; term 2.10): a
@@ -643,11 +645,13 @@ class CalculatorState extends Equatable {
     final sizeText = tape.formatter.formatPieceSize(count.size);
     final before = seenSizes[sizeText] ?? 0;
     seenSizes[sizeText] = before + 1;
+    final isTooLarge = tape.formatter.isTooLarge(count.value);
     return CalculatorSizeRow(
       id: count.size.id ?? '$sizeText#$before',
       sizeText: sizeText,
-      countText: tape.formatter.format(count.value),
+      countText: isTooLarge ? '' : tape.formatter.format(count.value),
       count: count,
+      isTooLarge: isTooLarge,
     );
   }
 
@@ -951,6 +955,13 @@ class CalculatorState extends Equatable {
         return CalculatorSavedToHistoryToast(
           resultKey: key,
           resultText: banked.formatter.format(value),
+          carriedForward: carriedForward,
+        );
+      case ErrorChip(:final error, answer: ResultChip(:final key)):
+        return CalculatorSavedToHistoryToast(
+          resultKey: key,
+          resultText: null,
+          error: error,
           carriedForward: carriedForward,
         );
       case ErrorChip(:final error):

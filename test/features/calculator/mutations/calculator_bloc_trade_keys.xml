@@ -24,25 +24,24 @@
              the key's own trade; the watch follows the unit system, and
              an answer under one system does not stand for the other; a
              store error leaves the last answer -->
-        <regex pattern="_emptyStores\?\.contains\(trade\)\s*\?\?\s*false" dotAll="true" id="calculator_bloc.trade_key.empty_store">
+        <regex pattern="sizes\?\.isEmpty\s+\?\?\s+false" dotAll="true" id="calculator_bloc.trade_key.empty_store">
             <mutation text="false"/>
-            <mutation text="_emptyStores?.contains(trade) ?? true"/>
+            <mutation text="sizes?.isEmpty ?? true"/>
         </regex>
-        <regex pattern="if\s*\(stores\.sizesFor\(trade\)\.isEmpty\)\s*trade" dotAll="true" id="calculator_bloc.trade_key.store_read_for_the_other_trade">
-            <mutation text="if (stores.sizesFor(Trade.masonry).isEmpty) trade"/>
-            <mutation text="if (stores.sizesFor(trade).isNotEmpty) trade"/>
+        <regex pattern="_storesToCountBy\?\.sizesFor\(trade\)" dotAll="true" id="calculator_bloc.trade_key.store_read_for_the_other_trade">
+            <mutation text="_storesToCountBy?.sizesFor(Trade.masonry)"/>
         </regex>
-        <regex pattern="_watchEmptyStores\(change\.nextState\.tape\.preferences\.system\);" dotAll="true" id="calculator_bloc.trade_key.empty_stores_not_watched_again">
+        <regex pattern="_watchTradeStores\(change\.nextState\.tape\.preferences\.system\);" dotAll="true" id="calculator_bloc.trade_key.empty_stores_not_watched_again">
             <mutation text=""/>
         </regex>
-        <regex pattern="if\s*\(system == _emptyStoresSystem\)\s*return;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_watched_on_every_change">
+        <regex pattern="if\s+\(system\s+==\s+_tradeStoresSystem\)\s+return;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_watched_on_every_change">
             <mutation text=""/>
         </regex>
-        <regex pattern="_emptyStores\s*=\s*null;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_kept_across_systems">
+        <regex pattern="_storesToCountBy\s+=\s+null;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_kept_across_systems">
             <mutation text=""/>
         </regex>
-        <regex pattern="onError:\s*\(Object error, StackTrace stackTrace\)\s*=&gt;\s*_logger\.warning\('The empty stores watch failed', error, stackTrace\)," dotAll="true" id="calculator_bloc.trade_key.empty_stores_error_uncaught">
-            <mutation text=""/>
+        <regex pattern="\(stores\)\s+=&gt;\s+_storesToCountBy\s+=\s+stores,\s+onError:\s+\(Object\s+error,\s+StackTrace\s+stackTrace\)\s+=&gt;\s+_logger\.warning\('The\s+trade\s+stores\s+watch\s+failed',\s+error,\s+stackTrace\)," dotAll="true" id="calculator_bloc.trade_key.empty_stores_error_uncaught">
+            <mutation text="(stores) =&gt; _storesToCountBy = stores,"/>
         </regex>
         <regex pattern="_tradeKeys = \{'Drywal': Trade\.drywall\};" dotAll="true" id="calculator_bloc.trade_key.wrong_trade">
             <mutation text="_tradeKeys = {'Drywal': Trade.masonry};"/>

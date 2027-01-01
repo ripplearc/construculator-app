@@ -165,6 +165,14 @@ void main() {
         ),
       );
 
+      test('the history is watched as soon as the calculator opens, before any '
+          'store has answered', () {
+        final opened = watching();
+        addTearDown(opened.close);
+
+        expect(history.liveWatches, 1);
+      });
+
       test('a change of the preferences leaves one watch open, the one '
           'under the preferences in force, and closing the bloc closes it '
           '(rule 4.14)', () async {

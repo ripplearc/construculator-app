@@ -5,9 +5,19 @@
 
     <files>
         <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
     </files>
 
     <rules>
+        <regex pattern="isTooLarge: isTooLarge," dotAll="true" id="calculator_state.size_table.too_large_unmarked">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1571: a Too large count loses its "Sheet size" button -->
+        <regex pattern="case ResultChip\(:final key, size: final size\?\) \|\|\s*ErrorChip\(answer: ResultChip\(:final key, size: final size\?\)\)\)" dotAll="true" id="calculator_state.count_on_display.too_large">
+            <mutation text="case ResultChip(:final key, size: final size?))"/>
+        </regex>
+
         <!-- RULE CA-1571: the value row under Too large reads Error -->
         <regex pattern="ErrorChip\(error: CalculationError\.outOfRange\) =&gt; true," dotAll="true" id="calculator_state.value.too_large_reads_error">
             <mutation text=""/>
@@ -28,8 +38,19 @@
             <mutation text=""/>
         </regex>
 
+        <!-- RULE CA-1571: the card of a named answer above the limit writes the typed sides instead, or says the answer was carried forward -->
+        <regex pattern="case\s+ErrorChip\(:final\s+error,\s*answer:\s*ResultChip\(:final\s+key\)\):\s*return\s+CalculatorSavedToHistoryToast\(\s*resultKey:\s*key,\s*resultText:\s*null,\s*error:\s*error,\s*carriedForward:\s*carriedForward,\s*\);" dotAll="true" id="calculator_state.card.named_answer">
+            <mutation text=""/>
+            <mutation text="case ErrorChip(:final error, answer: ResultChip(:final key)): return CalculatorSavedToHistoryToast( resultKey: key, resultText: null, error: error, carriedForward: true, );"/>
+        </regex>
+
         <!-- RULE CA-1571: the card of a chain below the limit reads "Over" (row 707) -->
         <regex pattern="isBelowTheLimit:\s+banked\.endsBelowTheLimit," dotAll="true" id="calculator_state.card.below_the_limit">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1571: the Drywal key does not know the sizes it counts by (row 705) -->
+        <regex pattern="sizes:\s+sizes\s+\?\?\s+const\s+\[\]," dotAll="true" id="calculator_bloc.trade_key.sizes_not_handed_on">
             <mutation text=""/>
         </regex>
 

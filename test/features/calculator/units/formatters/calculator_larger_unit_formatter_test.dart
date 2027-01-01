@@ -25,6 +25,45 @@ void main() {
     expect(valueOf(const ErrorChip(CalculationError.dimensionError)), 'Error');
   });
 
+  test('a sheet count over the limit reads "Over 19,999,999.99" '
+      'with no unit, in its row of the table (CA-1571; decision tree row '
+      '522)', () {
+    CalculatorSizeRow row({required bool isTooLarge}) => CalculatorSizeRow(
+      id: 'a',
+      sizeText: '48in x 96in',
+      countText: '5.63',
+      isTooLarge: isTooLarge,
+      count: const TradeCount(
+        trade: Trade.drywall,
+        area: Area(1),
+        size: PieceSize(
+          width: Length(48 * 64, unit: Unit.inch),
+          height: Length(96 * 64, unit: Unit.inch),
+        ),
+      ),
+    );
+    expect(
+      labels.sizeRowCountText(row(isTooLarge: true)),
+      'Over 19,999,999.99',
+    );
+    expect(labels.sizeRowCountText(row(isTooLarge: false)), '5.63');
+  });
+
+  test('the card of a tape that ended on a named answer above the limit '
+      'names the answer (CA-1571; decision tree rows 153 and 368)', () {
+    expect(
+      labels.toastHighlight(
+        const CalculatorSavedToHistoryToast(
+          resultKey: 'Area',
+          resultText: null,
+          error: CalculationError.outOfRange,
+          carriedForward: false,
+        ),
+      ),
+      'Area Over 19,999,999.99',
+    );
+  });
+
   test('a chain below the limit reads "Below -19,999,999.99" on the display '
       'and on its card, with the keys in front (CA-1571; decision tree row '
       '707)', () {
