@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/features/calculations/presentation/widgets/alert_above_sheet.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
@@ -105,6 +106,26 @@ void main() {
       expect(rowReading(id, 'Deck'), findsOneWidget);
     },
   );
+
+  testWidgets('the handle and the title of the rename sheet are as far from '
+      'the top as in the menu it opens from', (tester) async {
+    final id = await banked(tester, '3 × 4 =', at: today);
+    await pumpPage(tester);
+    (Rect, double) handleAndTitle() {
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      final handle = tester.getRect(find.byKey(CoreDragHandle.barKey));
+      final title = tester.getRect(find.byType(CoreSheetHeader));
+      return (handle.shift(-sheet.topLeft), title.top - sheet.top);
+    }
+
+    await openActions(tester, id);
+    final inTheMenu = handleAndTitle();
+    await tester.tap(find.byKey(CalculationSessionActionsSheet.renameKey));
+    await tester.pumpAndSettle();
+
+    expect(field, findsOneWidget);
+    expect(handleAndTitle(), inTheMenu);
+  });
 
   testWidgets('the Alert has no timer', (tester) async {
     CoreToast.enableTimers();
@@ -246,9 +267,9 @@ void main() {
   for (final (size, keyboard, textScale, isUnderTheStatusBar) in [
     (const Size(320, 568), 0.0, 1.0, false),
     (const Size(320, 568), 253.0, 1.0, true),
-    (const Size(320, 568), 0.0, 2.0, true),
+    (const Size(320, 568), 0.0, 2.0, false),
     (const Size(320, 568), 253.0, 2.0, true),
-    (const Size(360, 640), 260.0, 1.0, true),
+    (const Size(360, 640), 260.0, 1.0, false),
     (const Size(360, 740), 260.0, 1.0, false),
     (const Size(360, 640), 260.0, 2.0, true),
   ]) {
