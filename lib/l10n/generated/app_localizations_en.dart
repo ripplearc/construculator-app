@@ -4651,6 +4651,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String previewScopeReferenceLine(String number, String date) {
+    return 'Scope #$number · $date';
+  }
+
+  @override
   String get previewPreparedForLabel => 'Prepared for';
 
   @override
@@ -4695,6 +4700,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String previewMarkupWithRateLabel(String rate) {
     return 'Markup $rate%';
   }
+
+  @override
+  String get previewMarkupPerCategoryLabel => 'Markup · Per category';
+
+  @override
+  String previewMarkupCategoryPercent(String category, String rate) {
+    return '$category $rate%';
+  }
+
+  @override
+  String previewMarkupCategoryAmount(String category, String amount) {
+    return '$category +$amount';
+  }
+
+  @override
+  String get previewMarkupCategorySeparator => ' · ';
 
   @override
   String get previewContinueToSend => 'Continue to send';
