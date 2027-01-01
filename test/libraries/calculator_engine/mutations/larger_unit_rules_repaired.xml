@@ -34,12 +34,12 @@
             <mutation text="return next;"/>
         </regex>
 
-        <regex pattern="now:\s+next\._totalShown\(followed\)," dotAll="true" id="tape.with_preferences.chain_reads_old_result.repaired">
-            <mutation text="now: next._totalShown(chips.sublist(0, index)),"/>
+        <regex pattern="\._with\(followed\)\s+\._following\(" dotAll="true" id="tape.with_preferences.chain_reads_old_result.repaired">
+            <mutation text="._with(chips.sublist(0, index))._following("/>
         </regex>
 
-        <regex pattern="was:\s+_totalShown\(chips\.sublist\(0,\s+index\)\)," dotAll="true" id="tape.with_preferences.was_read_under_new_setting.repaired">
-            <mutation text="was: next._totalShown(followed),"/>
+        <regex pattern="before:\s+_with\(chips\.sublist\(0,\s+index\)\)\)," dotAll="true" id="tape.with_preferences.was_read_under_new_setting.repaired">
+            <mutation text="before: next._with(chips.sublist(0, index))),"/>
         </regex>
 
         <regex pattern="\(final\s+Length\s+stored,\s+Length\(:final\s+unit\)\)\s+=&gt;\s+stored\.spelledIn\(unit\)," dotAll="true" id="tape.with_preferences.length_not_followed.repaired">
@@ -80,9 +80,8 @@
             <mutation text="final tape = this; final answer = _orTooLarge("/>
         </regex>
 
-        <regex pattern="final\s+Weight\s+weight\s+when\s+density\s+!=\s+null\s+=&gt;\s+weight\.spelledIn\(\s*MaterialWeight\.tonUnder\(next\.preferences\.system\),\s*\)," dotAll="true" id="tape_cost.with_preferences.weight_keeps_old_ton.repaired">
+        <regex pattern="ResultChip\(value:\s+final\s+Weight\s+weight,\s+density:\s+_\?,\s+readIn:\s+null\)\s+=&gt;\s+chip\.withValue\(\s*weight\.spelledIn\(MaterialWeight\.tonUnder\(preferences\.system\)\),\s*\)," dotAll="true" id="tape_cost.with_preferences.weight_keeps_old_ton.repaired">
             <mutation text=""/>
-            <mutation text="final Weight weight when density != null =&gt; weight.spelledIn(MaterialWeight.tonUnder(preferences.system)),"/>
         </regex>
 
         <regex pattern="Area\(:final firstMadeIn\) =&gt; _asFirstShown\(\s*value\.spelledIn\(firstMadeIn\),?\s*\)," dotAll="true" id="cost.of.area_first_made_in.repaired">
@@ -109,6 +108,10 @@
 
         <regex pattern="if\s+\(isACoveredAreaKey\(result\.key\)\)\s+\{\s+return\s+_withinTheEdit\(\s*_coveredAgain\(result\),\s+closesTheEdit:\s+closesTheEdit,\s*\);\s+\}" dotAll="true" id="tape_trade_key.rebuild.not_made_again.repaired">
             <mutation text=""/>
+        </regex>
+
+        <regex pattern="ResultChip\(:final\s+value,\s+readIn:\s+null\)" dotAll="true" id="tape.with_preferences.unit_tap_followed.repaired">
+            <mutation text="ResultChip(:final value)"/>
         </regex>
     </rules>
 

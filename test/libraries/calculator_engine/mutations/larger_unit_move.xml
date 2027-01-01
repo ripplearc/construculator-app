@@ -82,9 +82,33 @@
             <mutation text="final ResultChip landed =&gt;"/>
         </regex>
 
-        <!-- RULE CA-1571: a new System of units leaves the moved answer in its old unit -->
-        <regex pattern="ChainValue\(:final\s+value\)\s*=&gt;\s*formatter\.asOffered\(value\)," dotAll="true" id="larger_unit_move.system_not_followed">
-            <mutation text="ChainValue(:final value) =&gt; value,"/>
+        <!-- RULE CA-1571: a new System of units leaves the moved answer, or a volume = wrote in yd³, in its old unit, or moves a volume only typed -->
+        <regex pattern="total\.isCalculation\s*\?\s*formatter\.asLanded\(total\.value\)\s*:\s*formatter\.asOffered\(total\.value\);" dotAll="true" id="larger_unit_move.system_not_followed">
+            <mutation text="total.value;"/>
+            <mutation text="formatter.asOffered(total.value);"/>
+        </regex>
+
+        <!-- RULE CA-1571: an answer the new system cannot show keeps its number, or the answers after it do, or it turns Too large before its edit is finished -->
+        <regex pattern="ChainFailed\(error:\s*CalculationError\.outOfRange\)\s*\|\|\s*ChainEmpty\(\)\s*when\s+editing\s*==\s*null" dotAll="true" id="larger_unit_move.system_cannot_show_it">
+            <mutation text="ChainFailed(error: CalculationError.outOfRange) || ChainEmpty() when false"/>
+            <mutation text="ChainFailed(error: CalculationError.outOfRange) when editing == null"/>
+            <mutation text="ChainEmpty() when editing == null"/>
+            <mutation text="ChainFailed(error: CalculationError.outOfRange) || ChainEmpty()"/>
+        </regex>
+        <regex pattern="_tooLarge\(chip,\s*replacesAResult:\s*false\)," dotAll="true" id="larger_unit_move.system_as_an_edit">
+            <mutation text="_tooLarge(chip, replacesAResult: true),"/>
+        </regex>
+
+        <!-- RULE CA-1571: a count stays beside an area the new system cannot show -->
+        <regex pattern="ResultChip\(size:\s*_\?\)\s*when\s+chips\.lastOrNull\s+is\s+ErrorChip\s*=&gt;\s*_rebuilt\(chip,\s*closesTheEdit:\s*true\)\s*\?\?\s*chip," dotAll="true" id="larger_unit_move.system_count_left">
+            <mutation text=""/>
+            <mutation text="ResultChip(size: _?) when chips.lastOrNull is ErrorChip =&gt; _rebuilt(chip, closesTheEdit: false) ?? chip,"/>
+        </regex>
+
+        <!-- RULE CA-1571: a Too large answer is not read again under a system that shows it -->
+        <regex pattern="_rebuiltError\(chip,\s*closesTheEdit:\s*false\)\s*\?\?\s*chip," dotAll="true" id="larger_unit_move.system_shows_it_again">
+            <mutation text="chip,"/>
+            <mutation text="_rebuiltError(chip, closesTheEdit: true) ?? chip,"/>
         </regex>
 
         <!-- RULE CA-1571: a Too large named answer forgets what it was, or is not worked out again -->
@@ -163,8 +187,8 @@
         </regex>
 
         <!-- RULE CA-1571: a named answer that is not the total of its chain takes the setting's unit -->
-        <regex pattern="_\s+when\s+!_isTheSameAnswer\(was,\s+stored\)\s+=&gt;\s+stored," dotAll="true" id="tape.with_preferences.unit_tap_overridden">
-            <mutation text=""/>
+        <regex pattern="when\s+_isTheSameAnswer\(before\._totalLanded,\s+value\)\s+=&gt;" dotAll="true" id="tape.with_preferences.unit_tap_overridden">
+            <mutation text="=&gt;"/>
         </regex>
 
         <!-- RULE CA-1571: an offer no unit shows lands as a result -->
@@ -261,6 +285,11 @@
         <!-- RULE CA-1571: a count that is Too large cannot be made again at another size (row 522) -->
         <regex pattern="case final ResultChip count \|\| ErrorChip\(answer: final count\?\)\s*when count\.size != null\) \{" dotAll="true" id="larger_unit_move.too_large_count_keeps_its_size">
             <mutation text="case final ResultChip count when count.size != null) {"/>
+        </regex>
+
+        <!-- RULE CA-1571: a volume from feet alone takes m³ under Metric (row 662) -->
+        <regex pattern="when\s+before\._totalIsIn\(_unitOf\(now\)\)\s+=&gt;\s+chip," dotAll="true" id="larger_unit_move.system_single_system_followed">
+            <mutation text="when false =&gt; chip,"/>
         </regex>
     </rules>
 
