@@ -139,6 +139,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
   double? _footerHeight;
   ({double height, double keyboardHeight})? _measuredBody;
   double _keyboardHeight = 0;
+  bool _isSettlingAfterKeyboardGrew = false;
 
   @override
   void initState() {
@@ -198,6 +199,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
         searchRow == _searchRowHeight &&
         footer == _footerHeight &&
         body == _measuredBody) {
+      _isSettlingAfterKeyboardGrew = false;
       return;
     }
     setState(() {
@@ -209,9 +211,9 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
   }
 
   void _keepSearchBoxInViewWhileTheKeyboardMoves(double keyboardHeight) {
-    final grew = keyboardHeight > _keyboardHeight;
+    if (keyboardHeight > _keyboardHeight) _isSettlingAfterKeyboardGrew = true;
     _keyboardHeight = keyboardHeight;
-    if (!grew) return;
+    if (!_isSettlingAfterKeyboardGrew) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final searchRow = _searchRowKey.currentContext;
       if (!mounted || searchRow == null) return;

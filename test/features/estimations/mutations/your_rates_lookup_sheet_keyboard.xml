@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE SEARCH BOX ABOVE THE KEYBOARD -->
+
+    <files>
+        <file>lib/features/estimation/presentation/widgets/your_rates_lookup_sheet.dart</file>
+    </files>
+
+    <rules>
+        <!-- the sheet does not scroll to the search box, or only once, before the title is pinned again -->
+        <regex pattern="if \(!_isSettlingAfterKeyboardGrew\) return;" dotAll="true" id="your_rates_lookup_sheet_keyboard.never_scrolls">
+            <mutation text="return;"/>
+        </regex>
+
+        <regex pattern="if \(keyboardHeight &gt; _keyboardHeight\) _isSettlingAfterKeyboardGrew = true;" dotAll="true" id="your_rates_lookup_sheet_keyboard.growing_unheard">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="if \(!_isSettlingAfterKeyboardGrew\) return;\s*WidgetsBinding" dotAll="true" id="your_rates_lookup_sheet_keyboard.scrolls_once">
+            <mutation text="if (!_isSettlingAfterKeyboardGrew) return; _isSettlingAfterKeyboardGrew = false; WidgetsBinding"/>
+        </regex>
+
+        <!-- a row picked later pulls the list back to the search box -->
+        <regex pattern="_isSettlingAfterKeyboardGrew = false;\s*return;" dotAll="true" id="your_rates_lookup_sheet_keyboard.never_settles">
+            <mutation text="return;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="test" expected-return="0" working-directory="." timeout="120">flutter test test/features/estimations/widgets/your_rates_lookup_sheet_keyboard_test.dart --timeout 2s --fail-fast</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
