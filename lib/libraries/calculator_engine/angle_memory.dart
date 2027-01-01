@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
@@ -25,10 +26,10 @@ enum AngleDrawerLimit {
 /// An angle the drawer remembers: the entry it is offered back as, with the
 /// spelling it was typed or rendered in (38°03'00" stays 38°03'00"), and
 /// the angle it is worth at full precision, so that a recalled answer
-/// computes from the value and not from the two decimals on screen. An
-/// answer that would read 0 or 90 at the display rounding carries more
-/// decimals (rule 4.16; [AngleMemory.spelledForDrawer]), and one that still
-/// reads so at six names its [limit] instead.
+/// computes from the value and not from the decimals on screen. An answer
+/// reads as the result did (rule 4.16; [AngleMemory.spelledForDrawer]), and
+/// one that reads 0 or 90 at six decimals without being 0 or 90 names its
+/// [limit] instead.
 final class RememberedAngle extends Equatable {
   /// The entry the recalled chip shows.
   final EntryBuffer entry;
@@ -179,8 +180,8 @@ class AngleMemory extends Equatable {
   /// own text, so the two can never split an angle differently. A pitch
   /// answer is filed in degrees, the spelling every angle key reads
   /// (16in/12in comes back as 53.13°); a negative answer keeps its hyphen.
-  /// An answer that would read 0 or 90 and is not gets more decimals
-  /// ([spelledForDrawer]; rule 4.16, product manager 17 November 2026).
+  /// An answer that reads 0 or 90 and is not 0 or 90 is filed with the
+  /// limit it fell past ([spelledForDrawer]; rule 4.16).
   AngleMemory filedAnswer(
     Angle answer, {
     required QuantityFormatter formatter,
@@ -197,64 +198,75 @@ class AngleMemory extends Equatable {
     );
   }
 
-  /// The decimals a remembered angle shows, the display's two.
-  static const int drawerDecimals = 2;
+  /// The most decimals the seconds of a D:M:S angle get before the drawer
+  /// names a limit instead.
+  static const int mostSecondsDecimals = 6;
 
-  /// The most decimals the drawer adds before it names a limit instead.
-  static const int drawerMostDecimals = 6;
-
-  /// The entry the drawer files an angle answer as (rule 4.16): the
-  /// [formatter]'s own spelling at two decimals, and, when that would read
-  /// 0.00° or 90.00° for an angle that is not exactly 0 or 90, one decimal
-  /// more at a time up to six (ASIN 0.00001 files as 0.001°, ACOS 0.00001
-  /// as 89.999°, Pitch 9999999 Inch as 89.9999°). Exactly means as the
-  /// double holds it: ASIN 1 is 90.0, while ASIN 0.00000000001 is 5.7e-10°
-  /// and not 0. A D:M:S answer keeps its three fields and only its seconds
-  /// take the decimals, by the same rule (0.00001° files as 0°00'00.04",
-  /// 89.99999° as 89°59'59.96"). An angle that still reads 0 or 90 at six
-  /// decimals keeps that spelling and names the [AngleDrawerLimit] it fell
-  /// past, "Under 0.000001°" or "Over 89.999999°". `null` for a spelling
-  /// the formatter does not write as a plain number or a D:M:S angle.
+  /// The entry the drawer files an angle answer as (rule 4.16). In degrees
+  /// it is the text [QuantityFormatter.format] writes for the answer, so the
+  /// drawer and the result read the same (ASIN 0.00001 files as 0.00057°,
+  /// ACOS 0.00001 as 89.999°, Pitch 9999999 Inch as 89.9999°). A D:M:S
+  /// answer keeps its three fields, and when it would read 0 or 90 without
+  /// being 0 or 90 its seconds get one decimal more at a time up to six
+  /// (0.00001° files as 0°00'00.04", 89.99999° as 89°59'59.96"). An angle
+  /// that still reads 0 or 90 at six decimals keeps that spelling and names
+  /// the [AngleDrawerLimit] it fell past, "Under 0.000001°" or "Over
+  /// 89.999999°". The angle is cleaned of float noise first, so
+  /// 89.999999999999° is 90°, while ASIN 0.00000000001 is 5.7e-10° and not 0.
+  /// `null` for a spelling the formatter does not write as a plain number or
+  /// a D:M:S angle.
   static ({EntryBuffer entry, AngleDrawerLimit? limit})? spelledForDrawer(
     Angle angle, {
     required QuantityFormatter formatter,
   }) {
-    final isDegreesMinutesSeconds =
-        angle.spelling == AngleSpelling.degreesMinutesSeconds;
-    final exact = _isZeroOrRightAngle(angle.degrees);
-    EntryBuffer? spelledTo(int decimals) => _spelled(
-      isDegreesMinutesSeconds
-          ? formatter.formatDegreesMinutesSeconds(
-              angle,
-              secondsDecimals: decimals,
-            )
-          : formatter.formatDegrees(angle, decimals: decimals),
-    );
-    for (
-      var decimals = isDegreesMinutesSeconds ? 0 : drawerDecimals;
-      decimals <= drawerMostDecimals;
-      decimals++
-    ) {
-      final entry = spelledTo(decimals);
-      if (entry == null) return null;
-      if (exact || !_isZeroOrRightAngle(entry.tokens.single.value)) {
-        return (entry: entry, limit: null);
-      }
+    final entry = switch (angle.spelling) {
+      AngleSpelling.degreesMinutesSeconds => _spelledToTheSecond(
+        angle,
+        formatter,
+      ),
+      AngleSpelling.degrees ||
+      AngleSpelling.risePerFoot ||
+      AngleSpelling.grade => spelledAnswer(angle, formatter: formatter),
+    };
+    if (entry == null) return null;
+    if (_isZeroOrRightAngle(angle.degrees) || !_readsZeroOrRightAngle(entry)) {
+      return (entry: entry, limit: null);
     }
-    final pastTheLimit = spelledTo(drawerMostDecimals);
-    if (pastTheLimit == null) return null;
     return (
-      entry: pastTheLimit,
+      entry: entry,
       limit: angle.degrees.abs() < _halfOfARightAngle
           ? AngleDrawerLimit.belowSmallest
           : AngleDrawerLimit.aboveLargest,
     );
   }
 
+  static EntryBuffer? _spelledToTheSecond(
+    Angle angle,
+    QuantityFormatter formatter,
+  ) {
+    EntryBuffer? entry;
+    for (var decimals = 0; decimals <= mostSecondsDecimals; decimals++) {
+      entry = _spelled(
+        formatter.formatDegreesMinutesSeconds(angle, secondsDecimals: decimals),
+      );
+      if (entry == null ||
+          _isZeroOrRightAngle(angle.degrees) ||
+          !_readsZeroOrRightAngle(entry)) {
+        break;
+      }
+    }
+    return entry;
+  }
+
   static const double _halfOfARightAngle = 45;
 
-  static bool _isZeroOrRightAngle(double degrees) =>
-      degrees == 0 || degrees.abs() == 90;
+  static bool _readsZeroOrRightAngle(EntryBuffer entry) =>
+      _isZeroOrRightAngle(entry.tokens.single.value);
+
+  static bool _isZeroOrRightAngle(double degrees) {
+    final size = DecimalNumberFormatter.clean(degrees).abs();
+    return size == 0 || size == QuantityFormatter.rightAngle;
+  }
 
   /// The entry an angle answer reads as, taken off [formatter]'s own text
   /// (53.13, or 31°26'56" for an answer spelled that way), the one the

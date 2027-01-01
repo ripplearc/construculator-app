@@ -194,9 +194,9 @@ void main() {
           'roofer meant', () {
         var tape = press(metric, '[Pitch] 6');
         expect(strip(tape), [
-          'Pitch-degrees: 6°',
+          'Pitch-degrees: 6.00°',
           'Pitch-rise per 12in run: 1-1/4in/12in',
-          'Pitch-grade: 10.5%',
+          'Pitch-grade: 10.51%',
         ]);
         expect(pill(tape), 'Input 6° as 6in/12in');
         tape = press(tape, 'pill');
@@ -211,7 +211,7 @@ void main() {
         expect(pill(tape), 'Input 6.5° as 6.5in/12in');
         final twelve = press(metric, '[Pitch] 1 2');
         expect(pill(twelve), 'Input 12° as 12in/12in');
-        expect(strip(press(twelve, 'pill')), contains('Pitch-degrees: 45°'));
+        expect(strip(press(twelve, 'pill')), contains('Pitch-degrees: 45.00°'));
       });
 
       test('S115: the pill only offers a roof someone could frame', () {
@@ -265,11 +265,11 @@ void main() {
         expect(chipText(tape, 0), '1in');
         tape = press(tape, '2');
         expect(chipText(tape, 0), '12');
-        expect(strip(tape).first, 'Pitch-degrees: 12°');
+        expect(strip(tape).first, 'Pitch-degrees: 12.00°');
         expect(pill(tape), 'Input 12° as 12in/12in');
         final steep = press(metric, '[Pitch] 6 pill 5');
         expect(chipText(steep, 0), '65');
-        expect(strip(steep).first, 'Pitch-degrees: 65°');
+        expect(strip(steep).first, 'Pitch-degrees: 65.00°');
         expect(
           steep.readAsOffer,
           isNull,
@@ -504,7 +504,7 @@ void main() {
           'because it can only be degrees', () {
         final sum = press(const Tape(), '0 . 5 ACOS + 1 2 . 1');
         expect(sum.readAsOffer, isNull);
-        expect(lastResult(press(sum, '=')), 'Calc 72.1°');
+        expect(lastResult(press(sum, '=')), 'Calc 72.10°');
         expect(press(const Tape(), '0 . 5 ACOS − 1 2 . 1').readAsOffer, isNull);
       });
 

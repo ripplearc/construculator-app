@@ -83,7 +83,7 @@ void main() {
           'Pitch-degrees: 26.57°',
           'Pitch-grade: 50%',
           'Diagonal: 13.42ft',
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
           'Arc radius: 6ft',
           'Arc length: 18.85ft',
         ]);
@@ -95,7 +95,7 @@ void main() {
           'Pitch-degrees: 26.57°',
           'Pitch-grade: 50%',
           'Diagonal: 13.42ft',
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
           'Arc radius: 6ft',
           'Arc length: 18.85ft',
         ]);

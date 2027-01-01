@@ -231,12 +231,12 @@ void main() {
         'is open, and is removed and named once the edit is sealed (Section '
         '5.5, "Arcsine removed")', () {
       final reopened = press(const Tape(), '0 . 5 [ASIN] tap:0');
-      expect(texts(reopened), ['Arcsine0.5', 'Arcsine30°']);
+      expect(texts(reopened), ['Arcsine0.5', 'Arcsine30.00°']);
 
       final emptied = press(reopened, '⌫ ⌫ ⌫');
       expect(
         texts(emptied),
-        ['Arcsine', 'Arcsine0°'],
+        ['Arcsine', 'Arcsine0.00°'],
         reason:
             'the answer followed the 0 the first ⌫ left, and stands '
             'while the chip is empty',
@@ -245,7 +245,7 @@ void main() {
       final retyped = press(emptied, '2');
       expect(
         texts(retyped),
-        ['Arcsine2', 'Arcsine0°'],
+        ['Arcsine2', 'Arcsine0.00°'],
         reason: 'no answer for 2, so the old one stands while the edit is open',
       );
       final sealed = retyped.tapChip(0);
@@ -1246,7 +1246,7 @@ void main() {
             .having((c) => c.notice, 'notice', isNull),
       );
       final waiting = (sealed as TapeChanged).tape;
-      expect(texts(waiting), ['1', 'divisionByZero', '÷', 'Arcsine30°']);
+      expect(texts(waiting), ['1', 'divisionByZero', '÷', 'Arcsine30.00°']);
       expect(texts(press(waiting, '4 tap:2')), [
         '1',
         '÷4',
@@ -1318,7 +1318,7 @@ void main() {
         'alone, and stands while the chain gives it no answer (rule 4.8, '
         'Section 5.5)', () {
       final waiting = press(const Tape(), '2 ÷ 4 = [ASIN] tap:1 ⌫ 0 tap:1');
-      expect(texts(waiting), ['2', 'divisionByZero', '÷', 'Arcsine30°']);
+      expect(texts(waiting), ['2', 'divisionByZero', '÷', 'Arcsine30.00°']);
 
       expect(
         texts(press(waiting, '8')).last,
@@ -1333,12 +1333,12 @@ void main() {
       ]);
       expect(
         texts(press(waiting, '0')).last,
-        'Arcsine30°',
+        'Arcsine30.00°',
         reason: '2 ÷ 0 has no answer yet, so the result stands',
       );
       expect(
         texts(press(waiting, '0 . 2')).last,
-        'Arcsine30°',
+        'Arcsine30.00°',
         reason: '2 ÷ 0.2 is 10, which has no arcsine: never asin(0.2)',
       );
       final sealed = pressOnce(press(waiting, '0 . 2'), '=');
@@ -1350,7 +1350,7 @@ void main() {
       );
       expect(
         texts(press(const Tape(), '1 ÷ 2 = [ASIN] tap:1 ⌫ 0 tap:1 0 . 5')).last,
-        'Arcsine30°',
+        'Arcsine30.00°',
         reason: '1 ÷ 0.5 is 2, which has no arcsine: never asin(0.5)',
       );
     });

@@ -120,7 +120,7 @@ void main() {
       expect(strip(pitch), [
         'Pitch-degrees: 53.13°',
         'Pitch-rise per 12in run: 16in/12in',
-        'Pitch-grade: 133.3%',
+        'Pitch-grade: 133.33%',
       ]);
     });
 
@@ -143,7 +143,7 @@ void main() {
         const Angle(1234.5),
         formatter: formatter,
       );
-      expect(newest(big, 'Sine')!.entry.text, '1234.5');
+      expect(newest(big, 'Sine')!.entry.text, '1234.50');
     });
 
     test('a pitch answer is filed in degrees, and a recalled angle is '
@@ -159,7 +159,7 @@ void main() {
         const Angle(4, spelling: AngleSpelling.grade),
         formatter: formatter,
       );
-      expect(newest(grade, 'Sine')!.entry.text, '4');
+      expect(newest(grade, 'Sine')!.entry.text, '4.00');
 
       final recalled = activeOf(
         changed(press(const Tape(), '[Pitch]').recall(offered)),
@@ -371,7 +371,7 @@ void main() {
         activeOf(
           changed(press(const Tape(), 'SIN').recall(filed(90))),
         ).entry.text,
-        '90',
+        '90.00',
       );
     });
 
@@ -405,13 +405,13 @@ void main() {
     test('rule 4.16: the drawer keeps the minus sign, a forward trig key '
         'takes the angle, and Pitch refuses it at the tap', () {
       final arcsine = press(const Tape(), '1 − 1 . 5 = ASIN');
-      expect(texts(arcsine).last, 'Arcsine -30°');
+      expect(texts(arcsine).last, 'Arcsine -30.00°');
       final answer = (arcsine.chips.last as ResultChip).value as Angle;
       final degrees = const AngleMemory().filedAnswer(
         answer,
         formatter: formatter,
       );
-      expect(newest(degrees, 'Sine')!.entry.text, '-30');
+      expect(newest(degrees, 'Sine')!.entry.text, '-30.00');
       final dms = const AngleMemory().filedAnswer(
         answer.spelledAs(AngleSpelling.degreesMinutesSeconds),
         formatter: formatter,
@@ -722,7 +722,7 @@ void main() {
           const AngleMemory(),
           '3 0 . 0 0 . 0 0',
         ).filedAnswer(arcsine, formatter: formatter);
-        expect(entries(typedFirst), ['30']);
+        expect(entries(typedFirst), ['30.00']);
         expect(typedFirst.remembered.single.value, arcsine);
       });
 
@@ -791,7 +791,7 @@ void main() {
           const AngleMemory(),
           '[Pitch] 3 0',
         ).filedAnswer(const Angle(-30), formatter: formatter);
-        expect(entries(signed), ['-30', '30']);
+        expect(entries(signed), ['-30.00', '30']);
         final negative = const AngleMemory()
             .filedAnswer(const Angle(-30), formatter: formatter)
             .filedAnswer(
@@ -814,8 +814,8 @@ void main() {
           entries(
             const AngleMemory().filedAnswer(arctangent, formatter: formatter),
           ),
-          ['30'],
-          reason: 'the premise: the answer reads 30',
+          ['30.00'],
+          reason: 'the premise: the answer reads 30.00',
         );
         expect(
           (arctangent.degrees - 30).abs(),
@@ -857,7 +857,7 @@ void main() {
           const AngleMemory(),
           '3 0 . 0 0 . 0 0',
         ).filedAnswer(arctangent, formatter: formatter);
-        expect(entries(typedFirst), ['30']);
+        expect(entries(typedFirst), ['30.00']);
         expect(typedFirst.remembered.single.value, arctangent);
       });
 
@@ -945,16 +945,16 @@ void main() {
       String spelled(double degrees) =>
           filedAnswerOf(Angle(degrees)).entry.text;
 
-      test('the doc\'s three examples, from the keys: ASIN 0.00001 files as '
-          '0.001, ACOS 0.00001 as 89.999 and Pitch 9999999 Inch as '
-          '89.9999, each over its exact angle', () {
+      test('from the keys: ASIN 0.00001 files as 0.00057, ACOS 0.00001 as '
+          '89.999 and Pitch 9999999 Inch as 89.9999, each over its exact '
+          'angle', () {
         final arcsine = press(const Tape(), '0 . 0 0 0 0 1 ASIN');
         final small = (arcsine.chips.last as ResultChip).value as Angle;
         final memory = const AngleMemory().filedAnswer(
           small,
           formatter: formatter,
         );
-        expect(newest(memory, 'Sine')!.entry.text, '0.001');
+        expect(newest(memory, 'Sine')!.entry.text, '0.00057');
         expect(newest(memory, 'Sine')!.value, small);
         expect(newest(memory, 'Sine')!.limit, isNull);
 
@@ -999,11 +999,11 @@ void main() {
           'spelling and names the limit it fell past: "Under 0.000001°" '
           'or "Over 89.999999°"', () {
         final tiny = filedAnswerOf(const Angle(0.0000001));
-        expect(tiny.entry.text, '0');
+        expect(tiny.entry.text, '0.00');
         expect(tiny.limit, AngleDrawerLimit.belowSmallest);
         expect(tiny.value, const Angle(0.0000001), reason: 'exact value kept');
         final nearlyRight = filedAnswerOf(const Angle(89.9999999));
-        expect(nearlyRight.entry.text, '90');
+        expect(nearlyRight.entry.text, '90.00');
         expect(nearlyRight.limit, AngleDrawerLimit.aboveLargest);
         expect(
           filedAnswerOf(const Angle(-0.0000001)).limit,
@@ -1020,13 +1020,13 @@ void main() {
         final arcsine = answerOf('0 . 0 0 0 0 0 0 0 0 0 0 1 ASIN');
         expect(arcsine.degrees, closeTo(5.729577951308232e-10, 1e-22));
         final tiny = filedAnswerOf(arcsine);
-        expect(tiny.entry.text, '0');
+        expect(tiny.entry.text, '0.00');
         expect(tiny.limit, AngleDrawerLimit.belowSmallest);
 
         final arccosine = answerOf('0 . 0 0 0 0 0 0 0 0 0 0 1 ACOS');
         expect(arccosine.degrees, closeTo(89.99999999942705, 1e-12));
         final nearlyRight = filedAnswerOf(arccosine);
-        expect(nearlyRight.entry.text, '90');
+        expect(nearlyRight.entry.text, '90.00');
         expect(nearlyRight.limit, AngleDrawerLimit.aboveLargest);
 
         final asSeconds = filedAnswerOf(
@@ -1037,10 +1037,10 @@ void main() {
       });
 
       test('a negative angle names a limit by its size (review of 19 Nov, '
-          'nit 1): ATAN of -1000000000 is -89.999999943° and files as -90 '
+          'nit 1): ATAN of -1000000000 is -89.999999943° and files as -90.00 '
           'Over 89.999999°', () {
         final negative = filedAnswerOf(const Angle(-89.999999943));
-        expect(negative.entry.text, '-90');
+        expect(negative.entry.text, '-90.00');
         expect(negative.limit, AngleDrawerLimit.aboveLargest);
         expect(
           filedAnswerOf(const Angle(90.0000001)).limit,
@@ -1069,20 +1069,20 @@ void main() {
         const acosOfATenBillionth = Angle(89.9999999942704);
         const asinOfAHundredBillionth = Angle(5.729577951308232e-10);
         expect(drawer([asinOfABillionth, const Angle(0)]), [
-          '0 exact',
-          '0 belowSmallest',
+          '0.00 exact',
+          '0.00 belowSmallest',
         ]);
         expect(drawer([const Angle(0), asinOfABillionth]), [
-          '0 belowSmallest',
-          '0 exact',
+          '0.00 belowSmallest',
+          '0.00 exact',
         ]);
         expect(drawer([acosOfATenBillionth, const Angle(90)]), [
-          '90 exact',
-          '90 aboveLargest',
+          '90.00 exact',
+          '90.00 aboveLargest',
         ]);
         expect(
           drawer([const Angle(0), asinOfAHundredBillionth]),
-          ['0 belowSmallest', '0 exact'],
+          ['0.00 belowSmallest', '0.00 exact'],
           reason: 'within the drawer\'s billionth of 0, still two angles',
         );
         expect(
@@ -1110,7 +1110,7 @@ void main() {
       });
 
       test('an angle that is 0 or 90 reads so, with no limit, and a double '
-          'a hair off 30 reads 30', () {
+          'a hair off 30 reads 30.00', () {
         for (final exact in [0.0, 90.0, -90.0]) {
           final filed = filedAnswerOf(Angle(exact));
           expect(filed.limit, isNull, reason: '$exact');
@@ -1119,7 +1119,7 @@ void main() {
             formatter.format(Angle(exact)).replaceFirst('°', ''),
           );
         }
-        expect(spelled(29.999999999999996), '30');
+        expect(spelled(29.999999999999996), '30.00');
         expect(spelled(45.123456789), '45.12');
       });
 
@@ -1142,8 +1142,7 @@ void main() {
       });
 
       test('a recalled limit angle computes from its exact value, and the '
-          'display spelling the tape converts to stays at two decimals '
-          '(T8: drawer only)', () {
+          'spelling the tape converts to is the one a result shows', () {
         final tiny = filedAnswerOf(const Angle(0.0000001));
         final sine = changed(press(const Tape(), 'SIN').recall(tiny));
         expect(activeOf(sine).exactValue, const Angle(0.0000001));
@@ -1152,7 +1151,7 @@ void main() {
             const Angle(89.99993),
             formatter: formatter,
           )!.text,
-          '90',
+          '89.9999',
         );
         expect(
           AngleMemory.spelledAnswer(
@@ -1167,7 +1166,7 @@ void main() {
             const Angle(16000),
             formatter: formatter,
           )!.text,
-          '16000',
+          '16000.00',
         );
       });
 
@@ -1208,8 +1207,7 @@ void main() {
         expect(newest(memory, 'Arcsine'), isNull);
       });
 
-      test('a number typed as degrees is still filed as typed: 30.50 stays '
-          '30.50, not the formatter\'s 30.5', () {
+      test('a number typed as degrees is still filed as typed: 30.50', () {
         expect(entries(filedTyped(const AngleMemory(), '[Pitch] 3 0 . 5 0')), [
           '30.50',
         ]);
@@ -1236,18 +1234,20 @@ void main() {
         );
       });
 
-      test('12in is 45, 16in is 53.13, 30in past the roof is 68.2, and a '
-          'rise of 0in is 0', () {
+      test('12in is 45.00, 16in is 53.13, 30in past the roof is 68.20, and a '
+          'rise of 0in is 0.00', () {
         expect(entries(filedTyped(const AngleMemory(), '[Pitch] 1 2 in')), [
-          '45',
+          '45.00',
         ]);
         expect(entries(filedTyped(const AngleMemory(), '[Pitch] 1 6 in')), [
           '53.13',
         ]);
         expect(entries(filedTyped(const AngleMemory(), '[Pitch] 3 0 in')), [
-          '68.2',
+          '68.20',
         ]);
-        expect(entries(filedTyped(const AngleMemory(), '[Pitch] 0 in')), ['0']);
+        expect(entries(filedTyped(const AngleMemory(), '[Pitch] 0 in')), [
+          '0.00',
+        ]);
       });
 
       test('every spelling of a rise files: a bare fraction over twelve, a '
@@ -1259,7 +1259,7 @@ void main() {
           ('[Pitch] 6 in 1 / 2 in', '28.44'),
           ('[Pitch] 1 / 2 in', '2.39'),
           ('[Pitch] 1 ft 4 in', '53.13'),
-          ('[Pitch] 1 ft', '45'),
+          ('[Pitch] 1 ft', '45.00'),
           ('[Pitch] 1 5 2 . 4 mm', '26.57'),
         ]) {
           expect(entries(filedTyped(const AngleMemory(), keys)), [
@@ -1360,7 +1360,7 @@ void main() {
         );
       }
       final sine = changed(press(const Tape(), 'SIN').recall(remembered));
-      expect(texts(sine), ['Sine45']);
+      expect(texts(sine), ['Sine45.00']);
       expect(formatter.format(sine.trigAnswer!.value), '0.707107');
     });
 
@@ -1443,13 +1443,13 @@ void main() {
         const TapeEntryRefused(EntryRefusal.alreadyAnAngle),
       );
       expect(activeOf(pitch).value(parser), answer);
-      expect(texts(pitch), ['Pitch45']);
+      expect(texts(pitch), ['Pitch45.00']);
       final sine = changed(press(const Tape(), 'SIN').recall(remembered));
       expect(
         sine.typeFraction(),
         const TapeEntryRefused(EntryRefusal.alreadyAnAngle),
       );
-      expect(texts(sine), ['Sine45']);
+      expect(texts(sine), ['Sine45.00']);
     });
 
     test('rule 4.16: ⌫ removes a recalled value whole, so the chip is empty '

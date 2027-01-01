@@ -50,7 +50,7 @@ import 'package:equatable/equatable.dart';
 /// minutes and seconds always present and padded to two digits, 30°30'00"
 /// (owner decision of 18 October 2026, which departs from the prototype's
 /// `degToDMS` and its 30°30'). A negative angle takes a hyphen in both
-/// spellings, -38.5° and -38°30'00", the sign every other quantity takes,
+/// spellings, -38.50° and -38°30'00", the sign every other quantity takes,
 /// and a value that rounds to zero reads 0°00'00", never -0°00'00".
 ///
 /// A real value smaller than the rounding is written in words, never as
@@ -59,7 +59,7 @@ import 'package:equatable/equatable.dart';
 /// "Under 1/16in" at the 1/16 resolution, 5ft − 5ft 1/64in "Below zero", and
 /// 5lbs − 4.99999lbs "Under 0.0001lbs". The step is the smallest one the
 /// value's unit and setting show, so every unit reads alike, and so does a
-/// pitch ("Under 1/16in/12in", "Under 0.1%"). A true zero still reads
+/// pitch ("Under 1/16in/12in", "Under 0.0001%"). A true zero still reads
 /// 0ft 0in, 0lbs or 0in/12in, and the exact value stays stored.
 ///
 /// A number the formatter cannot write is refused, never written off: NaN,
@@ -76,6 +76,14 @@ import 'package:equatable/equatable.dart';
 /// result ([Tape.pressUnit]) and the rules' answers
 /// ([DeterministicRules.answersFor]) — so the error marks a caller that
 /// skipped the gate.
+///
+/// An angle in decimal degrees keeps the zeros of its two decimals (90.00°,
+/// 53.10°), so that a right angle says how exact it is. Below 1° it shows
+/// two significant digits, up to six decimals (0.0057°), and an angle that
+/// would read 90.00° without being 90° gets one decimal more at a time, up to
+/// six (89.9999°; number display rules of 17 December 2026, part N8). A
+/// percent of slope shows two decimals without end zeros, 8.33% and 7%, and
+/// two significant digits below 1% (part N7).
 ///
 /// The formatter is a value over its preferences: a bloc keeps one per
 /// preference state and two formatters with equal preferences render every
@@ -99,6 +107,10 @@ class QuantityFormatter extends Equatable {
 
   /// Millimetres in one inch, for stored sizes under Metric.
   static const double millimetresPerInch = 25.4;
+
+  /// The degrees of a right angle: a pitch this steep has no run to solve
+  /// from.
+  static const double rightAngle = 90;
 
   /// Seconds of arc in one degree.
   static const int secondsPerDegree = 3600;
@@ -719,8 +731,7 @@ class QuantityFormatter extends Equatable {
   }
 
   String _angle(Angle value, bool group, int typed) => switch (value.spelling) {
-    AngleSpelling.degrees =>
-      '${_numbers.write(value.degrees, DecimalRules.degrees, typedDecimals: typed, groupThousands: group)}°',
+    AngleSpelling.degrees => '${_decimalDegrees(value.degrees, group, typed)}°',
     AngleSpelling.degreesMinutesSeconds => _degreesMinutesSeconds(
       value.degrees,
       group,
@@ -753,6 +764,30 @@ class QuantityFormatter extends Equatable {
     group: group,
   );
 
+  String _decimalDegrees(double degrees, bool group, int typed) {
+    // TODO: [CA-1639] Say an angle that six decimals cannot tell from 0° or
+    // 90° in words: 0.00000001° reads 0.00° now, and 89.99999999° 90.00°.
+    // https://ripplearc.youtrack.cloud/issue/CA-1639
+    final writable = _GuardedNumberFormatter.writable(degrees);
+    var decimals = math.max(typed, DecimalRules.degrees.decimals);
+    while (decimals < DecimalRules.mostDegreeDecimals &&
+        _readsRightAngle(writable, decimals)) {
+      decimals++;
+    }
+    return _numbers.write(
+      writable,
+      DecimalRules.degrees,
+      typedDecimals: decimals,
+      groupThousands: group,
+    );
+  }
+
+  bool _readsRightAngle(double degrees, int decimals) =>
+      _numbers
+          .round(degrees, DecimalRules.degrees, typedDecimals: decimals)
+          .abs() ==
+      rightAngle;
+
   double _rise(Angle value) => math.tan(value.degrees * math.pi / 180);
 
   String _riseInInches(double inches, bool group) {
@@ -769,12 +804,6 @@ class QuantityFormatter extends Equatable {
     }
     return '$sign${_wholeNumber(whole.toDouble(), group)}${fraction.text}';
   }
-
-  /// An angle in decimal degrees to [decimals] places, ungrouped, for the
-  /// angle drawer (rule 4.16): 0.000573° to 3 decimals is 0.001°, and
-  /// 89.99993° to 4 is 89.9999°. The display keeps [DecimalRules.degrees].
-  String formatDegrees(Angle angle, {required int decimals}) =>
-      '${_numbers.write(angle.degrees, DecimalRules.fixed(decimals))}°';
 
   /// An angle as degrees, minutes and seconds with the seconds to
   /// [secondsDecimals] places, ungrouped, for the angle drawer (rule 4.16):
@@ -795,6 +824,10 @@ class QuantityFormatter extends Equatable {
     bool group, {
     int secondsDecimals = 0,
   }) {
+    // TODO: [CA-1639] Give the seconds decimals where whole ones would read
+    // exactly 0° or 90°: 89.99994° reads 90°00'00" now.
+    // https://ripplearc.youtrack.cloud/issue/CA-1639
+
     // The seconds are counted in units of the last decimal, so that a
     // rounding that reaches 60 carries into the minutes.
     final scale = math.pow(10, secondsDecimals).toDouble();
