@@ -459,7 +459,9 @@ class CalculatorState extends Equatable {
   /// when the display reads anything else, a count that names no size
   /// included.
   ({Trade trade, PieceSize size})? get countOnDisplay {
-    if (_chipRead case ResultChip(:final key, size: final size?)) {
+    if (_chipRead
+        case ResultChip(:final key, size: final size?) ||
+            ErrorChip(answer: ResultChip(:final key, size: final size?))) {
       for (final trade in Trade.values) {
         if (trade.resultKey == key) return (trade: trade, size: size);
       }

@@ -107,7 +107,7 @@
             <mutation text="chips.reversed.skip(acceptedCounts.length + 1).firstOrNull;"/>
         </regex>
 
-        <regex pattern="if\s+\(isACoveredAreaKey\(result\.key\)\)\s+\{\s+return\s+_withinTheEdit\(_coveredAgain\(result\),\s+closesTheEdit:\s+closesTheEdit\);\s+\}" dotAll="true" id="tape_trade_key.rebuild.not_made_again.repaired">
+        <regex pattern="if\s+\(isACoveredAreaKey\(result\.key\)\)\s+\{\s+return\s+_withinTheEdit\(\s*_coveredAgain\(result\),\s+closesTheEdit:\s+closesTheEdit,\s*\);\s+\}" dotAll="true" id="tape_trade_key.rebuild.not_made_again.repaired">
             <mutation text=""/>
         </regex>
     </rules>

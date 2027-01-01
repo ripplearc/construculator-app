@@ -22,7 +22,7 @@
         <regex pattern="_recosted\(result, rate\),\s*closesTheEdit: closesTheEdit," dotAll="true" id="tape_cost.rebuild.not_recosted.repaired">
             <mutation text="result, closesTheEdit: closesTheEdit,"/>
         </regex>
-        <regex pattern="_reweighed\(result, density\),\s*closesTheEdit: closesTheEdit," dotAll="true" id="tape_cost.weight_dropped_by_an_edit.repaired">
+        <regex pattern="_reweighed\(result, density, wasTooLarge: wasTooLarge\),\s*closesTheEdit: closesTheEdit," dotAll="true" id="tape_cost.weight_dropped_by_an_edit.repaired">
             <mutation text="result, closesTheEdit: closesTheEdit,"/>
             <mutation text="null, closesTheEdit: closesTheEdit,"/>
         </regex>
@@ -41,7 +41,7 @@
         <!-- RULE CA-1571: a weight or a cost that an edit takes over the limit
              goes, a weight that only a setting carried there is Too large, or
              a weight that is Too large hides the volume (rows 803 and 804) -->
-        <regex pattern="\[final made\]\s*when _inTheReadingOf\(weight, made\.weight\) == weight\.value =&gt;\s*weight," dotAll="true" id="tape_cost.weight_over_the_limit_by_a_setting">
+        <regex pattern="\[final made\]\s*when !wasTooLarge &amp;&amp;\s*_inTheReadingOf\(weight, made\.weight\) == weight\.value =&gt;\s*weight," dotAll="true" id="tape_cost.weight_over_the_limit_by_a_setting">
             <mutation text=""/>
         </regex>
         <regex pattern="\[final made\] =&gt; _orTooLarge\(\s*ResultChip\(\s*key: weight\.key,(.*?)density: density,\s*\),\s*\)," dotAll="true" id="tape_cost.weight_over_the_limit_lands">

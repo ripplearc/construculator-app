@@ -596,6 +596,16 @@ void main() {
         ]);
       });
 
+      test('at the size its pill was edited to while the count read Too '
+          'large (row 522)', () {
+        final tooLarge = press(
+          countedAt(accepted(sides, 'Area'), const [sheet]),
+          over,
+        );
+        final resized = changed(tooLarge.withLastCountAt(longSheet));
+        expect(countsOn(press(resized, back)), [('555,555.50', longSheet)]);
+      });
+
       test('nothing is named as removed, and the count keeps the last answer '
           'shown while the side is open', () {
         final open = press(

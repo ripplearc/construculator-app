@@ -360,8 +360,9 @@ void main() {
         final tooLarge = await over;
         expect(tooLarge.chipsList, hasLength(4));
         expect(tooLarge.toast, isNull);
+        expect(saysTheSize(tooLarge, '48in x 96in'), isTrue);
         final back = bloc.stream.firstWhere(
-          (state) => state.countOnDisplay != null,
+          (state) => state.countOnDisplay != null && !state.valueReadsTooLarge,
         );
         bloc.add(const CalculatorChipTapped(1));
         backspace(8);
@@ -376,6 +377,59 @@ void main() {
         );
         expect(saysTheSize(bloc.state, '48in x 96in'), isTrue);
         expect(bloc.state.toast, isNull);
+      },
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'a count that a smaller size takes over the limit keeps its "Sheet '
+      'size" button, and the size typed back brings the count back (CA-1571; '
+      'rule 4.7; decision tree row 522)',
+      build: calculatorBlocForTests,
+      act: (bloc) async {
+        type(bloc, '2 0 0 ft × 8 0 ft = [Drywal]');
+        final offered = await bloc.stream.firstWhere(
+          (state) => state.materialCounts.isNotEmpty,
+        );
+        final counted = bloc.stream.firstWhere(
+          (state) => state.countOnDisplay != null,
+        );
+        bloc.add(CalculatorSuggestionAccepted(offered.suggestions.first));
+        expect((await counted).valueText, '500.00');
+
+        final over = bloc.stream.firstWhere(
+          (state) => state.valueReadsTooLarge,
+        );
+        bloc.add(const CalculatorSizePillEdited(['1/16Inch', '1/16Inch']));
+        final tooLarge = await over;
+        expect(saysTheSize(tooLarge, '0.06in x 0.06in'), isTrue);
+
+        final back = bloc.stream.firstWhere(
+          (state) => !state.valueReadsTooLarge,
+        );
+        bloc.add(const CalculatorSizePillEdited(['48Inch', '96Inch']));
+        await back;
+      },
+      verify: (bloc) {
+        expect(bloc.state.valueText, '500.00');
+        expect(bloc.state.labelKeyId, Trade.drywall.resultKey);
+        expect(saysTheSize(bloc.state, '48in x 96in'), isTrue);
+        expect(bloc.state.toast, isNull);
+      },
+    );
+
+    test(
+      'a Too large answer that is no count has no size button (CA-1571)',
+      () {
+        final sides = pressed(
+          '[Length] 9 9 9 9 9 9 9 ft [Width] 9 9 9 9 9 9 9 ft',
+        );
+        final area = const DeterministicRules()
+            .answersFor(sides.namedValues)
+            .first;
+        final landed = sides.landAnswer('Area', area.value) as TapeChanged;
+
+        expect(tapeState(landed.tape).valueReadsTooLarge, isTrue);
+        expect(tapeState(landed.tape).countOnDisplay, isNull);
       },
     );
 

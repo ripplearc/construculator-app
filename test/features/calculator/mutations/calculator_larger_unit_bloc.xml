@@ -13,6 +13,11 @@
             <mutation text=""/>
         </regex>
 
+        <!-- RULE CA-1571: a Too large count loses its "Sheet size" button -->
+        <regex pattern="case ResultChip\(:final key, size: final size\?\) \|\|\s*ErrorChip\(answer: ResultChip\(:final key, size: final size\?\)\)\)" dotAll="true" id="calculator_state.count_on_display.too_large">
+            <mutation text="case ResultChip(:final key, size: final size?))"/>
+        </regex>
+
         <!-- RULE CA-1571: the value row under Too large reads Error -->
         <regex pattern="ErrorChip\(error: CalculationError\.outOfRange\) =&gt; true," dotAll="true" id="calculator_state.value.too_large_reads_error">
             <mutation text=""/>
@@ -34,7 +39,7 @@
         </regex>
 
         <!-- RULE CA-1571: the card of a named answer above the limit writes the typed sides instead, or says the answer was carried forward -->
-        <regex pattern="case\s+ErrorChip\(:final\s+error,\s*answer:\s*ResultChip\(:final\s+key\)\):\s*return\s+CalculatorSavedToHistoryToast\(\s*resultKey:\s*key,\s*resultText:\s*null,\s*error:\s*error,\s*carriedForward:\s*bankedCarriedForward,\s*\);" dotAll="true" id="calculator_state.card.named_answer">
+        <regex pattern="case\s+ErrorChip\(:final\s+error,\s*answer:\s*ResultChip\(:final\s+key\)\):\s*return\s+CalculatorSavedToHistoryToast\(\s*resultKey:\s*key,\s*resultText:\s*null,\s*error:\s*error,\s*carriedForward:\s*carriedForward,\s*\);" dotAll="true" id="calculator_state.card.named_answer">
             <mutation text=""/>
             <mutation text="case ErrorChip(:final error, answer: ResultChip(:final key)): return CalculatorSavedToHistoryToast( resultKey: key, resultText: null, error: error, carriedForward: true, );"/>
         </regex>

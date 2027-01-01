@@ -3428,7 +3428,9 @@ class Tape extends Equatable {
   /// area to zero or less. `null` when the tape does not end on a count that
   /// carries a size.
   TapeOutcome? withLastCountAt(PieceSize size) {
-    if (chips.lastOrNull case ResultChip(size: _?) && final count) {
+    if (chips.lastOrNull
+        case final ResultChip count || ErrorChip(answer: final count?)
+        when count.size != null) {
       final recount = _recounted(count, size);
       return _changed(
         _with([...chips.sublist(0, chips.length - 1), ?recount]),
@@ -4136,7 +4138,7 @@ class Tape extends Equatable {
       );
     }
     if (error.answer case final answer?) {
-      return _rebuilt(answer, closesTheEdit: closesTheEdit);
+      return _rebuilt(answer, closesTheEdit: closesTheEdit, wasTooLarge: true);
     }
     return _withinTheEdit(
       _rebuiltCalcError(error, closesTheEdit: closesTheEdit),
@@ -4220,7 +4222,11 @@ class Tape extends Equatable {
         _ => false,
       };
 
-  TapeChip? _rebuilt(ResultChip result, {required bool closesTheEdit}) {
+  TapeChip? _rebuilt(
+    ResultChip result, {
+    required bool closesTheEdit,
+    bool wasTooLarge = false,
+  }) {
     if (TrigFunction.values.any((function) => _isAnswerOf(result, function))) {
       final rebuilt = rebuiltTrigAnswer(result);
       if (rebuilt == null) return null;
@@ -4240,7 +4246,7 @@ class Tape extends Equatable {
     }
     if (result.density case final density?) {
       return _withinTheEdit(
-        _reweighed(result, density),
+        _reweighed(result, density, wasTooLarge: wasTooLarge),
         closesTheEdit: closesTheEdit,
       );
     }
@@ -4366,10 +4372,12 @@ class Tape extends Equatable {
     // at (rule 4.7: "recomputes in place"); with no area left to count, or an
     // area of zero or less, there is no count and the chip goes. Under an area
     // that is Too large the count is Too large too, and comes back with the
-    // area (rule 4.8; decision tree row 665).
+    // area, at the size asked for here (rule 4.8; decision tree row 665).
     final counted = chips.reversed.skip(acceptedCounts.length).firstOrNull;
     if (counted case ErrorChip(answer: _?)) {
-      return _tooLargeAsItsValue(count);
+      return _tooLargeAsItsValue(
+        ResultChip(key: count.key, value: count.value, size: size),
+      );
     }
     final area = _finishedAreaIn(counted);
     final trade = Trade.values
@@ -4384,6 +4392,9 @@ class Tape extends Equatable {
     };
   }
 
+  // TODO: [CA-1754] Show a dash when the line before this one is over the
+  // limit, or is zero or less. This line then has no value of its own.
+  // https://ripplearc.youtrack.cloud/issue/CA-1754
   static ErrorChip _tooLargeAsItsValue(ResultChip answer) => ErrorChip(
     CalculationError.outOfRange,
     replacesAResult: true,
@@ -4426,7 +4437,11 @@ class Tape extends Equatable {
     };
   }
 
-  TapeChip? _reweighed(ResultChip weight, NamedDensity density) {
+  TapeChip? _reweighed(
+    ResultChip weight,
+    NamedDensity density, {
+    required bool wasTooLarge,
+  }) {
     // A weight is made again from the volume before it, as a cost is priced
     // again (rules 4.7 and 4.8), as the material it was weighed as and in
     // the unit a unit key read it in; with no volume left before it, or with
@@ -4434,7 +4449,8 @@ class Tape extends Equatable {
     // or one of a volume that is Too large, stays as Too large and comes back
     // with the next edit (rule 4.8; decision tree row 804). A weight that the
     // edit does not change stays as it is, also when only a new System of
-    // units carried it above the limit.
+    // units carried it above the limit, but one that read Too large before
+    // the edit still does (Section 5.3).
     final weighed = pricedChip;
     if (weighed case ErrorChip(error: CalculationError.outOfRange)) {
       return _tooLargeAsItsValue(weight);
@@ -4454,7 +4470,9 @@ class Tape extends Equatable {
       system: preferences.system,
       isTyped: weighed is ValueChip,
     )) {
-      [final made] when _inTheReadingOf(weight, made.weight) == weight.value =>
+      [final made]
+          when !wasTooLarge &&
+              _inTheReadingOf(weight, made.weight) == weight.value =>
         weight,
       [final made] => _orTooLarge(
         ResultChip(

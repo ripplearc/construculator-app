@@ -54,10 +54,10 @@
         <regex pattern="readIn,\s*readInDimension,\s*size," dotAll="true" id="tape_edit_new_kind.result_chip.kind_not_in_equality">
             <mutation text="readIn, size,"/>
         </regex>
-        <regex pattern="trigKey,\s*readInDimension,\s*\];" dotAll="true" id="tape_edit_new_kind.error_chip.kind_not_in_equality">
-            <mutation text="trigKey, ];"/>
+        <regex pattern="trigKey,\s*readInDimension,\s*answer,\s*\];" dotAll="true" id="tape_edit_new_kind.error_chip.kind_not_in_equality">
+            <mutation text="trigKey, answer, ];"/>
         </regex>
-        <regex pattern="readInDimension: _kindReadIn\(rebuilt\)," dotAll="true" id="tape_edit_new_kind.error.kind_dropped_when_too_large">
+        <regex pattern="readInDimension: _kindReadIn\(answer\)," dotAll="true" id="tape_edit_new_kind.error.kind_dropped_when_too_large">
             <mutation text=""/>
         </regex>
     </rules>

@@ -22,8 +22,8 @@
 
         <!-- RULE T2b-1 (CA-1096; rule 4.7): a count that names no size is
              made again at the size asked for, or no count is -->
-        <regex pattern="case ResultChip\(size: _\?\) &amp;&amp; final count\) \{" dotAll="true" id="tape_edit.resize.count_without_a_size.repaired">
-            <mutation text="case final ResultChip count) {"/>
+        <regex pattern="case final ResultChip count \|\| ErrorChip\(answer: final count\?\)\s*when count\.size != null\) \{" dotAll="true" id="tape_edit.resize.count_without_a_size.repaired">
+            <mutation text="case final ResultChip count || ErrorChip(answer: final count?)) {"/>
         </regex>
 
         <!-- RULE T2b-2: the count made again is put after the old one, or

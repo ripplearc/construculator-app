@@ -91,7 +91,7 @@
         <regex pattern="answer:\s*_isANamedAnswer\(answer\.key\)\s*\?\s*answer\s*:\s*null," dotAll="true" id="larger_unit_move.answer_forgotten">
             <mutation text=""/>
         </regex>
-        <regex pattern="if\s*\(error\.answer\s+case\s+final\s+answer\?\)\s*\{\s*return\s+_rebuilt\(answer,\s*closesTheEdit:\s*closesTheEdit\);\s*\}" dotAll="true" id="larger_unit_move.answer_not_made_again">
+        <regex pattern="if\s*\(error\.answer\s+case\s+final\s+answer\?\)\s*\{\s*return\s+_rebuilt\(answer,\s*closesTheEdit:\s*closesTheEdit,\s*wasTooLarge:\s*true\);\s*\}" dotAll="true" id="larger_unit_move.answer_not_made_again">
             <mutation text=""/>
         </regex>
 
@@ -99,7 +99,7 @@
         <regex pattern="readIn:\s*result\.readIn,\s*\),\s*\),\s*closesTheEdit:\s*closesTheEdit,\s*\);\s*\}\s*\}\s*if\s*\(DeterministicRules\.isPitchKey\(result\.key\)\)\s*\{" dotAll="true" id="larger_unit_move.open_edit_answer">
             <mutation text="readIn: result.readIn, ), ), closesTheEdit: true, ); } } if (DeterministicRules.isPitchKey(result.key)) {"/>
         </regex>
-        <regex pattern="return\s+_withinTheEdit\(_coveredAgain\(result\),\s*closesTheEdit:\s*closesTheEdit\);" dotAll="true" id="larger_unit_move.open_edit_covered_area">
+        <regex pattern="return\s+_withinTheEdit\(\s*_coveredAgain\(result\),\s*closesTheEdit:\s*closesTheEdit,\s*\);" dotAll="true" id="larger_unit_move.open_edit_covered_area">
             <mutation text="return _coveredAgain(result);"/>
         </regex>
         <regex pattern="return\s+_withinTheEdit\(\s*_recounted\(result,\s*size\),\s*closesTheEdit:\s*closesTheEdit,\s*\);" dotAll="true" id="larger_unit_move.open_edit_count">
@@ -110,10 +110,11 @@
         <regex pattern="if\s*\(counted\s+case\s+ErrorChip\(answer:\s*_\?\)\)\s*\{" dotAll="true" id="larger_unit_move.count_goes_with_its_area">
             <mutation text="if (false) {"/>
         </regex>
-        <regex pattern="return _tooLargeAsItsValue\(count\);" dotAll="true" id="larger_unit_move.count_under_a_too_large_area">
+        <regex pattern="return _tooLargeAsItsValue\(\s*ResultChip\(key: count\.key, value: count\.value, size: size\),\s*\);" dotAll="true" id="larger_unit_move.count_under_a_too_large_area">
             <mutation text="return const ErrorChip(CalculationError.outOfRange, replacesAResult: true);"/>
-            <mutation text="return ErrorChip(CalculationError.dimensionError, replacesAResult: true, answer: count);"/>
-            <mutation text="return ErrorChip(CalculationError.outOfRange, answer: count);"/>
+            <mutation text="return ErrorChip(CalculationError.dimensionError, replacesAResult: true, answer: ResultChip(key: count.key, value: count.value, size: size));"/>
+            <mutation text="return ErrorChip(CalculationError.outOfRange, answer: ResultChip(key: count.key, value: count.value, size: size));"/>
+            <mutation text="return _tooLargeAsItsValue(count);"/>
         </regex>
 
         <!-- RULE CA-1571: the last value a Too large named answer was made of cannot be removed -->
@@ -122,8 +123,8 @@
         </regex>
 
         <!-- RULE CA-1571: a Too large count takes its area and its table with it -->
-        <regex pattern="final\s+ResultChip\s+count\s*\|\|\s*ErrorChip\(answer:\s*final\s+count\?\)\s*when" dotAll="true" id="larger_unit_move.too_large_count_not_a_count">
-            <mutation text="final ResultChip count when"/>
+        <regex pattern="final\s+ResultChip\s+count\s*\|\|\s*ErrorChip\(answer:\s*final\s+count\?\)\s*when\s+Trade" dotAll="true" id="larger_unit_move.too_large_count_not_a_count">
+            <mutation text="final ResultChip count when Trade"/>
         </regex>
 
         <!-- RULE CA-1571: a unit picked by a unit tap cannot show the answer: it stays over the limit there, or no unit of its system is tried -->
@@ -250,6 +251,16 @@
         <regex pattern="return RateUnit\.of\(shown\) == null \? asMade : shown;" dotAll="true" id="larger_unit_move.cost_on_screen">
             <mutation text="return asMade;"/>
             <mutation text="return shown;"/>
+        </regex>
+
+        <!-- RULE CA-1571: a weight that is Too large turns into its raw number when the chip before it is opened and sealed with no change -->
+        <regex pattern="when !wasTooLarge &amp;&amp;\s*_inTheReadingOf\(weight, made\.weight\) == weight\.value =&gt;" dotAll="true" id="larger_unit_move.too_large_weight_turns_into_its_number">
+            <mutation text="when _inTheReadingOf(weight, made.weight) == weight.value =&gt;"/>
+        </regex>
+
+        <!-- RULE CA-1571: a count that is Too large cannot be made again at another size (row 522) -->
+        <regex pattern="case final ResultChip count \|\| ErrorChip\(answer: final count\?\)\s*when count\.size != null\) \{" dotAll="true" id="larger_unit_move.too_large_count_keeps_its_size">
+            <mutation text="case final ResultChip count when count.size != null) {"/>
         </regex>
     </rules>
 

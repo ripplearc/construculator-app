@@ -264,6 +264,57 @@ void main() {
       expect(texts(edited), ['(199999yd)', 'Calc599997ft 0in']);
     });
 
+    group('a weight an edit took over the limit still reads Too large when '
+        'the chip before it is opened and sealed with no change (CA-1571; '
+        'Section 5.3)', () {
+      const concrete = NamedDensity(name: 'concrete', poundsPerCubicYard: 4050);
+
+      Tape tooHeavy() {
+        final volume = press(const Tape(), '9 0 0 0 0 0 0 yd yd yd × 1 =');
+        final weight = const Trades().weightsFor(
+          (volume.chips.last as ResultChip).value as Volume,
+          [concrete],
+          system: MeasurementSystem.imperial,
+        ).single;
+        final weighed = changed(
+          volume.landAnswer(
+            MaterialWeight.key,
+            weight.weight,
+            density: concrete,
+          ),
+        );
+        expect(texts(weighed).last, 'Weight18,225,000 ton');
+        return press(weighed, 'tap:1 . 1 1 tap:1');
+      }
+
+      for (final (name, seal) in const [
+        ('a second tap', 'tap:1'),
+        ('=', '='),
+      ]) {
+        test('sealed with $name', () {
+          final over = tooHeavy();
+          expect(texts(over).last, 'outOfRange');
+
+          final sealed = press(over, 'tap:1 $seal');
+
+          expect(sealed.editing, isNull);
+          expect(texts(sealed), [
+            '9000000yd³',
+            '×1.11',
+            'Calc9,990,000yd³',
+            'outOfRange',
+          ]);
+          expect(sealed.acceptedWeights.single.density, concrete);
+        });
+      }
+
+      test('and the number typed back brings the weight back', () {
+        final back = press(tooHeavy(), 'tap:1 tap:1 tap:1 ⌫ ⌫ ⌫ =');
+
+        expect(texts(back).last, 'Weight18,225,000 ton');
+      });
+    });
+
     test('= on a value above the limit in every unit, which only a tape saved '
         'before there was one holds, lands Too large (Section 5.3)', () {
       const saved = Tape(
