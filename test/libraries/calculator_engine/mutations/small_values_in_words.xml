@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CA-1639 and CA-1643: a tiny count, ratio and angle, and an angle a hair off 90°, read as words (number display rules of 17 December 2026, parts N8 and N9) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="=&gt;\s*_numberOrWords\(\s*value\.value,\s*decimals\s*==\s*null\s*\|\|\s*padsDecimals\s*\?\s*DecimalRules\.count\s*:\s*DecimalRules\.fixed\(decimals\),\s*'',\s*typed:\s*0,\s*group:\s*groupThousands,\s*\)," dotAll="true" id="quantity_formatter.words.scalar">
+            <mutation text="=&gt; _numbers.write( value.value, decimals == null || padsDecimals ? DecimalRules.count : DecimalRules.fixed(decimals), groupThousands: groupThousands, ),"/>
+            <mutation text="=&gt; _numberOrWords( value.value, decimals == null || padsDecimals ? DecimalRules.count : DecimalRules.fixed(decimals), '', typed: 0, group: false, ),"/>
+        </regex>
+
+        <regex pattern="if\s*\(degrees\s*&gt;\s*0\s*&amp;&amp;\s*isNotRightAngle\s*&amp;&amp;\s*_readsRightAngle\(degrees,\s*decimals\)\)\s*\{" dotAll="true" id="quantity_formatter.words.over_a_right_angle">
+            <mutation text="if (isNotRightAngle &amp;&amp; _readsRightAngle(degrees, decimals)) {"/>
+            <mutation text="if (degrees &gt; 0 &amp;&amp; _readsRightAngle(degrees, decimals)) {"/>
+            <mutation text="if (degrees &gt; 0 &amp;&amp; isNotRightAngle &amp;&amp; degrees &lt; rightAngle &amp;&amp; _readsRightAngle(degrees, decimals)) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+
+        <regex pattern="DecimalNumberFormatter\.clean\(degrees\)\s*!=\s*rightAngle;" dotAll="true" id="quantity_formatter.words.float_noise">
+            <mutation text="degrees != rightAngle;"/>
+        </regex>
+
+        <regex pattern="if\s*\(degrees\s*!=\s*0\s*&amp;&amp;\s*_roundedDegrees\(degrees,\s*decimals\)\s*==\s*0\)\s*\{" dotAll="true" id="quantity_formatter.words.tiny_angle">
+            <mutation text="if (_roundedDegrees(degrees, decimals) == 0) {"/>
+            <mutation text="if (degrees &gt; 0 &amp;&amp; _roundedDegrees(degrees, decimals) == 0) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+
+        <regex pattern="'\$\{DecimalRules\.degrees\.smallestStep\}°',\s*negative:\s*degrees\s*&lt;\s*0," dotAll="true" id="quantity_formatter.words.tiny_angle_sign">
+            <mutation text="'${DecimalRules.degrees.smallestStep}°', negative: false,"/>
+        </regex>
+
+        <regex pattern="angle\.degrees,\s*false,\s*_degreeDecimals\(angle\.degrees,\s*typed\.countFor\(angle\)\)," dotAll="true" id="quantity_formatter.angle_number">
+            <mutation text="angle.degrees, true, _degreeDecimals(angle.degrees, typed.countFor(angle)),"/>
+            <mutation text="angle.degrees, false, _degreeDecimals(angle.degrees, typed.count),"/>
+            <mutation text="angle.degrees, false, _degreeDecimals(angle.degrees, 0),"/>
+        </regex>
+
+        <!-- Decision tree row 771: the seconds of an angle near 0° and near
+             90° get decimals, and every other angle whole seconds -->
+        <regex pattern="static const int mostSecondsDecimals = 6;" dotAll="true" id="quantity_formatter.seconds.most_decimals">
+            <mutation text="static const int mostSecondsDecimals = 5;"/>
+            <mutation text="static const int mostSecondsDecimals = 7;"/>
+        </regex>
+
+        <regex pattern="var\s*decimals\s*=\s*0;\s*while\s*\(decimals\s*&lt;\s*mostSecondsDecimals\s*&amp;&amp;" dotAll="true" id="quantity_formatter.seconds.first_decimal">
+            <mutation text="var decimals = 1; while (decimals &lt; mostSecondsDecimals &amp;&amp;"/>
+        </regex>
+
+        <regex pattern="if\s*\(size\s*==\s*0\s*\|\|\s*size\s*==\s*rightAngle\)\s*return\s*false;" dotAll="true" id="quantity_formatter.seconds.exact_angle">
+            <mutation text="if (size == 0) return false;"/>
+            <mutation text="if (size == rightAngle) return false;"/>
+        </regex>
+
+        <regex pattern="DecimalNumberFormatter\.clean\(degrees\)\.abs\(\);" dotAll="true" id="quantity_formatter.seconds.float_noise">
+            <mutation text="degrees.abs();"/>
+        </regex>
+
+        <regex pattern="return\s*shown\s*==\s*0\s*\|\|\s*shown\s*==\s*rightAngle\s*\*\s*secondsPerDegree\s*\*\s*_secondsScale\(decimals\);" dotAll="true" id="quantity_formatter.seconds.reads_zero_or_right">
+            <mutation text="return shown == 0;"/>
+            <mutation text="return shown == rightAngle * secondsPerDegree * _secondsScale(decimals);"/>
+        </regex>
+
+        <regex pattern="if\s*\(degrees\s*&gt;\s*0\)\s*return\s*overLargestAngle;" dotAll="true" id="quantity_formatter.seconds.over_a_right_angle">
+            <mutation text="return overLargestAngle;"/>
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="if\s*\(_secondsUnits\(degrees,\s*_secondsScale\(decimals\)\)\s*==\s*0\)\s*\{" dotAll="true" id="quantity_formatter.seconds.tiny_angle">
+            <mutation text="if (false) {"/>
+            <mutation text="if (true) {"/>
+        </regex>
+
+        <regex pattern="angle\.degrees,\s*false,\s*_secondsDecimals\(angle\.degrees\)," dotAll="true" id="quantity_formatter.seconds.angle_number">
+            <mutation text="angle.degrees, true, _secondsDecimals(angle.degrees),"/>
+            <mutation text="angle.degrees, false, 0,"/>
+        </regex>
+
+        <!-- Number test row 106: a count in words is priced as stored. The
+             copy of the rule in cost.xml, whose pattern no longer fits -->
+        <regex pattern="return shown == 0 \? stored : shown;" dotAll="true" id="cost.shown.stored_priced.repaired">
+            <mutation text="return shown;"/>
+            <mutation text="return stored;"/>
+            <mutation text="return shown == 0 &amp;&amp; quantity is! Scalar ? stored : shown;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="small_values_in_words" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/small_values_in_words_test.dart test/libraries/calculator_engine/units/cost_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

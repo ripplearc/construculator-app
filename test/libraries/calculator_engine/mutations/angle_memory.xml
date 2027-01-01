@@ -264,10 +264,6 @@
              nit 4): an angle a billionth off 0 or 90 is taken as exact
              again, 0 is not exact, or -90 is not a right angle. The decimals
              of the seconds and float noise near 90 are in angle_digits.xml -->
-        <regex pattern="if \(entry == null \|\|\s*_isZeroOrRightAngle\(angle\.degrees\) \|\|\s*!_readsZeroOrRightAngle\(entry\)\) \{" dotAll="true" id="angle_memory.drawer.seconds_exact">
-            <mutation text="if (entry == null || !_readsZeroOrRightAngle(entry)) {"/>
-            <mutation text="if (entry == null || _isZeroOrRightAngle(angle.degrees)) {"/>
-        </regex>
         <regex pattern="if \(_isZeroOrRightAngle\(angle\.degrees\) \|\| !_readsZeroOrRightAngle\(entry\)\) \{" dotAll="true" id="angle_memory.drawer.exact_exemption">
             <mutation text="if (!_readsZeroOrRightAngle(entry)) {"/>
             <mutation text="if (_isZeroOrRightAngle(angle.degrees)) {"/>

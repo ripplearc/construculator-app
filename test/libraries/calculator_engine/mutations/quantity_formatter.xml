@@ -80,14 +80,8 @@
 
         <!-- RULE 17: the angle is truncated to whole seconds instead of
              rounded, so 29.99999° reads 29°59'59" -->
-        <regex pattern="final\s+totalUnits\s+=\s+\(cleanUnits\s+\+\s+0\.5\)\.floorToDouble\(\);" dotAll="true" id="quantity_formatter.dms.truncate_seconds">
-            <mutation text="final totalUnits = cleanUnits.floorToDouble();"/>
-        </regex>
-
-        <!-- RULE 17b: the seconds become an int, which clamps at 2^63, so a
-             very large angle reads a different number in D:M:S -->
-        <regex pattern="final\s+totalUnits\s+=\s+\(cleanUnits\s+\+\s+0\.5\)\.floorToDouble\(\);" dotAll="true" id="quantity_formatter.dms.int_seconds_clamp">
-            <mutation text="final totalUnits = (cleanUnits + 0.5).floor().toDouble();"/>
+        <regex pattern="return\s+\(cleanUnits\s+\+\s+0\.5\)\.floorToDouble\(\);" dotAll="true" id="quantity_formatter.dms.truncate_seconds">
+            <mutation text="return cleanUnits.floorToDouble();"/>
         </regex>
 
         <!-- RULE 17c: the whole degrees keep the seconds' remainder, so
@@ -169,7 +163,7 @@
 
         <!-- RULE 22: the spelling is ignored and a D:M:S angle reads in
              degrees -->
-        <regex pattern="AngleSpelling\.degreesMinutesSeconds =&gt; _degreesMinutesSeconds\(\s*value\.degrees,\s*group,?\s*\)," dotAll="true" id="quantity_formatter.angle.ignore_spelling">
+        <regex pattern="AngleSpelling\.degreesMinutesSeconds =&gt; _secondsOrWords\(\s*value\.degrees,\s*group,?\s*\)," dotAll="true" id="quantity_formatter.angle.ignore_spelling">
             <mutation text="AngleSpelling.degreesMinutesSeconds =&gt; '${_numbers.write(value.degrees, DecimalRules.degrees, groupThousands: group)}°',"/>
         </regex>
         <!-- RULE: a length near the limit throws in a metric rendering

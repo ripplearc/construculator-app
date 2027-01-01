@@ -205,8 +205,8 @@ void main() {
 
     test('a sheet count is priced by the count it shows, never by the stored '
         'fraction: 5.63 sheets are \$81.64 (row 468), 1.5625 sheets cost '
-        '1.56 (row 464), 0.0031 sheets cost \$0.04, and a count that shows 0 '
-        'costs \$0.00 (row 467)', () {
+        '1.56 (row 464), 0.0031 sheets cost \$0.04 (row 467), and a count '
+        'in words is priced as stored (number test row 106)', () {
       expect(priced(const Scalar(5.625), isSheetCount: true), '\$81.64');
       final tenDollars = [const CostRate(unit: RateUnit.sheet, dollars: 10)];
       expect(
@@ -218,7 +218,7 @@ void main() {
         '\$15.60',
       );
       expect(priced(const Scalar(0.003125), isSheetCount: true), '\$0.04');
-      expect(priced(const Scalar(0.00003), isSheetCount: true), '\$0.00');
+      expect(priced(const Scalar(0.00003), isSheetCount: true), '<\$0.01');
       expect(priced(const Scalar(5.625)), 'no cost');
     });
 

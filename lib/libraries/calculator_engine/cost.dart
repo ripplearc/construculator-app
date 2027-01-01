@@ -155,7 +155,8 @@ final class CostRate extends Equatable {
 /// the rate of that unit (rule 4.15: "A unit tap never changes the cost"):
 /// 2ft³ keeps its cost once the Yards key writes it as 0.074yd³ (row 624,
 /// Case 4), and 450ft³ that lands as 16.67yd³ is priced in yd³. A count that
-/// shows 0.00 costs \$0.00 (row 467: "0.00 is a number, not words").
+/// reads "Under 0.0001" is priced as stored, as every value shown in words is
+/// (number test row 106).
 final class MaterialCost extends Equatable {
   /// The key the strip labels the offer and the accepted cost by.
   static const String key = 'Cost';
@@ -269,7 +270,7 @@ final class MaterialCost extends Equatable {
   /// [QuantityFormatter.acresAsWritten] for one in acres,
   /// [QuantityFormatter.volumeOrCountAsWritten] for the rest). An amount that
   /// rounds to 0.00 is shown in words, not as a number, so it is priced as
-  /// stored — except a count, which shows 0.00 and costs \$0.00.
+  /// stored.
   double get shownAmount {
     final conversion = _rateUnitsPerUnitOnScreen;
     return _amountOnScreen * conversion.numerator / conversion.denominator;
@@ -344,7 +345,7 @@ final class MaterialCost extends Equatable {
         typedDecimals: decimals,
       ),
     };
-    return shown == 0 && quantity is! Scalar ? stored : shown;
+    return shown == 0 ? stored : shown;
   }
 
   Rational get _rateUnitsPerUnitOnScreen {

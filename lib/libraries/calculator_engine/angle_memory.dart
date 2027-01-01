@@ -13,7 +13,10 @@ import 'package:equatable/equatable.dart';
 /// Which end of the drawer's six decimals an angle fell past (rule 4.16):
 /// it reads 0 or 90 at six decimals and is not 0 or 90, so the drawer shows
 /// it as "Under 0.000001°" or "Over 89.999999°" rather than a number that
-/// lies. The words are the screen's; the engine says only which.
+/// lies. [QuantityFormatter.format] writes the same words for a result, so
+/// a screen should take them from there. This enum says only which limit.
+/// An angle below zero keeps its value, and the screen writes "Below zero"
+/// for one that reads 0, as the result does.
 enum AngleDrawerLimit {
   /// Its size is above 0 and under 0.000001°, so it reads 0 at six
   /// decimals.
@@ -230,12 +233,8 @@ class AngleMemory extends Equatable {
     );
   }
 
-  /// The most decimals the seconds of a D:M:S angle get before the drawer
-  /// names a limit instead.
-  static const int mostSecondsDecimals = 6;
-
   /// The entry the drawer files an angle answer as (rule 4.16). In degrees
-  /// it is the text [QuantityFormatter.format] writes for the answer, so the
+  /// it is the number [QuantityFormatter.formatAngleNumber] writes, so the
   /// drawer and the result read the same (ASIN 0.00001 files as 0.00057°,
   /// ACOS 0.00001 as 89.999°, Pitch 9999999 Inch as 89.9999°). A D:M:S
   /// answer keeps its three fields, and when it would read 0 or 90 without
@@ -243,28 +242,17 @@ class AngleMemory extends Equatable {
   /// (0.00001° files as 0°00'00.04", 89.99999° as 89°59'59.96"). An angle
   /// that still reads 0 or 90 at six decimals keeps that spelling and names
   /// the [AngleDrawerLimit] it fell past, "Under 0.000001°" or "Over
-  /// 89.999999°". The angle is cleaned of float noise first, so
-  /// 89.999999999999° is 90°, while ASIN 0.00000000001 is 5.7e-10° and not 0.
-  /// `null` for a spelling the formatter does not write as a plain number or
-  /// a D:M:S angle.
+  /// 89.999999°"; the value keeps its sign, and the screen writes "Below
+  /// zero" for a negative one that reads 0. The angle is cleaned of float
+  /// noise first, so 89.999999999999° is 90°, while ASIN 0.00000000001 is
+  /// 5.7e-10° and not 0. `null` for a spelling the formatter does not write as
+  /// a plain number or a D:M:S angle.
   static ({EntryBuffer entry, AngleDrawerLimit? limit})? spelledForDrawer(
     Angle angle, {
     required QuantityFormatter formatter,
     TypedDecimals typed = TypedDecimals.none,
   }) {
-    final entry = switch (angle.spelling) {
-      AngleSpelling.degreesMinutesSeconds => _spelledToTheSecond(
-        angle,
-        formatter,
-      ),
-      AngleSpelling.degrees ||
-      AngleSpelling.risePerFoot ||
-      AngleSpelling.grade => spelledAnswer(
-        angle,
-        formatter: formatter,
-        typed: typed,
-      ),
-    };
+    final entry = spelledAnswer(angle, formatter: formatter, typed: typed);
     if (entry == null) return null;
     if (_isZeroOrRightAngle(angle.degrees) || !_readsZeroOrRightAngle(entry)) {
       return (entry: entry, limit: null);
@@ -277,24 +265,6 @@ class AngleMemory extends Equatable {
     );
   }
 
-  static EntryBuffer? _spelledToTheSecond(
-    Angle angle,
-    QuantityFormatter formatter,
-  ) {
-    EntryBuffer? entry;
-    for (var decimals = 0; decimals <= mostSecondsDecimals; decimals++) {
-      entry = _spelled(
-        formatter.formatDegreesMinutesSeconds(angle, secondsDecimals: decimals),
-      );
-      if (entry == null ||
-          _isZeroOrRightAngle(angle.degrees) ||
-          !_readsZeroOrRightAngle(entry)) {
-        break;
-      }
-    }
-    return entry;
-  }
-
   static const double _halfOfARightAngle = 45;
 
   static bool _readsZeroOrRightAngle(EntryBuffer entry) =>
@@ -305,7 +275,7 @@ class AngleMemory extends Equatable {
     return size == 0 || size == QuantityFormatter.rightAngle;
   }
 
-  /// The entry an angle answer reads as, taken off [formatter]'s own text
+  /// The entry an angle answer reads as, taken off [formatter]'s own number
   /// (53.13, or 31°26'56" for an answer spelled that way), the one the
   /// drawer files and the one the D:M:S key converts a recalled angle to
   /// in place, so that the two can never split an angle differently.
@@ -315,7 +285,7 @@ class AngleMemory extends Equatable {
     Angle angle, {
     required QuantityFormatter formatter,
     TypedDecimals typed = TypedDecimals.none,
-  }) => _spelled(formatter.format(angle, groupThousands: false, typed: typed));
+  }) => _spelled(formatter.formatAngleNumber(angle, typed: typed));
 
   AngleMemory _withFront(RememberedAngle angle) =>
       AngleMemory.of([angle, ...remembered]);
