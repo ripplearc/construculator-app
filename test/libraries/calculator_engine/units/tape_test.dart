@@ -517,13 +517,13 @@ void main() {
         ]);
       });
 
-      test('a first value that writes above the limit stays Too large '
-          'through every step after it, and = lands the error chip', () {
+      test('a first value that writes above the limit in the largest unit '
+          'stays Too large through every step after it, and = lands the '
+          'error chip', () {
         const tooLarge = ErrorChip(CalculationError.outOfRange);
         for (final keys in [
-          '1 9 9 9 9 9 9 9 . 6 mm + 1 mm + 1 mm',
-          '1 9 9 9 9 9 9 9 ft 1 1 . 9 9 in + 1 in + 1 in',
-          '1 9 9 9 9 9 9 9 . 5 ft 1 2 in + 1 in',
+          '1 9 9 9 9 9 9 9 . 9 9 yd 1 ft + 1 in + 1 in',
+          '1 9 9 9 9 9 9 9 . 9 9 yd 1 ft + 9 ft',
         ]) {
           final chain = press(const Tape(), keys);
           expect(chain.runningTotal, isA<ChainFailed>(), reason: keys);
@@ -533,22 +533,21 @@ void main() {
 
       test('a number typed at the limit is a value, not Too large, while '
           'the number it writes is under the limit, and a step that writes '
-          'above it is Too large', () {
+          'above it lands in yards (CA-1571)', () {
         final typed = press(const Tape(), '1 9 9 9 9 9 9 9 . 9 9 ft');
         expect(typed.runningTotal, isA<ChainValue>());
         expect(typed.pressEquals(), isA<TapeRefused>());
         final stepUp = press(const Tape(), '1 9 9 9 9 9 9 9 . 9 9 ft + 1 ft');
-        expect(
-          press(stepUp, '=').chips.last,
-          const ErrorChip(CalculationError.outOfRange),
-        );
+        final landed = press(stepUp, '=').chips.last as ResultChip;
+        expect(const QuantityFormatter().format(landed.value), '6,666,667yd');
       });
 
-      test('R9 (review of 18 Nov, B13): Too large is decided by the number '
+      test('R9 (review of 18 Nov, B13): the limit is decided by the number '
           'the screen writes (Section 5.3, doc edit #83): 19999999ft '
           '11.95in writes 19999999ft 11-15/16in and computes, while '
           '19999999.6mm and 19999999.99mm write 20,000,000mm, and '
-          '19999999.99in writes 20,000,000in at 1/16in', () {
+          '19999999.99in writes 20,000,000in at 1/16in, so those move to a '
+          'larger unit (CA-1571)', () {
         const formatter = QuantityFormatter();
         final compound = press(const Tape(), '1 9 9 9 9 9 9 9 ft 1 1 . 9 5 in');
         expect(compound.runningTotal, isA<ChainValue>());
@@ -559,17 +558,17 @@ void main() {
           formatter.format((times.chips.last as ResultChip).value),
           '19999999ft 11-15/16in',
         );
-        for (final keys in [
-          '1 9 9 9 9 9 9 9 . 6 mm',
-          '1 9 9 9 9 9 9 9 . 9 9 mm',
-          '1 9 9 9 9 9 9 9 . 9 9 in',
+        for (final (keys, text) in [
+          ('1 9 9 9 9 9 9 9 . 6 mm', '20,000m'),
+          ('1 9 9 9 9 9 9 9 . 9 9 mm', '20,000m'),
+          ('1 9 9 9 9 9 9 9 . 9 9 in', '1666666ft 8in'),
         ]) {
           expect(
             press(const Tape(), keys).runningTotal,
-            isA<ChainFailed>().having(
-              (failed) => failed.error,
-              'error',
-              CalculationError.outOfRange,
+            isA<ChainValue>().having(
+              (total) => formatter.format(formatter.asOffered(total.value)),
+              'text',
+              text,
             ),
             reason: keys,
           );

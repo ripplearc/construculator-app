@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR LARGER UNIT (STATE) MUTATION TESTING -->
+    <!-- Target: a value above 19,999,999.99, in its larger unit or Too large (CA-1571). Runs only their own test file. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1571: the value row under Too large reads Error -->
+        <regex pattern="ErrorChip\(error: CalculationError\.outOfRange\) =&gt; true," dotAll="true" id="calculator_state.value.too_large_reads_error">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1571: the amount of a percent wears the unit of the moved
+             total, or stays in one that cannot show it -->
+        <regex pattern="\(final\s+Area\s+amount,\s*Area\(:final\s+unit\)\)\s*=&gt;\s*amount\.spelledIn\(unit\)," dotAll="true" id="calculator_state.tip.area_in_its_own_unit">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="amount:\s*_offeredText\(_tipAmount\(value,\s*offered\)\)," dotAll="true" id="calculator_state.tip.amount_over_the_limit">
+            <mutation text="amount: formatter.format(_tipAmount(value, offered)),"/>
+        </regex>
+
+        <!-- RULE CA-1571: a percent of a weight wears the unit it was typed in -->
+        <regex pattern="\(final\s+Weight\s+amount,\s*Weight\(:final\s+unit\)\)\s*=&gt;\s*amount\.spelledIn\(unit\)," dotAll="true" id="calculator_state.tip.weight_in_its_own_unit">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1571: the card of a chain below the limit reads "Over" (row 707) -->
+        <regex pattern="isBelowTheLimit:\s+banked\.endsBelowTheLimit," dotAll="true" id="calculator_state.card.below_the_limit">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1571: the card of a failed chain says "carried forward" when it was not, or loses its error -->
+        <regex pattern="error:\s+error,\s+isBelowTheLimit:\s+banked\.endsBelowTheLimit,\s+carriedForward:\s+carriedForward," dotAll="true" id="calculator_state.card.always_carried.repaired">
+            <mutation text="error: error, isBelowTheLimit: banked.endsBelowTheLimit, carriedForward: true,"/>
+            <mutation text="error: null, isBelowTheLimit: banked.endsBelowTheLimit, carriedForward: carriedForward,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_larger_unit_bloc" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_larger_unit_bloc_test.dart test/features/calculator/units/blocs/calculator_bloc_history_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

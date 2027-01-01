@@ -644,21 +644,29 @@ void main() {
         }
       });
 
-      test('a tiny volume less a large one is Too large, though the '
-          'difference cannot be written in its cubic millimetres', () {
-        for (final keys in [
-          '. 1 mm mm mm × TAN 8 9 . 9 9 9 9 9 9 − 1 0 0 0 0 0 m m m =',
-          '. 1 mm mm mm × TAN 8 9 . 9 9 9 9 9 9 + 1 0 0 0 0 0 m m m =',
-          '1 4 1 3 7 1 6 6 mm mm mm × SIN 3 1 − 7 2 8 1 1 7 8 mm mm mm '
-              '× 9 9 9 9 9 9 9 − 1 0 0 0 0 0 m m m =',
-        ]) {
-          expect(
-            press(const Tape(), keys).chips.last,
-            const ErrorChip(CalculationError.outOfRange),
-            reason: keys,
-          );
-        }
-      });
+      test(
+        'a tiny volume less a large one reads in cubic metres, since the '
+        'difference cannot be written in its cubic millimetres (CA-1571)',
+        () {
+          for (final (keys, text) in [
+            (
+              '. 1 mm mm mm × TAN 8 9 . 9 9 9 9 9 9 − 1 0 0 0 0 0 m m m =',
+              '-99,999.99m³',
+            ),
+            (
+              '. 1 mm mm mm × TAN 8 9 . 9 9 9 9 9 9 + 1 0 0 0 0 0 m m m =',
+              '100,000.01m³',
+            ),
+            (
+              '1 4 1 3 7 1 6 6 mm mm mm × SIN 3 1 − 7 2 8 1 1 7 8 mm mm mm '
+                  '× 9 9 9 9 9 9 9 − 1 0 0 0 0 0 m m m =',
+              '-99,999.99m³',
+            ),
+          ]) {
+            expect(lastResult(press(const Tape(), keys)), 'Calc $text');
+          }
+        },
+      );
 
       test('a landed tangent carries the error of its steep angle into what '
           'it goes on with', () {

@@ -16,7 +16,7 @@
         <regex pattern="'area' =&gt; Area\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.area\),\s*firstMadeIn: [^;]*?perUnit: Area\.squareTicksPerSquareInch,\s*\),\s*\)," dotAll="true" id="tape_value_codec.quantity.area_as_volume.repaired">
             <mutation text="'area' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.area)),"/>
         </regex>
-        <regex pattern="'weight' =&gt; Weight\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.weight\),\s*exact\w+: _exact\(map, where\),\s*\)," dotAll="true" id="tape_value_codec.quantity.weight_as_volume.repaired">
+        <regex pattern="'weight' =&gt; Weight\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.weight\),\s*firstMadeIn: _unitUnder\(_firstMadeInKey, map, where, Dimension\.weight\),\s*exact\w+: _exact\(map, where\),\s*\)," dotAll="true" id="tape_value_codec.quantity.weight_as_volume.repaired">
             <mutation text="'weight' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.weight)),"/>
         </regex>
 
@@ -116,6 +116,25 @@
         <regex pattern="exactKey: \?_fractionOf\(value\.exactCubicFeet\),\s*unitKey: value\.unit\.name,\s*if \(value\.firstMadeIn != value\.unit\)\s*_firstMadeInKey: value\.firstMadeIn\.name," dotAll="true" id="tape_value_codec.volume.first_made_in_not_written.repaired">
             <mutation text="exactKey: ?_fractionOf(value.exactCubicFeet), unitKey: value.unit.name,"/>
             <mutation text="exactKey: ?_fractionOf(value.exactCubicFeet), unitKey: value.unit.name, _firstMadeInKey: value.firstMadeIn.name,"/>
+        </regex>
+
+        <!-- RULE CA-1571: the first unit of a length or a weight that moved to a larger unit is not saved, is saved for one that did not move, or is not read back -->
+        <regex pattern="doubleMathKey: true,\s*unitKey: value\.unit\.name,\s*if \(value\.firstMadeIn != value\.unit\)\s*_firstMadeInKey: value\.firstMadeIn\.name," dotAll="true" id="tape_value_codec.length.first_made_in_not_written">
+            <mutation text="doubleMathKey: true, unitKey: value.unit.name,"/>
+            <mutation text="doubleMathKey: true, unitKey: value.unit.name, _firstMadeInKey: value.firstMadeIn.name,"/>
+        </regex>
+        <regex pattern="exactKey: \?_fractionOf\(value\.exactHundredthsOfPound\),\s*unitKey: value\.unit\.name,\s*if \(value\.firstMadeIn != value\.unit\)\s*_firstMadeInKey: value\.firstMadeIn\.name," dotAll="true" id="tape_value_codec.weight.first_made_in_not_written">
+            <mutation text="exactKey: ?_fractionOf(value.exactHundredthsOfPound), unitKey: value.unit.name,"/>
+            <mutation text="exactKey: ?_fractionOf(value.exactHundredthsOfPound), unitKey: value.unit.name, _firstMadeInKey: value.firstMadeIn.name,"/>
+        </regex>
+        <regex pattern="firstMadeIn: _unitUnder\(_firstMadeInKey, map, where, Dimension\.weight\)," dotAll="true" id="tape_value_codec.weight.first_made_in_not_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="cameThroughDoubleMath: optionalFlag\(json, doubleMathKey, where\),\s*firstMadeIn: firstMadeIn," dotAll="true" id="tape_value_codec.length.first_made_in_not_read">
+            <mutation text="cameThroughDoubleMath: optionalFlag(json, doubleMathKey, where),"/>
+        </regex>
+        <regex pattern="ticks\.toDouble\(\),\s*unit: unit,\s*firstMadeIn: firstMadeIn," dotAll="true" id="tape_value_codec.length.first_made_in_of_ticks_not_read">
+            <mutation text="ticks.toDouble(), unit: unit,"/>
         </regex>
     </rules>
 

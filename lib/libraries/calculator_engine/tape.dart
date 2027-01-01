@@ -813,26 +813,29 @@ class Tape extends Equatable {
   /// Metric arrives, and 12 ft² + 1 m² reads 22.76ft² or 2.11m². The result
   /// keeps its value and takes the unit its chain answers in under the new
   /// setting. A result whose unit the entries decided (12 ft + 6 in), or
-  /// that a unit tap wrote in another unit, keeps the unit it has. A weight
-  /// accepted from the strip renders in the ton of the new system, the
-  /// weight unchanged (Appendix C).
+  /// that a unit tap wrote in another unit, keeps the unit it has. A result
+  /// that moved to a larger unit follows the setting too: 19999999 ft + 1 m =
+  /// reads Calc 6,666,667.43yd under Imperial and 6,096,000.7m under Metric.
+  /// A weight accepted from the strip renders in the ton of the new system,
+  /// the weight unchanged (Appendix C).
   Tape withPreferences(CalculatorPreferences preferences) {
     final next = Tape(chips: chips, preferences: preferences);
     if (preferences.system == this.preferences.system) return next;
-    return Tape(
-      chips: _resultsFollowing(next.evaluator),
-      preferences: preferences,
-    );
+    return Tape(chips: _resultsFollowing(next), preferences: preferences);
   }
 
-  /// This tape with each result above the limit shown as Too large (Section
-  /// 5.3), for a tape saved before the calculator had a limit: such a result
-  /// can hold a number the formatter refuses to write.
+  /// This tape with each result above the limit in the larger unit that
+  /// shows it, or as Too large where none does (Section 5.3), for a tape
+  /// saved before the calculator had a limit: such a result can hold a
+  /// number the formatter refuses to write.
   Tape get withTooLargeResultsMarked => _with([
-    for (final chip in chips) chip is ResultChip ? _orTooLarge(chip) : chip,
+    for (final chip in chips)
+      chip is ResultChip
+          ? _orTooLarge(chip.withValue(formatter.asOffered(chip.value)))
+          : chip,
   ]);
 
-  List<TapeChip> _resultsFollowing(ChainEvaluator next) {
+  List<TapeChip> _resultsFollowing(Tape next) {
     final followed = <TapeChip>[];
     for (final (index, chip) in chips.indexed) {
       followed.add(switch (chip) {
@@ -850,12 +853,12 @@ class Tape extends Equatable {
             key: key,
             value: switch (value) {
               final Weight weight when density != null => weight.spelledIn(
-                MaterialWeight.tonUnder(next.arithmetic.system),
+                MaterialWeight.tonUnder(next.preferences.system),
               ),
               _ => _inTheUnitTheSettingPicks(
                 value,
-                was: evaluator.fold(chips.sublist(0, index)),
-                now: next.fold(followed),
+                was: _totalShown(chips.sublist(0, index)),
+                now: next._totalShown(followed),
               ),
             },
             operator: operator,
@@ -870,40 +873,34 @@ class Tape extends Equatable {
     return followed;
   }
 
+  Quantity? _totalShown(List<TapeChip> chain) =>
+      switch (evaluator.fold(chain)) {
+        ChainValue(:final value) => formatter.asOffered(value),
+        ChainFailed() || ChainEmpty() => null,
+      };
+
   static Quantity _inTheUnitTheSettingPicks(
     Quantity stored, {
-    required ChainOutcome was,
-    required ChainOutcome now,
-  }) => switch ((stored, was, now)) {
-    (
-      final Length stored,
-      ChainValue(value: final Length was),
-      ChainValue(value: final Length now),
-    )
-        when was == stored =>
-      stored.spelledIn(now.unit),
-    (
-      final Area stored,
-      ChainValue(value: final Area was),
-      ChainValue(value: final Area now),
-    )
-        when was.squareTicks == stored.squareTicks && was.unit == stored.unit =>
-      stored.spelledIn(now.unit),
-    (
-      final Volume stored,
-      ChainValue(value: final Volume was),
-      ChainValue(value: final Volume now),
-    )
-        when was.cubicFeet == stored.cubicFeet && was.unit == stored.unit =>
-      stored.spelledIn(now.unit),
-    (
-      final Weight stored,
-      ChainValue(value: final Weight was),
-      ChainValue(value: final Weight now),
-    )
-        when was == stored =>
-      stored.spelledIn(now.unit),
+    required Quantity? was,
+    required Quantity? now,
+  }) => switch ((stored, now)) {
+    _ when !_isTheSameAnswer(was, stored) => stored,
+    (final Length stored, Length(:final unit)) => stored.spelledIn(unit),
+    (final Area stored, Area(:final unit)) => stored.spelledIn(unit),
+    (final Volume stored, Volume(:final unit)) => stored.spelledIn(unit),
+    (final Weight stored, Weight(:final unit)) => stored.spelledIn(unit),
     _ => stored,
+  };
+
+  static bool _isTheSameAnswer(Quantity? chained, Quantity stored) => switch ((
+    chained,
+    stored,
+  )) {
+    (final Area chained, final Area stored) =>
+      chained.squareTicks == stored.squareTicks && chained.unit == stored.unit,
+    (final Volume chained, final Volume stored) =>
+      chained.cubicFeet == stored.cubicFeet && chained.unit == stored.unit,
+    _ => chained == stored,
   };
 
   /// Converts and raises finished values.
@@ -1280,9 +1277,10 @@ class Tape extends Equatable {
   /// [TapeRefusal.noSheetSizes] or [TapeRefusal.noPieceSizes]. Refused, the
   /// tape stays as it was.
   ///
-  /// An Area the named values make above the limit is refused with
-  /// [EntryRefusal.tooLarge]: 19999999ft by 2ft. This is temporary, until
-  /// CA-1571 moves it to the next larger unit (Section 5.3).
+  /// An Area the named values make above the limit is named in the larger
+  /// unit that shows it, 19999999ft by 2ft as 918.2736acre, and is refused with
+  /// [EntryRefusal.tooLarge] (Section 5.3) when none does: 9999999yd by
+  /// 9999999yd.
   ///
   /// `null` when the key has nothing to name: no area, more than one the
   /// named values could mean (a room has a floor and walls), a chip
@@ -1291,9 +1289,6 @@ class Tape extends Equatable {
     if (editing != null || openBracket != null) return null;
     final area = _areaATradeKeyNames;
     if (area == null) {
-      // TODO: [CA-1571] Move an Area above the limit to the next larger unit
-      // instead of refusing the key (Section 5.3).
-      // https://ripplearc.youtrack.cloud/issue/CA-1571
       return _areaTypedOrMadeByTheSides == null
           ? null
           : const TapeEntryRefused(EntryRefusal.tooLarge);
@@ -1340,11 +1335,19 @@ class Tape extends Equatable {
         when shown.operator == null) {
       return switch (shown.value(parser)) {
         final Area area => area,
-        _ => const DeterministicRules().onlyAreaOf(namedValues),
+        _ => switch (const DeterministicRules().onlyAreaOf(namedValues)) {
+          final area? => _areaShown(area),
+          null => null,
+        },
       };
     }
     return null;
   }
+
+  Area _areaShown(Area area) => switch (formatter.asOffered(area)) {
+    final Area shown => shown,
+    _ => area,
+  };
 
   Area? _withinTheLimit(Area? area) =>
       area == null || formatter.isTooLarge(area) ? null : area;
@@ -3259,10 +3262,12 @@ class Tape extends Equatable {
     _ => false,
   };
 
-  static Quantity _spelledAsAnAnswer(Quantity value) => switch (value) {
-    Length(:final unit) when !unit.isMetric => value.spelledIn(Unit.footInch),
-    _ => value,
-  };
+  Quantity _spelledAsAnAnswer(Quantity value) => formatter.asOffered(
+    switch (value) {
+      Length(:final unit) when !unit.isMetric => value.spelledIn(Unit.footInch),
+      _ => value,
+    },
+  );
 
   /// Lands an answer the strip offered (Section 1.2) as a result chip
   /// labelled [key]: the chip being typed is closed the way = closes it — a
@@ -3307,6 +3312,9 @@ class Tape extends Equatable {
   /// keeps its unit (Section 6: "Entries keep their typed unit"). An edit
   /// before the answer makes it again by the same rule, unless a unit tap
   /// chose its unit (rule 4.8).
+  ///
+  /// An answer above the limit lands in the larger unit that shows it
+  /// (Section 5.3; decision tree rows 147, 368 and 522).
   TapeOutcome landAnswer(
     String key,
     Quantity value, {
@@ -3411,6 +3419,15 @@ class Tape extends Equatable {
   /// 19,999,999.99" (decision tree row 734).
   bool get openBracketIsBelowTheLimit =>
       evaluator.isBelowTheLimit(_openBracketAsFarAsTyped);
+
+  /// Whether the tape ends on a Too large error of a chain that went below
+  /// the limit, 0 − 19999999 × 2, so that the page reads "Below
+  /// -19,999,999.99" there and never "Over 19,999,999.99" (Section 5.3;
+  /// decision tree row 707).
+  bool get endsBelowTheLimit =>
+      chips.isNotEmpty &&
+      chips.last is ErrorChip &&
+      evaluator.isBelowTheLimit(chips.sublist(0, chips.length - 1));
 
   List<TapeChip> get _openBracketAsFarAsTyped {
     final inner = openBracket?.inner ?? const [];
@@ -4245,7 +4262,7 @@ class Tape extends Equatable {
     return _unlessTooLarge(
       ResultChip(
         key: covered.key,
-        value: _inTheReadingOf(covered, area),
+        value: _inTheReadingOf(covered, _areaShown(area)),
         operator: covered.operator,
         isUnitTapped: covered.isUnitTapped,
         readIn: covered.readIn,
@@ -4283,11 +4300,14 @@ class Tape extends Equatable {
     // at (rule 4.7: "recomputes in place"), a typed value as it was typed
     // (row 624), and still at that rate when the edit or a new System of
     // units writes the value in another unit; with no priced value left
-    // before it there is no cost and the chip goes.
+    // before it there is no cost and the chip goes. An acre has no rate, so
+    // an area above the limit in ft² that reads in acres is priced in ft²,
+    // as its offer is, also when the user picked the acre: 40000ft × 1000ft at
+    // $0.10/ft² is $4,000,000.00, not the price of the rounded 918.2736acre.
     final priced = pricedChip;
     final (value, isSheetCount) = switch (priced) {
       ResultChip(:final key, :final value) => (
-        value,
+        RateUnit.of(value) == null ? formatter.beforeTheMove(value) : value,
         key == Trade.drywall.resultKey,
       ),
       final ValueChip chip => (chip.value(parser), false),
@@ -4355,7 +4375,8 @@ class Tape extends Equatable {
 
   Quantity _readIn(Quantity value, Unit? unit) {
     if (unit == null) return value;
-    return ladder.spelledAsPicked(value, unit);
+    final picked = formatter.asOffered(ladder.spelledAsPicked(value, unit));
+    return formatter.isTooLarge(picked) ? value : picked;
   }
 
   Tape _replaceChipAt(int index, TapeChip chip) =>

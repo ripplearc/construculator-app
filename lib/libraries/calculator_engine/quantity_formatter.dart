@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
+import 'package:construculator/libraries/calculator_engine/larger_unit_move.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
+import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
@@ -225,21 +227,63 @@ class QuantityFormatter extends Equatable {
   /// [value] in the unit an answer lands in: under Imperial a volume in feet
   /// written as [Volume.cubicFeetPerCubicYard] or more is in cubic yards
   /// (decision tree rows 589 Case 4 and 647), and any other value keeps its
-  /// unit. The limit of
+  /// unit, unless it would show a number above [Quantity.largestShown] there:
+  /// it then moves up to the first larger unit that shows it, so 19999999ft +
+  /// 1ft lands as 6,666,666.67yd ([LargerUnitMove]; rows 130, 379 and 424).
+  /// The limit of
   /// an answer is judged on it ([isTooLarge]), so 1000ft × 1000ft × 27ft,
-  /// which = shows as 1,000,000yd³, is an answer and not Too large.
-  Quantity asLanded(Quantity value) => switch (value) {
+  /// which = shows as 1,000,000yd³, is an answer and not Too large; only a
+  /// value above the limit in the largest unit of its kind is.
+  Quantity asLanded(Quantity value) => _inAUnitThatShowsIt(switch (value) {
     final Volume volume => volume.shownAsAnswerUnder(
       preferences.system,
       writtenCubicFeet: _writtenCubicFeet(volume),
     ),
     _ => value,
-  };
+  });
+
+  Quantity _inAUnitThatShowsIt(Quantity value) {
+    if (!isTooLarge(value)) return value;
+    return switch (value.inTheNextLargerUnit) {
+      final larger? => _inAUnitThatShowsIt(larger),
+      null => value,
+    };
+  }
+
+  /// [answer] in the unit it had before it moved to a larger one because it is
+  /// above the limit there ([asLanded]); an answer that did not move stays as
+  /// it is, and so does 1,000,000yd³ made from feet. The user did not pick the
+  /// acre of 7000ft × 7000ft, so the next step goes on in ft²: ÷ 10 = reads
+  /// 4,900,000ft² (decision tree row 810), and 30,000 m tons made in kg goes
+  /// on in kg. A unit the user [picked] is the unit before the move instead:
+  /// an area read in yd² that an edit moved to acres goes on in yd².
+  Quantity beforeTheMove(Quantity answer, {Unit? picked}) {
+    final own = picked == null ? null : _unitFor(answer, picked);
+    final before = switch (answer) {
+      Length(:final firstMadeIn) => answer.spelledIn(own ?? firstMadeIn),
+      Area(:final firstMadeIn) => answer.spelledIn(own ?? firstMadeIn),
+      Volume(:final firstShownIn) => answer.spelledIn(own ?? firstShownIn),
+      Weight(:final firstMadeIn) => answer.spelledIn(own ?? firstMadeIn),
+      Angle() || Scalar() || Money() => answer,
+    };
+    return isTooLarge(before) ? before : answer;
+  }
 
   double _writtenCubicFeet(Volume volume) =>
       volume.cubicFeet.abs() < _firstWholeNumberPastTheLimit
       ? double.parse(_volumeNumber(volume.spelledIn(Unit.foot), false))
       : volume.cubicFeet;
+
+  static Unit? _unitFor(Quantity answer, Unit picked) =>
+      switch ((answer, picked.dimension)) {
+        (Length(), Dimension.length) => picked,
+        (Area() || Volume(), Dimension.length) =>
+          picked == Unit.footInch ? Unit.foot : picked,
+        (Area(), Dimension.area) => picked,
+        (Volume(), Dimension.volume) => picked,
+        (Weight(), Dimension.weight) => picked,
+        _ => null,
+      };
 
   /// [value], an answer that has not landed yet, in the unit the page writes
   /// it in: the one it lands in ([asLanded]) once its own would show a
@@ -272,7 +316,8 @@ class QuantityFormatter extends Equatable {
   /// Whether [value] shows a number above [Quantity.largestShown] in the unit
   /// it is written in, so that the chain refuses it as "Too large" (Section
   /// 5): 9,999,999 × 9,999,999 is, and so is 20,000,000ft, where
-  /// 19,999,999.99ft is not. The unit never changes by itself to make room.
+  /// 19,999,999.99ft is not. An answer moves to a larger unit first
+  /// ([asLanded]).
   ///
   /// The number decided on is the one this formatter writes, as the
   /// prototype's `shownMagnitude` reads it: 19,999,999.6mm writes

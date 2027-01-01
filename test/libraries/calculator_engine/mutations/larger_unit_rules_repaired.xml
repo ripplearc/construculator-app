@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- RULES REPAIRED BY CA-1571: rules of the large files whose code changed -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="return\s+Tape\(chips:\s+_resultsFollowing\(next\),\s+preferences:\s+preferences\);" dotAll="true" id="tape.with_preferences.results_not_followed.repaired">
+            <mutation text="return next;"/>
+        </regex>
+
+        <regex pattern="now:\s+next\._totalShown\(followed\)," dotAll="true" id="tape.with_preferences.chain_reads_old_result.repaired">
+            <mutation text="now: next._totalShown(chips.sublist(0, index)),"/>
+        </regex>
+
+        <regex pattern="was:\s+_totalShown\(chips\.sublist\(0,\s+index\)\)," dotAll="true" id="tape.with_preferences.was_read_under_new_setting.repaired">
+            <mutation text="was: next._totalShown(followed),"/>
+        </regex>
+
+        <regex pattern="\(final\s+Length\s+stored,\s+Length\(:final\s+unit\)\)\s+=&gt;\s+stored\.spelledIn\(unit\)," dotAll="true" id="tape.with_preferences.length_not_followed.repaired">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="\(final\s+Area\s+stored,\s+Area\(:final\s+unit\)\)\s+=&gt;\s+stored\.spelledIn\(unit\)," dotAll="true" id="tape.with_preferences.area_not_followed.repaired">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="\(final\s+Volume\s+stored,\s+Volume\(:final\s+unit\)\)\s+=&gt;\s+stored\.spelledIn\(unit\)," dotAll="true" id="tape.with_preferences.volume_not_followed.repaired">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="\(final\s+Weight\s+stored,\s+Weight\(:final\s+unit\)\)\s+=&gt;\s+stored\.spelledIn\(unit\)," dotAll="true" id="tape.with_preferences.weight_not_followed.repaired">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="_\s+=&gt;\s+chained\s+==\s+stored," dotAll="true" id="tape.with_preferences.length_unit_tap_overridden.repaired">
+            <mutation text="_ =&gt; true,"/>
+        </regex>
+
+        <regex pattern="chained\.squareTicks\s+==\s+stored\.squareTicks\s+&amp;&amp;\s+chained\.unit\s+==\s+stored\.unit," dotAll="true" id="tape.with_preferences.area_unit_tap_overridden.repaired">
+            <mutation text="true,"/>
+        </regex>
+
+        <regex pattern="chained\.squareTicks\s+==\s+stored\.squareTicks\s+&amp;&amp;\s+chained\.unit\s+==\s+stored\.unit," dotAll="true" id="tape.with_preferences.area_round_trip.repaired">
+            <mutation text="chained == stored,"/>
+            <mutation text="chained.squareTicks == stored.squareTicks,"/>
+        </regex>
+
+        <regex pattern="chained\.cubicFeet\s+==\s+stored\.cubicFeet\s+&amp;&amp;\s+chained\.unit\s+==\s+stored\.unit," dotAll="true" id="tape.with_preferences.volume_round_trip.repaired">
+            <mutation text="chained == stored,"/>
+            <mutation text="chained.cubicFeet == stored.cubicFeet,"/>
+        </regex>
+
+        <regex pattern="final\s+Weight\s+weight\s+when\s+density\s+!=\s+null\s+=&gt;\s+weight\.spelledIn\(\s*MaterialWeight\.tonUnder\(next\.preferences\.system\),\s*\)," dotAll="true" id="tape_cost.with_preferences.weight_keeps_old_ton.repaired">
+            <mutation text=""/>
+            <mutation text="final Weight weight when density != null =&gt; weight.spelledIn(MaterialWeight.tonUnder(preferences.system)),"/>
+        </regex>
+
+        <regex pattern="Area\(:final firstMadeIn\) =&gt; _asFirstShown\(\s*value\.spelledIn\(firstMadeIn\),?\s*\)," dotAll="true" id="cost.of.area_first_made_in.repaired">
+            <mutation text="Area() =&gt; value,"/>
+        </regex>
+
+        <regex pattern="Volume\(:final firstShownIn\) =&gt; _asFirstShown\(\s*value\.spelledIn\(firstShownIn\),?\s*\)," dotAll="true" id="cost.of.first_shown.repaired">
+            <mutation text=""/>
+            <mutation text="Volume(:final firstMadeIn) =&gt; _asFirstShown(value.spelledIn(firstMadeIn)),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="larger_unit_rules_repaired" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/arbiter_test.dart test/libraries/calculator_engine/units/tape_trade_key_test.dart test/libraries/calculator_engine/units/tape_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart test/libraries/calculator_engine/units/tape_larger_unit_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

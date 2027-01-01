@@ -374,11 +374,16 @@ class ChainEvaluator extends Equatable {
             running = _nothing;
             brokenOff = true;
           }
-        case ResultChip(:final key, :final value, :final operator):
+        case ResultChip(
+          :final key,
+          :final value,
+          :final operator,
+          :final readIn,
+        ):
           running = _joined(
             running,
             operator,
-            _asFirstMade(value),
+            _asFirstMade(formatter.beforeTheMove(value, picked: readIn)),
             noise: operator != null
                 ? 1
                 : key == Tape.calcKey

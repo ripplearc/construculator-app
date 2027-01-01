@@ -29,6 +29,7 @@ void main() {
         'yd' => current.pressUnit(Unit.yard),
         'in' => current.pressUnit(Unit.inch),
         'm' => current.pressUnit(Unit.metre),
+        'mm' => current.pressUnit(Unit.millimetre),
         'bf' => current.pressUnit(Unit.boardFoot),
         'ac' => current.pressUnit(Unit.acre),
         'lbs' => current.pressUnit(Unit.pound),
@@ -371,6 +372,71 @@ void main() {
 
       expect(texts(longer).skip(3), ['Calc10bf', 'Cost\$5.42']);
       expect(texts(wider).skip(2), ['Calc0.2548acre', 'Cost\$136,518.78']);
+    });
+
+    test('an area that an edit moves to acres is priced in its own unit, and '
+        'not by the rounded acres: 40000ft × 1000ft at \$0.10/ft² is '
+        '\$4,000,000.00, and \$400,000.00 again once it is 4000ft '
+        '(CA-1571)', () {
+      const cheap = CostRate(unit: RateUnit.squareFoot, dollars: 0.1);
+      final tape = costed(pressed('4 0 0 0 ft × 1 0 0 0 ft ='), cheap);
+
+      final large = pressed('tap:0 ⌫ 0 ft tap:0', tape: tape);
+      final small = pressed('tap:0 ⌫ ⌫ ft tap:0', tape: large);
+
+      expect(texts(large).skip(2), ['Calc918.2736acre', 'Cost\$4,000,000.00']);
+      expect(texts(small).skip(2), ['Calc4,000,000ft²', 'Cost\$400,000.00']);
+    });
+
+    test(
+      'an area over the limit in ft² whose acre the user picked is priced '
+      'in ft² after an edit too, as its offer is: \$8,000,000.00 (CA-1571)',
+      () {
+        const cheap = CostRate(unit: RateUnit.squareFoot, dollars: 0.1);
+        final tape = costed(
+          pressed('4 0 0 0 0 ft × 1 0 0 0 ft = yd ac'),
+          cheap,
+        );
+
+        final edited = pressed(
+          'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ 8 0 0 0 0 ft tap:0',
+          tape: tape,
+        );
+
+        expect(texts(tape).skip(2), ['Calc918.2736acre', 'Cost\$4,000,000.00']);
+        expect(texts(edited).skip(2), [
+          'Calc1,836.5473acre',
+          'Cost\$8,000,000.00',
+        ]);
+      },
+    );
+
+    test('an area over the limit in mm² is priced by the m² on screen, on the '
+        'strip and after an edit: 23.43m² at \$132.00/m² is \$3,092.76, and '
+        '31.24m² is \$4,123.68 (CA-1571)', () {
+      const metric = CostRate(unit: RateUnit.squareMetre, dollars: 132);
+      final tape = costed(pressed('3 m × 7 8 1 1 mm ='), metric);
+      final edited = pressed('tap:0 ⌫ ⌫ 4 m tap:0', tape: tape);
+
+      expect(texts(tape).skip(2), ['Calc23.43m²', 'Cost\$3,092.76']);
+      expect(texts(edited).skip(2), ['Calc31.24m²', 'Cost\$4,123.68']);
+    });
+
+    test('a volume over the limit in ft³ that lands in yd³ is priced by the '
+        'yd³ on screen after an edit too: 1,003,333.33yd³ at \$1.00/yd³ '
+        '(decision tree row 624)', () {
+      const cubicYard = CostRate(unit: RateUnit.cubicYard, dollars: 1);
+      final tape = costed(
+        pressed('3 0 0 ft × 3 0 0 ft × 3 0 0 ft ='),
+        cubicYard,
+      );
+
+      final edited = pressed('tap:0 ⌫ ⌫ 1 ft tap:0', tape: tape);
+
+      expect(texts(edited).skip(3), [
+        'Calc1,003,333.33yd³',
+        'Cost\$1,003,333.33',
+      ]);
     });
 
     test('an area edited into another unit is priced by the number on screen, '

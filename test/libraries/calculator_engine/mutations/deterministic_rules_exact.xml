@@ -45,7 +45,7 @@
 
         <!-- RULE CA-1236 (R13): an answer loses its exact value or its unit, so
              the same value typed and taken away is not a true zero -->
-        <regex pattern="Length\(\)\s*=&gt;\s*value\.spelledIn\(unit\)," dotAll="true" id="deterministic_rules.written_in.length">
+        <regex pattern="Length\(\)\s*=&gt;\s*value\.madeIn\(unit\)," dotAll="true" id="deterministic_rules.written_in.length">
             <mutation text="Length() =&gt; value,"/>
         </regex>
         <regex pattern="squareTicks,\s*unit:\s*unit,\s*exactSquareInches:\s*exactSquareInches," dotAll="true" id="deterministic_rules.written_in.area">

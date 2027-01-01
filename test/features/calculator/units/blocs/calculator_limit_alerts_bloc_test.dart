@@ -85,7 +85,8 @@ void main() {
           'A number can have up to 15 digits',
           'Press an operator or a unit key, or ⌫ to change the number.',
         ),
-        ('[Length] 1 9 9 9 9 9 9 9 ft [Width] 2 ft', '[Drywal]'): tooLarge,
+        ('[Length] 9 9 9 9 9 9 9 ft [Width] 9 9 9 9 9 9 9 ft', '[Drywal]'):
+            tooLarge,
         (overLimit, '('): bracketTooLarge,
         (overLimit, '='): bracketTooLarge,
         ('$overLimit (', '5'): bracketTooLarge,

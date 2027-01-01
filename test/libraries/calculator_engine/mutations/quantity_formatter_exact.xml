@@ -43,7 +43,7 @@
         <regex pattern="unroundedTicks\s*=\s*ticks;" dotAll="true" id="quantity.length.computed_mark">
             <mutation text="unroundedTicks = null;"/>
         </regex>
-        <regex pattern="if\s*\(unroundedTicks\s*case\s*final\s*ticks\?\)\s*\{\s*return\s*Length\.computed\(ticks,\s*unit:\s*unit\);\s*\}" dotAll="true" id="quantity.length.respelled_marks">
+        <regex pattern="if\s*\(unroundedTicks\s*case\s*final\s*ticks\?\)\s*\{\s*return\s*Length\.computed\(ticks,\s*unit:\s*unit,\s*firstMadeIn:\s*firstMadeIn\);\s*\}" dotAll="true" id="quantity.length.respelled_marks">
             <mutation text=""/>
         </regex>
 

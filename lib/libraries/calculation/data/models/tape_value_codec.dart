@@ -87,6 +87,8 @@ abstract final class TapeValueCodec {
       if (value.cameThroughDoubleMath && !value.isKeptToPartOfATick)
         doubleMathKey: true,
       unitKey: value.unit.name,
+      if (value.firstMadeIn != value.unit)
+        _firstMadeInKey: value.firstMadeIn.name,
     },
     Area() => {
       dimensionKey: value.dimension.name,
@@ -111,6 +113,8 @@ abstract final class TapeValueCodec {
       valueKey: value.hundredthsOfPound,
       exactKey: ?_fractionOf(value.exactHundredthsOfPound),
       unitKey: value.unit.name,
+      if (value.firstMadeIn != value.unit)
+        _firstMadeInKey: value.firstMadeIn.name,
     },
     Angle() => {
       dimensionKey: value.dimension.name,
@@ -157,6 +161,7 @@ abstract final class TapeValueCodec {
       'weight' => Weight(
         _real(map, where),
         unit: _unitOf(map, where, Dimension.weight),
+        firstMadeIn: _unitUnder(_firstMadeInKey, map, where, Dimension.weight),
         exactHundredthsOfPound: _exact(map, where),
       ),
       'angle' => Angle(
@@ -259,15 +264,23 @@ abstract final class TapeValueCodec {
   static Length _length(Map<String, Object?> json, String where) {
     final inches = _rational(json, inchesKey, where);
     final unit = _unitOf(json, where, Dimension.length);
+    final firstMadeIn = _unitUnder(
+      _firstMadeInKey,
+      json,
+      where,
+      Dimension.length,
+    );
     return switch (json[unroundedTicksKey]) {
       null => Length.exact(
         inches,
         unit: unit,
         cameThroughDoubleMath: optionalFlag(json, doubleMathKey, where),
+        firstMadeIn: firstMadeIn,
       ),
       final num ticks when ticks.abs() <= Length.maxTicks => Length.computed(
         ticks.toDouble(),
         unit: unit,
+        firstMadeIn: firstMadeIn,
       ),
       _ => throw FormatException('Unreadable tape: $where.$unroundedTicksKey'),
     };

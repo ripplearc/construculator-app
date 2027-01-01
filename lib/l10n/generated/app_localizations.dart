@@ -3874,11 +3874,23 @@ abstract class AppLocalizations {
   /// **'Too small'**
   String get calculatorErrorTooSmall;
 
-  /// The calculator's value row under an error chip's title (Dimension Error, Division by zero, Too large), Section 5 of the UX design doc
+  /// The calculator's value row under an error chip's title (Dimension Error, Division by zero), Section 5 of the UX design doc
   ///
   /// In en, this message translates to:
   /// **'Error'**
   String get calculatorValueError;
+
+  /// The calculator's value row under the title Too large, and a count in the sheet table above the limit. Never the raw number and never a unit (UX Design Doc Section 5.3; decision tree rows 34, 147 and 522)
+  ///
+  /// In en, this message translates to:
+  /// **'Over 19,999,999.99'**
+  String get calculatorValueTooLarge;
+
+  /// The calculator's value row under the title Too large when the result is below -19,999,999.99 (decision tree row 707)
+  ///
+  /// In en, this message translates to:
+  /// **'Below -19,999,999.99'**
+  String get calculatorValueBelowTheLimit;
 
   /// Name of the calculator answer for the area of a rectangle, Length × Width, on the suggestion strip, the equals key and the result chip
   ///

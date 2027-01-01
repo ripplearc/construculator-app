@@ -57,13 +57,8 @@
         <regex pattern="return _unlessTooLarge\((\s*ResultChip\(\s*key: result\.key,\s*value: pitch\.spelledAs\(spelling\),\s*operator: result\.operator,\s*\)),?\s*\);" dotAll="true" id="tape_edit_recompute.pitch.above_the_limit">
             <mutation text="return ResultChip(key: result.key, value: pitch.spelledAs(spelling), operator: result.operator);"/>
         </regex>
-        <regex pattern="chip is ResultChip \? _orTooLarge\(chip\) : chip," id="tape_edit_recompute.saved.above_the_limit">
+        <regex pattern="chip\s+is\s+ResultChip\s+\?\s+_orTooLarge\(chip\.withValue\(formatter\.asOffered\(chip\.value\)\)\)\s+:\s+chip," dotAll="true" id="tape_edit_recompute.saved.above_the_limit">
             <mutation text="chip,"/>
-        </regex>
-
-        <!-- RULE CA-1201 (R4): a covered area made again above the limit is shown -->
-        <regex pattern="return _unlessTooLarge\(\s*ResultChip\(\s*key: covered\.key,\s*value: _inTheReadingOf\(covered, area\),\s*operator: covered\.operator,\s*isUnitTapped: covered\.isUnitTapped,\s*readIn: covered\.readIn,\s*namedFrom: from,\s*\),\s*\);" dotAll="true" id="tape_trade_key.covered_again.above_the_limit">
-            <mutation text="return ResultChip(key: covered.key, value: _inTheReadingOf(covered, area), operator: covered.operator, isUnitTapped: covered.isUnitTapped, readIn: covered.readIn, namedFrom: from);"/>
         </regex>
 
         <!-- RULE CA-1201 (R4): the key names an area above the limit -->

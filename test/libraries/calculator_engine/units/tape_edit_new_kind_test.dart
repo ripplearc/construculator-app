@@ -222,17 +222,17 @@ void main() {
       expect(press(broken, 'tap:0 tap:0'), broken);
     });
 
-    test('a result an edit made too large keeps the kind too: 1,000 Feet × 2 '
-        'in inches, made × 2000, comes back as 2,000,000ft² for × 2000 Feet '
-        'and as 24,000in for × 2', () {
-      final tooLarge = press(
+    test('a result an edit made too large for inches keeps the kind too: 1,000 '
+        'Feet × 2 in inches, made × 2000, reads 2000000ft 0in (CA-1571), then '
+        '2,000,000ft² for × 2000 Feet and 24,000in for × 2', () {
+      final moved = press(
         const Tape(),
         '1 0 0 0 ft × 2 = in tap:1 0 0 0 tap:1',
       );
-      expect(shown(tooLarge), 'outOfRange');
+      expect(shown(moved), '2000000ft 0in');
 
-      expect(shown(press(tooLarge, 'tap:1 ft tap:1')), '2,000,000ft²');
-      expect(shown(press(tooLarge, 'tap:1 ⌫ ⌫ ⌫ tap:1')), '24,000in');
+      expect(shown(press(moved, 'tap:1 ft tap:1')), '2,000,000ft²');
+      expect(shown(press(moved, 'tap:1 ⌫ ⌫ ⌫ tap:1')), '24,000in');
     });
   });
 }

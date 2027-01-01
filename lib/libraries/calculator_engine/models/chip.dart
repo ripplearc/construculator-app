@@ -489,6 +489,19 @@ final class ResultChip extends TapeChip {
     this.density,
   });
 
+  /// This answer holding [value], everything else kept.
+  ResultChip withValue(Quantity value) => ResultChip(
+    key: key,
+    value: value,
+    operator: operator,
+    isUnitTapped: isUnitTapped,
+    readIn: readIn,
+    size: size,
+    namedFrom: namedFrom,
+    rate: rate,
+    density: density,
+  );
+
   @override
   List<Object?> get props => [
     key,

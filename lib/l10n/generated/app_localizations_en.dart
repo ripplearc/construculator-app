@@ -2193,6 +2193,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorValueError => 'Error';
 
   @override
+  String get calculatorValueTooLarge => 'Over 19,999,999.99';
+
+  @override
+  String get calculatorValueBelowTheLimit => 'Below -19,999,999.99';
+
+  @override
   String get calculatorAnswerArea => 'Area';
 
   @override

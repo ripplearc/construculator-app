@@ -1465,8 +1465,8 @@ void main() {
     });
 
     test('CA-1091: the card of a tape that ended in an error names its keys '
-        'and the error\'s own words, as the error chip reads them (decision '
-        'tree rows 35 and 153)', () {
+        'and the error\'s own words, and "Over 19,999,999.99" for one above '
+        'the limit (CA-1571; decision tree rows 35 and 153)', () {
       expect(
         labels.toastHighlight(
           const CalculatorSavedToHistoryToast(
@@ -1476,7 +1476,7 @@ void main() {
             carriedForward: false,
           ),
         ),
-        '9999999ft × 9999999 = Too large',
+        '9999999ft × 9999999 = Over 19,999,999.99',
       );
       expect(
         labels.toastHighlight(
@@ -1487,7 +1487,7 @@ void main() {
             carriedForward: true,
           ),
         ),
-        'Calc 5ft 0in × 9999999 = Too large carried forward',
+        'Calc 5ft 0in × 9999999 = Over 19,999,999.99 carried forward',
       );
       expect(
         labels.toastHighlight(

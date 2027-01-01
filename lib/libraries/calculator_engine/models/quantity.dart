@@ -79,6 +79,12 @@ final class Length extends Quantity {
   /// compare by their kept ticks and unit alone.
   final double? unroundedTicks;
 
+  /// The unit the length was first made in, before any unit tap and before an
+  /// answer above the limit moved to a larger unit, as an area keeps it
+  /// ([Area.firstMadeIn]). Two lengths still compare by their ticks and unit
+  /// alone.
+  final Unit firstMadeIn;
+
   /// Whether the length was rounded to the nearest [partsPerTick]th of a
   /// tick on its way here, because its exact value was not known or
   /// outgrew a [Rational] ([Length.computed]). A difference as small as
@@ -97,11 +103,12 @@ final class Length extends Quantity {
 
   /// A length of a whole number of ticks of 1/64 inch, which is every
   /// feet-inch-fraction value and the prototype's rounding points.
-  const Length(int ticks, {required this.unit})
+  const Length(int ticks, {required this.unit, Unit? firstMadeIn})
     : _wholeTicks = ticks,
       _exactInches = null,
       cameThroughDoubleMath = false,
       unroundedTicks = null,
+      firstMadeIn = firstMadeIn ?? unit,
       assert(
         unit == Unit.inch ||
             unit == Unit.foot ||
@@ -118,9 +125,11 @@ final class Length extends Quantity {
     Rational inches, {
     required this.unit,
     this.cameThroughDoubleMath = false,
+    Unit? firstMadeIn,
   }) : _wholeTicks = 0,
        _exactInches = inches,
        unroundedTicks = null,
+       firstMadeIn = firstMadeIn ?? unit,
        assert(
          unit == Unit.inch ||
              unit == Unit.foot ||
@@ -132,11 +141,15 @@ final class Length extends Quantity {
          'a length needs a length unit',
        );
 
-  const Length._kept(Rational inches, double ticks, {required this.unit})
-    : _wholeTicks = 0,
-      _exactInches = inches,
-      cameThroughDoubleMath = true,
-      unroundedTicks = ticks;
+  const Length._kept(
+    Rational inches,
+    double ticks, {
+    required this.unit,
+    required this.firstMadeIn,
+  }) : _wholeTicks = 0,
+       _exactInches = inches,
+       cameThroughDoubleMath = true,
+       unroundedTicks = ticks;
 
   /// A length a rule computed — a diagonal, a rise, a run — kept to the
   /// nearest [partsPerTick]th of a tick so that it is rounded once, at
@@ -150,7 +163,11 @@ final class Length extends Quantity {
   /// backstop. The reduced fraction always fits a [Rational]: a double
   /// carries 53 significant bits, so once the power of two is divided out
   /// the numerator is at most 2⁵³.
-  factory Length.computed(double ticks, {required Unit unit}) {
+  factory Length.computed(
+    double ticks, {
+    required Unit unit,
+    Unit? firstMadeIn,
+  }) {
     assert(
       ticks.isFinite && ticks.abs() <= maxTicks,
       'a computed length is finite and within range',
@@ -161,6 +178,7 @@ final class Length extends Quantity {
       Rational(parts, ticksPerInch * partsPerTick).reduced,
       ticks,
       unit: unit,
+      firstMadeIn: firstMadeIn ?? unit,
     );
   }
 
@@ -194,19 +212,27 @@ final class Length extends Quantity {
     return _wholeTicks.toDouble();
   }
 
-  /// The same distance written in another length unit.
-  Length spelledIn(Unit unit) {
+  /// The same distance written in another length unit, still first made in
+  /// [firstMadeIn].
+  Length spelledIn(Unit unit) => _written(unit, firstMadeIn);
+
+  /// The same distance as an answer made in [unit]: written in it and
+  /// [firstMadeIn] it.
+  Length madeIn(Unit unit) => _written(unit, unit);
+
+  Length _written(Unit unit, Unit firstMadeIn) {
     if (unroundedTicks case final ticks?) {
-      return Length.computed(ticks, unit: unit);
+      return Length.computed(ticks, unit: unit, firstMadeIn: firstMadeIn);
     }
     if (_exactInches case final exact?) {
       return Length.exact(
         exact,
         unit: unit,
         cameThroughDoubleMath: cameThroughDoubleMath,
+        firstMadeIn: firstMadeIn,
       );
     }
-    return Length(_wholeTicks, unit: unit);
+    return Length(_wholeTicks, unit: unit, firstMadeIn: firstMadeIn);
   }
 
   /// How many [unit]s the length is, for a decimal rendering. Exact while
@@ -416,18 +442,27 @@ final class Weight extends Quantity {
   /// The weight unit the value is written in.
   final Unit unit;
 
+  /// The unit the weight was first made in, before any unit tap and before an
+  /// answer above the limit moved to a larger unit, as an area keeps it
+  /// ([Area.firstMadeIn]). Two weights still compare by their hundredths of a
+  /// pound and unit alone.
+  final Unit firstMadeIn;
+
   /// The weight exactly, in hundredths of a pound, as it was typed or as
   /// exact arithmetic on typed values left it; `null` for a weight that came
   /// through double math. Two weights compare by [hundredthsOfPound].
   final Rational? exactHundredthsOfPound;
 
-  /// A weight of [hundredthsOfPound], with its exact value beside it when it
-  /// was typed or made from typed weights.
+  /// A weight of [hundredthsOfPound], first made in [firstMadeIn], which is
+  /// [unit] unless given, with its exact value beside it when it was typed or
+  /// made from typed weights.
   const Weight(
     this.hundredthsOfPound, {
     this.unit = Unit.pound,
+    Unit? firstMadeIn,
     this.exactHundredthsOfPound,
-  }) : assert(
+  }) : firstMadeIn = firstMadeIn ?? unit,
+       assert(
          unit == Unit.pound ||
              unit == Unit.kilogram ||
              unit == Unit.ton ||
@@ -438,10 +473,12 @@ final class Weight extends Quantity {
   @override
   Dimension get dimension => Dimension.weight;
 
-  /// The same weight written in another weight unit.
+  /// The same weight written in another weight unit, still first made in
+  /// [firstMadeIn].
   Weight spelledIn(Unit unit) => Weight(
     hundredthsOfPound,
     unit: unit,
+    firstMadeIn: firstMadeIn,
     exactHundredthsOfPound: exactHundredthsOfPound,
   );
 

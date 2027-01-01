@@ -364,6 +364,47 @@ void main() {
       expect((older as Area).firstMadeIn, Unit.yard);
     });
 
+    test('a length and a weight that moved to a larger unit keep the unit '
+        'they were first made in, one read without it was made in its own '
+        'unit, and one that did not move writes none (CA-1571)', () {
+      const exact = Rational(15000000);
+      for (final moved in [
+        const Length(960000000, unit: Unit.centimetre).spelledIn(Unit.metre),
+        const Length.exact(exact, unit: Unit.centimetre).spelledIn(Unit.metre),
+        Length.computed(
+          960000000.5,
+          unit: Unit.centimetre,
+        ).spelledIn(Unit.metre),
+      ]) {
+        final json = TapeValueCodec.quantity(moved);
+        expect(json['first'], 'centimetre');
+        final restored = TapeValueCodec.quantityFrom(json, 'value') as Length;
+        expect(restored, moved);
+        expect(restored.firstMadeIn, Unit.centimetre);
+        final older = TapeValueCodec.quantityFrom(
+          {...json}..remove('first'),
+          'value',
+        );
+        expect((older as Length).firstMadeIn, Unit.metre);
+      }
+      final tons = const Weight(
+        3000000000,
+        unit: Unit.kilogram,
+      ).spelledIn(Unit.metricTon);
+      final json = TapeValueCodec.quantity(tons);
+      expect(json['first'], 'kilogram');
+      final restored = TapeValueCodec.quantityFrom(json, 'value') as Weight;
+      expect(restored, tons);
+      expect(restored.firstMadeIn, Unit.kilogram);
+
+      for (final own in const [
+        Length(64, unit: Unit.inch),
+        Weight(100, unit: Unit.pound),
+      ]) {
+        expect(TapeValueCodec.quantity(own), isNot(contains('first')));
+      }
+    });
+
     test('a first unit of another dimension, or of no unit, is unreadable and '
         'names where, while a first unit of the value\'s own dimension, an '
         'acre or board feet, reads', () {
@@ -383,6 +424,7 @@ void main() {
       expect((boardFeet as Volume).firstMadeIn, Unit.boardFoot);
       for (final json in [
         {'dim': 'area', 'value': 1, 'unit': 'yard', 'first': 'pound'},
+        {'dim': 'weight', 'value': 1, 'unit': 'ton', 'first': 'yard'},
         {'dim': 'volume', 'value': 1, 'unit': 'yard', 'first': 'cubit'},
         {'dim': 'volume', 'value': 1, 'unit': 'yard', 'first': 3},
       ]) {
