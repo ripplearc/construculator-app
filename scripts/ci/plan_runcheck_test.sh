@@ -105,6 +105,7 @@ assert_true() {
 }
 
 field_is() { [ "$(jq -c "$1" <<< "$STDOUT_TEXT")" = "$2" ]; }
+comment_lacks() { ! comment_contains "$1"; }
 comment_contains() { jq -r .comment <<< "$STDOUT_TEXT" | grep -Fq -- "$1"; }
 stderr_contains() { echo "$STDERR_TEXT" | grep -Fq -- "$1"; }
 asked_for() { grep -Fq -- "$1" "${WORK_DIR}/fake/urls"; }
@@ -127,11 +128,13 @@ assert_true "skips a workflow that already passed on the head commit" field_is .
 assert_true "names the check and its result in the comment" comment_contains "Comprehensive Check: success"
 assert_true "links to the build" comment_contains "https://cm.test/build/b1"
 assert_true "shows a short commit id" comment_contains "headsha"
-assert_true "tells the reader how to run again" comment_contains "#RunCheck force"
+assert_true "tells the reader how to run again" comment_contains "A new commit gets a new build"
+assert_true "offers no word that repeats a passed build" comment_lacks "write \`#RunCheck"
 
 set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed failure b1)"
 run_target
 assert_true "skips a workflow that already failed on the head commit" field_is .skip '["comprehensive-check"]'
+assert_true "offers #RunCheck ios only for a failed iOS build" comment_lacks "#RunCheck ios"
 
 set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' in_progress null b2)"
 run_target
@@ -184,18 +187,54 @@ assert_true "never skips a workflow it does not know" field_is .skip '[]'
 
 set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed success b1)"
 COMMENT_BODY="#RunCheck force" run_target
-assert_true "force starts a finished workflow again" field_is .skip '[]'
-
-set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' in_progress null b1)"
-COMMENT_BODY="#runcheck FORCE" run_target
-assert_true "force never starts a second copy of a running workflow" field_is .skip '["comprehensive-check"]'
+assert_true "the old word force starts no finished workflow again" field_is .skip '["comprehensive-check"]'
 
 set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Ios Debug Build' completed success b3)"
 COMMENT_BODY="#RunCheck ios" run_target pre-check ios-debug-build
 assert_true "#RunCheck ios does not start a finished build again" field_is .skip '["pre-check","ios-debug-build"]'
 
-COMMENT_BODY="#RunCheck force" run_target pre-check ios-debug-build
-assert_true "force starts a finished iOS build again" field_is .skip '[]'
+# ios_plan <status> <conclusion|null> <comment>   the plan for an iOS build with this result
+ios_plan() {
+  set_runs headsha0123456 "$(run_json $CM 'Ios Debug Build' "$1" "$2" b3)"
+  COMMENT_BODY="$3" run_target ios-debug-build
+}
+
+for words in "#RunCheck" "#RunCheck --avis" "#RunCheck force" "#RunCheck --avis force" "#RunCheck force ios" "#RunCheck iosx"; do
+  ios_plan completed success "$words"
+  assert_true "\"$words\" does not repeat an iOS build that passed" field_is .skip '["ios-debug-build"]'
+  ios_plan completed failure "$words"
+  assert_true "\"$words\" does not repeat an iOS build that failed" field_is .skip '["ios-debug-build"]'
+  assert_true "the answer to \"$words\" names the words that repeat it" comment_contains "#RunCheck ios"
+done
+
+for words in "#RunCheck ios" "#runcheck IOS" "#RunCheck --avis ios" "please #RunCheck ios now"; do
+  ios_plan completed failure "$words"
+  assert_true "\"$words\" repeats an iOS build that failed" field_is . '{"skip":[],"cancel":[],"comment":""}'
+  ios_plan completed success "$words"
+  assert_true "\"$words\" never repeats an iOS build that passed" field_is .skip '["ios-debug-build"]'
+  assert_true "the answer to \"$words\" offers no way to repeat it" comment_lacks "write \`#RunCheck"
+  for status in queued in_progress; do
+    ios_plan "$status" null "$words"
+    assert_true "\"$words\" never starts a second copy of an iOS build that is $status" field_is .skip '["ios-debug-build"]'
+  done
+done
+
+for words in "#RunCheck" "#RunCheck ios"; do
+  ios_plan completed cancelled "$words"
+  assert_true "\"$words\" starts an iOS build again that was canceled" field_is .skip '[]'
+done
+
+set_runs headsha0123456 "$(run_json $CM 'Ios Debug Build' in_progress null b4)" "$(run_json $CM 'Ios Debug Build' completed failure b3)"
+COMMENT_BODY="#RunCheck ios" run_target ios-debug-build
+assert_true "#RunCheck ios does not repeat a failed iOS build while its repeat runs" field_is .skip '["ios-debug-build"]'
+
+set_runs headsha0123456 "$(run_json $CM 'Ios Debug Build' completed success b4)" "$(run_json $CM 'Ios Debug Build' completed failure b3)"
+COMMENT_BODY="#RunCheck ios" run_target ios-debug-build
+assert_true "#RunCheck ios does not repeat an iOS build whose repeat passed" field_is .skip '["ios-debug-build"]'
+
+set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed failure b1)" "$(run_json $CM 'Ios Debug Build' completed failure b3)"
+COMMENT_BODY="#RunCheck ios" run_target comprehensive-check ios-debug-build
+assert_true "#RunCheck ios repeats only the iOS build" field_is .skip '["comprehensive-check"]'
 
 set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Comprehensive Check' completed success b2)"
 COMMENT_BODY="#RunCheck android" run_target pre-check comprehensive-check
@@ -204,10 +243,6 @@ assert_true "#RunCheck android starts a finished Comprehensive Check again, and 
 set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' in_progress null b2)"
 COMMENT_BODY="#RunCheck android" run_target
 assert_true "#RunCheck android never starts a second copy of a running Comprehensive Check" field_is .skip '["comprehensive-check"]'
-
-set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed success b1)"
-COMMENT_BODY="#RunCheck forced" run_target
-assert_true "does not read #RunCheck forced as the force word" field_is .skip '["comprehensive-check"]'
 
 rm "${WORK_DIR}/fake/runs_headsha0123456.json"
 run_target

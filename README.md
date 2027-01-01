@@ -529,7 +529,7 @@ The project uses **CodeMagic** for continuous integration and deployment.
 
 #### 2. comprehensive-check (Full Validation)
 
-**Trigger:** `#RunCheck --avis` comment. It runs on our own build machine, which costs nothing. On Codemagic it starts only by hand on the website, as a backup
+**Trigger:** `#RunCheck` comment, with or without `--avis`. It runs on our own build machine, which costs nothing. On Codemagic it starts only by hand on the website, as a backup
 **Instance:** our own build machine (linux_x2 on Codemagic)
 **Purpose:** Full validation before merge
 
@@ -548,7 +548,7 @@ The project uses **CodeMagic** for continuous integration and deployment.
 
 #### 3. ios-debug-build
 
-**Trigger:** `#RunCheck` comment, only when the pull request changes an iOS-related file compared with `main`; `#RunCheck ios` forces it. The nightly build starts it too (`docs/Testing/CI-Scripts.md`)
+**Trigger:** `#RunCheck` comment, only when the pull request changes an iOS-related file compared with `main`; `#RunCheck ios` starts it whatever changed, unless it already passed or still runs on this commit. The nightly build starts it too (`docs/Testing/CI-Scripts.md`)
 **Instance:** mac_mini_m2
 **Purpose:** iOS build validation
 
@@ -578,14 +578,15 @@ The project uses **CodeMagic** for continuous integration and deployment.
 
 ### Triggering Manual Checks
 
-Two comments start checks on a PR. Only people with write access can start them.
+Comments start the checks on a PR. Only people with write access can start them.
 
 | Comment | What starts | Where |
 |---|---|---|
-| `#RunCheck --avis` | Comprehensive Check. A merge needs it | Our own build machine, free |
-| `#RunCheck` | iOS build, only when an iOS-related file changed. `#RunCheck ios` always builds | Codemagic, paid |
+| `#RunCheck`, or `#RunCheck --avis` as before | Comprehensive Check. A merge needs it | Our own build machine, free |
+| the same comment | iOS build, only when an iOS-related file changed | Codemagic, paid |
+| `#RunCheck ios` | Only the iOS build, whatever changed, but not when it already passed on this commit | Codemagic, paid |
 
-When no iOS-related file changed, `#RunCheck` posts a passing "Ios Debug Build" status itself, so no Mac build runs. A second `#RunCheck` on a commit that already has an iOS result starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. No comment starts the Comprehensive Check on Codemagic. Details in `docs/Testing/CI-Scripts.md`.
+When no iOS-related file changed, the comment posts a passing "Ios Debug Build" status itself, so no Mac build runs. A second `#RunCheck` on a commit that already has an iOS result starts nothing and says so in a pull request comment. `#RunCheck ios` repeats an iOS build that failed, never one that passed. No comment starts the Comprehensive Check on Codemagic. Details in `docs/Testing/CI-Scripts.md`.
 
 ---
 
