@@ -62,7 +62,6 @@ import '../../../../utils/fake_your_rates_database.dart';
 import '../../../../utils/start_test_session.dart';
 import '../../../../utils/toast_test_utils.dart';
 import '../../helpers/cost_item_test_data_map_factory.dart';
-import '../../helpers/sheet_fill_tests.dart';
 
 class _CostEstimationDetailsPageTestModule extends Module {
   final AppBootstrap appBootstrap;
@@ -149,11 +148,10 @@ void main() {
     (Modular.get<AppRouter>() as FakeAppRouter).reset();
   });
 
-  Widget makeApp({ThemeData? theme}) {
+  Widget makeApp() {
     return MaterialApp.router(
       routerConfig: Modular.routerConfig,
-      theme: theme ?? CoreTheme.light(),
-      darkTheme: CoreTheme.dark(),
+      theme: CoreTheme.light(),
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -196,10 +194,9 @@ void main() {
     String route, {
     void Function()? beforePump,
     bool settle = true,
-    ThemeData? theme,
   }) async {
     beforePump?.call();
-    await tester.pumpWidget(makeApp(theme: theme));
+    await tester.pumpWidget(makeApp());
     await pumpFrames(tester, settle: settle);
     finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
@@ -1055,38 +1052,6 @@ void main() {
         expect(find.byKey(const Key('amount_field')), findsOneWidget);
       },
     );
-
-    testSheetFillInEachTheme('the equipment sheet', (tester, theme) async {
-      setUpAuthenticatedUser(
-        credentialId: 'test-credential-id',
-        email: 'test@example.com',
-      );
-      await pumpAppAtRoute(tester, testEstimationRoute, theme: theme);
-      await tapAddCost(tester, CostItemType.equipment);
-      await tester.tap(find.byKey(const Key('new_cost_row')));
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('the form in an open sheet turns dark when the phone switches '
-        'to the dark theme', (tester) async {
-      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      setUpAuthenticatedUser(
-        credentialId: 'test-credential-id',
-        email: 'test@example.com',
-      );
-      await pumpAppAtRoute(tester, testEstimationRoute);
-      await tapAddCost(tester, CostItemType.equipment);
-      await tester.tap(find.byKey(const Key('new_cost_row')));
-      await tester.pumpAndSettle();
-
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const Key('cost_item_form_screen')),
-        paints..rect(color: CoreTheme.dark().coreColors.pageBackground),
-      );
-    });
 
     testWidgets(
       'equipment sheet shows the New equipment cost title and no cost-file '

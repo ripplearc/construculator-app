@@ -144,7 +144,7 @@ void main() {
   ]) {
     for (final type in CostItemType.values) {
       testWidgets('in the $themeName theme, holding a finger on the '
-          '${type.name} row changes the look of that row only', (tester) async {
+          '${type.name} row fills that row only with Grey Mid', (tester) async {
         final screen = GlobalKey();
         await openSheet(tester, theme: theme, screenKey: screen);
 
@@ -182,11 +182,29 @@ void main() {
         ];
         expect(changedRows, [type]);
 
+        final topLeftPixel = (await pixelsOf(type)).sublist(0, 4);
+        final grayMid = theme.coreColors.backgroundGrayMid;
+        expect(topLeftPixel, [
+          for (final channel in [grayMid.r, grayMid.g, grayMid.b, grayMid.a])
+            (channel * 255).round(),
+        ]);
+
         await gesture.cancel();
         await tester.pumpAndSettle();
       });
     }
   }
+
+  testWidgets('turns the splash off on every row', (tester) async {
+    await openSheet(tester);
+
+    for (final type in CostItemType.values) {
+      final row = tester.widget<InkWell>(
+        find.byKey(AddCostCategorySheet.rowKey(type)),
+      );
+      expect(row.splashFactory, NoSplash.splashFactory, reason: type.name);
+    }
+  });
 
   testWidgets('closes with no pick when the user taps outside', (tester) async {
     await openSheet(tester);

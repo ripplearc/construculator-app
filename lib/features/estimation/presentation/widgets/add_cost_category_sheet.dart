@@ -125,6 +125,8 @@ class AddCostCategorySheet extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           key: rowKey(type),
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: colorTheme.backgroundGrayMid,
           onTap: () => Navigator.of(context).pop(type),
           child: Padding(
             padding: const EdgeInsets.symmetric(
