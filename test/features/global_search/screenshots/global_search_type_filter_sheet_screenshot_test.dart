@@ -68,6 +68,7 @@ void main() {
     addTearDown(projectDropdownBloc.close);
     await tester.pumpWidget(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
         theme: theme,
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
