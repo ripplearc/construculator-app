@@ -13,8 +13,8 @@
         <regex pattern="actionLabel: l10n\.closeButton,\s*onAction: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*duration: null," dotAll="true" id="calculator_page.group_toast.timed.repaired">
             <mutation text="actionLabel: l10n.closeButton, onAction: () =&gt; bloc.add(CalculatorToastClosed(raised: state.toastsRaised)), onClose: () =&gt; bloc.add(CalculatorToastClosed(raised: state.toastsRaised)), duration: const Duration(seconds: 5),"/>
         </regex>
-        <regex pattern="const CalculatorHistoryViewPressed\(\),\s*\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*duration: null," dotAll="true" id="calculator_page.saved_card.timed.repaired">
-            <mutation text="const CalculatorHistoryViewPressed(), ), onClose: () =&gt; bloc.add(CalculatorToastClosed(raised: state.toastsRaised)), duration: const Duration(seconds: 5),"/>
+        <regex pattern="onSecondary: _viewHistory,\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*duration: null," dotAll="true" id="calculator_page.saved_card.timed.repaired">
+            <mutation text="onSecondary: _viewHistory, onClose: () =&gt; bloc.add(CalculatorToastClosed(raised: state.toastsRaised)), duration: const Duration(seconds: 5),"/>
         </regex>
         <regex pattern="onAction: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\)," dotAll="true" id="calculator_page.group_toast.action_unheard.repaired">
             <mutation text="onAction: () {}, onClose: () {},"/>

@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_setting_formatter.dart';
+import 'package:construculator/features/calculator/presentation/widgets/calculator_history_empty_state.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -25,6 +27,13 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// placeholder text, so the text wraps before it at any width and text
 /// size, hidden as soon as anything is typed — and as a setting sheet the
 /// bloc asks for ([CalculatorState.openSettingSheet]).
+///
+/// The History button sits at the end of the display's top row at every
+/// stage and is never disabled. One tap opens the full history list and
+/// moves the focus to its title; when that list closes the focus comes back
+/// to the button (decision tree row 608). The system Back closes a
+/// pulled-down display before it leaves the page, and the typed number
+/// stays.
 class CalculatorPage extends StatefulWidget {
   /// Pops the page when the bloc says the calculator closes.
   final AppRouter router;
@@ -43,6 +52,13 @@ class CalculatorPage extends StatefulWidget {
   /// The key of the System of units pill, for tests.
   static const Key unitsPillKey = ValueKey('calc_units_pill');
 
+  /// The key of the History button, for tests.
+  static const Key historyButtonKey = ValueKey('calc_history_button');
+
+  /// The key of the "Unable to load calculations" row in the history list,
+  /// for tests.
+  static const Key historyLoadErrorKey = ValueKey('calc_history_load_error');
+
   /// The key of a setting sheet's option, for tests.
   static Key settingOptionKey(String optionId) =>
       ValueKey('calc_setting_option_$optionId');
@@ -57,6 +73,20 @@ class CalculatorPage extends StatefulWidget {
 class _CalculatorPageState extends State<CalculatorPage> {
   late final CalculatorBloc _bloc;
 
+  void _undoBanking() {
+    _bloc.add(const CalculatorUndoPressed());
+    _moveFocusWithTheList = false;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _moveReaderToTheValue(),
+    );
+  }
+
+  void _moveReaderToTheValue() {
+    if (!mounted) return;
+    final value = CalculatorLabelFormatter(context.l10n).valueText(_bloc.state);
+    _valueBoxOf(value)?.sendSemanticsEvent(const FocusSemanticEvent());
+  }
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +97,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
   void dispose() {
     unawaited(_bloc.close());
     _displayScroll.dispose();
+    _historyButtonFocus.dispose();
+    _historyTitleFocus.dispose();
     super.dispose();
   }
 
@@ -87,6 +119,54 @@ class _CalculatorPageState extends State<CalculatorPage> {
       onPressed: () => _bloc.add(const CalculatorUnitSystemToggled()),
     );
   }
+
+  final FocusNode _historyButtonFocus = FocusNode();
+  final FocusNode _historyTitleFocus = FocusNode();
+  bool _moveFocusWithTheList = false;
+
+  Widget _historyButton(CalculatorLabelFormatter labels) =>
+      CoreStandardIconButton(
+        key: CalculatorPage.historyButtonKey,
+        icon: CoreIcons.history,
+        semanticLabel: labels.l10n.calculatorHistoryTitle,
+        focusNode: _historyButtonFocus,
+        onTap: () {
+          _moveFocusWithTheList = true;
+          _bloc.add(
+            const CalculatorHistoryStageChanged(DisplayAreaStage.fullScreen),
+          );
+        },
+      );
+
+  Widget _historyLoadError(AppLocalizations l10n) => Padding(
+    key: CalculatorPage.historyLoadErrorKey,
+    padding: const EdgeInsets.all(CoreSpacing.space6),
+    child: CoreInlineErrorRow(message: l10n.calculationsLoadError),
+  );
+
+  void _viewHistory() {
+    _moveFocusWithTheList = true;
+    _bloc.add(const CalculatorHistoryViewPressed());
+  }
+
+  void _onHistoryListOpenedOrClosed({required bool isOpen}) {
+    if (isOpen && _displayScroll.hasClients) _showTheHistoryFromItsTop();
+    if (!_moveFocusWithTheList) return;
+    if (!isOpen) _moveFocusWithTheList = false;
+    final target = isOpen ? _historyTitleFocus : _historyButtonFocus;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _moveFocusTo(target));
+  }
+
+  void _moveFocusTo(FocusNode target) {
+    if (!mounted) return;
+    target.requestFocus();
+    target.context?.findRenderObject()?.sendSemanticsEvent(
+      const FocusSemanticEvent(),
+    );
+  }
+
+  bool _isHistoryListOpen(CalculatorState state) =>
+      state.historyStage == DisplayAreaStage.fullScreen;
 
   Future<void> _showSettingSheet(CalculatorSetting setting) async {
     await CoreQuickSheet.show<void>(
@@ -158,9 +238,40 @@ class _CalculatorPageState extends State<CalculatorPage> {
   final GlobalKey _displayKey = GlobalKey();
   final GlobalKey _alertKey = GlobalKey();
   double? _displayOffsetBeforeAlert;
+  ({double offset, Tape tape})? _beforeHistory;
+
+  bool _onDisplayMoved(ScrollMetricsNotification _) {
+    // the display still moves after the build that brings a message back
+    _keepValueAboveAlert(
+      CalculatorLabelFormatter(context.l10n).valueText(_bloc.state),
+    );
+    return false;
+  }
+
+  void _showTheHistoryFromItsTop() {
+    // the earlier session and the list stand at the top, so the display
+    // leaves its place until both are closed (row 322)
+    _beforeHistory ??= (
+      offset: _displayOffsetBeforeAlert ?? _displayScroll.offset,
+      tape: _bloc.state.tape,
+    );
+    _displayScroll.jumpTo(0);
+  }
 
   void _keepValueAboveAlert(String value) {
     if (!mounted || !_displayScroll.hasClients) return;
+    final state = _bloc.state;
+    if (state.historyStage == DisplayAreaStage.fullScreen) return;
+    if (state.historyStage == DisplayAreaStage.expandedPrevious) {
+      return _showTheHistoryFromItsTop();
+    }
+    final left = _beforeHistory;
+    _beforeHistory = null;
+    if (left != null) {
+      _displayOffsetBeforeAlert = null;
+      // a key pressed meanwhile made another tape, which starts at its top
+      if (left.tape == state.tape) _displayScroll.jumpTo(left.offset);
+    }
     final alert = _alertKey.currentContext?.findRenderObject();
     if (alert is! RenderBox) {
       if (_displayOffsetBeforeAlert case final offset?) {
@@ -171,13 +282,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
     final shown = _valueBoxOf(value);
     if (shown == null) return;
+    // counted from the place before the message, so a display that has room
+    // again, as after a turn to landscape and back, scrolls back too
+    final before = _displayOffsetBeforeAlert ?? _displayScroll.offset;
     final hiddenHeight =
-        shown.localToGlobal(shown.size.bottomLeft(Offset.zero)).dy -
+        shown.localToGlobal(shown.size.bottomLeft(Offset.zero)).dy +
+        _displayScroll.offset -
+        before -
         alert.localToGlobal(Offset.zero).dy;
-    if (hiddenHeight <= 0) return;
-    _displayOffsetBeforeAlert ??= _displayScroll.offset;
+    if (hiddenHeight <= 0 && _displayOffsetBeforeAlert == null) return;
+    _displayOffsetBeforeAlert = before;
     _displayScroll.jumpTo(
-      (_displayScroll.offset + hiddenHeight).clamp(
+      (before + math.max(hiddenHeight, 0)).clamp(
         0.0,
         _displayScroll.position.maxScrollExtent,
       ),
@@ -480,13 +596,26 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
   };
 
-  void _onPop(bool didPop, Object? _) {
-    if (didPop) _bloc.add(const CalculatorPageLeft());
-  }
+  void _onSystemBack(bool didPop, Object? _) => _bloc.add(
+    didPop
+        ? const CalculatorPageLeft()
+        : const CalculatorHistoryStageChanged(DisplayAreaStage.collapsed),
+  );
 
   @override
   Widget build(BuildContext context) =>
-      PopScope(onPopInvokedWithResult: _onPop, child: _calculator(context));
+      BlocSelector<CalculatorBloc, CalculatorState, bool>(
+        bloc: _bloc,
+        selector: (state) => state.historyStage == DisplayAreaStage.collapsed,
+        builder: (context, isHistoryClosed) => PopScope(
+          canPop: isHistoryClosed,
+          onPopInvokedWithResult: _onSystemBack,
+          child: NotificationListener(
+            onNotification: _onDisplayMoved,
+            child: _calculator(context),
+          ),
+        ),
+      );
 
   Widget _calculator(BuildContext context) {
     final colors = context.colorTheme;
@@ -505,25 +634,37 @@ class _CalculatorPageState extends State<CalculatorPage> {
       child: Scaffold(
         backgroundColor: colors.pageBackground,
         body: SafeArea(
-          child: BlocListener<CalculatorBloc, CalculatorState>(
-            listenWhen: (previous, current) =>
-                current.toastsRaised != previous.toastsRaised,
-            listener: (context, state) {
-              // The red Alert is drawn in the page (below), where no key is
-              // under it; coreui's error toast is no live region, so a
-              // screen reader hears it from here. The receipt-look messages,
-              // "Editing this group" and the "Saved to history" card, are
-              // live regions of their own and are read once, by themselves.
-              if (state.toast case final toast?
-                  when toast is! CalculatorEditingGroupToast &&
-                      toast is! CalculatorSavedToHistoryToast) {
-                SemanticsService.sendAnnouncement(
-                  View.of(context),
-                  labels.toastBody(toast),
-                  Directionality.of(context),
-                );
-              }
-            },
+          child: MultiBlocListener(
+            listeners: [
+              BlocListener<CalculatorBloc, CalculatorState>(
+                listenWhen: (previous, current) =>
+                    _isHistoryListOpen(previous) != _isHistoryListOpen(current),
+                listener: (context, state) => _onHistoryListOpenedOrClosed(
+                  isOpen: _isHistoryListOpen(state),
+                ),
+              ),
+              BlocListener<CalculatorBloc, CalculatorState>(
+                listenWhen: (previous, current) =>
+                    current.toastsRaised != previous.toastsRaised,
+                listener: (context, state) {
+                  // The red Alert is drawn in the page (below), where no key
+                  // is under it; coreui's error toast is no live region, so a
+                  // screen reader hears it from here. The receipt-look
+                  // messages, "Editing this group" and the "Saved to history"
+                  // card, are live regions of their own and are read once, by
+                  // themselves.
+                  if (state.toast case final toast?
+                      when toast is! CalculatorEditingGroupToast &&
+                          toast is! CalculatorSavedToHistoryToast) {
+                    SemanticsService.sendAnnouncement(
+                      View.of(context),
+                      labels.toastBody(toast),
+                      Directionality.of(context),
+                    );
+                  }
+                },
+              ),
+            ],
             child: BlocConsumer<CalculatorBloc, CalculatorState>(
               listenWhen: (previous, current) =>
                   (current.closesCalculator && !previous.closesCalculator) ||
@@ -536,6 +677,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 final bloc = context.read<CalculatorBloc>();
                 final dependentKeys = state.dependentKeys;
                 final groups = _groupsInOrder(groupsById, state.groupOrder);
+                // a text size changed alone moves the number too, and only a
+                // build that reads it comes after that change (row 583)
+                MediaQuery.textScalerOf(context);
                 WidgetsBinding.instance.addPostFrameCallback(
                   (_) => _keepValueAboveAlert(labels.valueText(state)),
                 );
@@ -560,13 +704,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                           DisplayAreaStage.collapsed
                                       ? const NeverScrollableScrollPhysics()
                                       : const AlwaysScrollableScrollPhysics(),
-                                  // TODO: [CA-1594] Pass the bloc's stage once
-                                  // CoreDisplayArea takes one: it keeps its
-                                  // stage to itself, so C and Undo close the
-                                  // history (row 607) by drawing it anew.
-                                  // https://ripplearc.youtrack.cloud/issue/CA-1594
                                   child: CoreDisplayArea(
-                                    key: ValueKey(state.historyStageResets),
+                                    stage: state.historyStage,
+                                    stageActions: labels.displayStageActions,
+                                    topRowTrailing: _historyButton(labels),
+                                    historyTitle: l10n.calculatorHistoryTitle,
+                                    historyTitleFocusNode: _historyTitleFocus,
+                                    historyEmptyState: state.historyLoadFailed
+                                        ? _historyLoadError(l10n)
+                                        : const CalculatorHistoryEmptyState(),
                                     emptyTapeTrailing: state.showsUnitsPill
                                         ? _unitsPill(settings, state)
                                         : null,
@@ -712,14 +858,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                       description: labels.toastBody(toast),
                                       highlight: labels.toastHighlight(toast),
                                       actionLabel: l10n.calculatorUndoButton,
-                                      onAction: () => bloc.add(
-                                        const CalculatorUndoPressed(),
-                                      ),
+                                      onAction: _undoBanking,
                                       secondaryLabel:
                                           l10n.calculatorViewHistoryButton,
-                                      onSecondary: () => bloc.add(
-                                        const CalculatorHistoryViewPressed(),
-                                      ),
+                                      onSecondary: _viewHistory,
                                       onClose: () => bloc.add(
                                         CalculatorToastClosed(
                                           raised: state.toastsRaised,

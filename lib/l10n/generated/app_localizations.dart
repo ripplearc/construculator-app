@@ -3724,6 +3724,48 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get calculatorHistoryToday;
 
+  /// The History button on the calculator display, read by a screen reader and shown on a long press, the title of the full history list it opens, and what a screen reader hears once the 'Open history' action has opened it (decision tree row 608)
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get calculatorHistoryTitle;
+
+  /// Screen-reader action on the calculator display that shows every chip of the current tape (decision tree row 608)
+  ///
+  /// In en, this message translates to:
+  /// **'Show whole tape'**
+  String get calculatorShowWholeTapeAction;
+
+  /// Screen-reader action on the calculator display that shows the last past calculation above the tape (decision tree row 608)
+  ///
+  /// In en, this message translates to:
+  /// **'Show earlier session'**
+  String get calculatorShowEarlierSessionAction;
+
+  /// Screen-reader action on the calculator display that opens the full history list (decision tree row 608)
+  ///
+  /// In en, this message translates to:
+  /// **'Open history'**
+  String get calculatorOpenHistoryAction;
+
+  /// What a screen reader hears once the 'Show whole tape' action has moved the calculator display (decision tree row 608)
+  ///
+  /// In en, this message translates to:
+  /// **'Whole tape'**
+  String get calculatorWholeTapeAnnouncement;
+
+  /// What a screen reader hears once the 'Show earlier session' action has moved the calculator display (decision tree row 608)
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier session'**
+  String get calculatorEarlierSessionAnnouncement;
+
+  /// What a screen reader calls the calculator display while its tape has chips but no title and no value to read, as after 2 + ( (decision tree row 608)
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get calculatorDisplayLabel;
+
   /// Calculator key label for the width dimension
   ///
   /// In en, this message translates to:
@@ -6911,13 +6953,13 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get calculationsDayToday;
 
-  /// Title of the Calculations tab's empty state, shown while the phone holds no session (decision tree row 612)
+  /// Title of the empty state of the Calculations tab and of the calculator's full history list, shown while the phone holds no session (UX Design Doc Section 1.6; decision tree rows 608 and 612)
   ///
   /// In en, this message translates to:
   /// **'No calculations yet'**
   String get calculationsEmptyTitle;
 
-  /// Line under the Calculations tab's empty-state title (decision tree row 612; term 2.19: every finished tape is kept as a session on this phone)
+  /// Line under the empty-state title of the Calculations tab and of the calculator's full history list (UX Design Doc Section 1.6; decision tree rows 608 and 612; term 2.19: every finished tape is kept as a session on this phone)
   ///
   /// In en, this message translates to:
   /// **'Your finished calculations show here.'**

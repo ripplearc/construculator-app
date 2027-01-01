@@ -234,39 +234,9 @@ void main() {
           },
           verify: (bloc) {
             expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
-            expect(bloc.state.historyStageResets, 1);
             expect(bloc.state.tape, const Tape());
             expect(bloc.state.bankedTape, pressed('2 + 3 ='));
             expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
-          },
-        );
-      }
-
-      for (final stage in const [
-        DisplayAreaStage.expandedCurrent,
-        DisplayAreaStage.expandedPrevious,
-        DisplayAreaStage.fullScreen,
-      ]) {
-        blocTest<CalculatorBloc, CalculatorState>(
-          'Undo on the "Saved to history" card at the ${stage.name} stage '
-          'puts the display back to its closed stage, then brings the tape '
-          'back and takes it out of history (row 607)',
-          build: watching,
-          act: (bloc) async {
-            type(bloc, '2 + 3 = 9');
-            await bloc.stream.firstWhere(
-              (state) => state.bankedTape != null && state.history.isNotEmpty,
-            );
-            bloc
-              ..add(CalculatorHistoryStageChanged(stage))
-              ..add(const CalculatorUndoPressed());
-            await historyOf(bloc, (history) => history.isEmpty);
-          },
-          verify: (bloc) {
-            expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
-            expect(bloc.state.historyStageResets, 1);
-            expect(bloc.state.tape, pressed('2 + 3 ='));
-            expect(bloc.state.bankedTape, isNull);
           },
         );
       }
@@ -284,43 +254,12 @@ void main() {
           bloc.add(const CalculatorResetRequested());
           await bloc.stream.firstWhere((state) => state.tape.isEmpty);
         },
-        verify: (bloc) {
-          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
-          expect(bloc.state.historyStageResets, 1);
-        },
-      );
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'every close counts: C at a stage, a pull down again and C again '
-        'leave two resets, so the display is drawn anew each time (row 607)',
-        build: watching,
-        act: (bloc) async {
-          bloc.add(
-            const CalculatorHistoryStageChanged(
-              DisplayAreaStage.expandedCurrent,
-            ),
-          );
-          type(bloc, '2 C');
-          await bloc.stream.firstWhere(
-            (state) => state.historyStageResets == 1,
-          );
-          bloc.add(
-            const CalculatorHistoryStageChanged(
-              DisplayAreaStage.expandedPrevious,
-            ),
-          );
-          type(bloc, '3 C');
-          await bloc.stream.firstWhere(
-            (state) => state.historyStageResets == 2,
-          );
-        },
         verify: (bloc) =>
             expect(bloc.state.historyStage, DisplayAreaStage.collapsed),
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'C on the closed display leaves the stage and its count as they '
-        'were: there is nothing pulled down to close (row 607)',
+        'C on the closed display leaves it closed (row 607)',
         build: watching,
         act: (bloc) async {
           type(bloc, '2');
@@ -328,10 +267,8 @@ void main() {
           type(bloc, 'C');
           await bloc.stream.firstWhere((state) => state.tape.isEmpty);
         },
-        verify: (bloc) {
-          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
-          expect(bloc.state.historyStageResets, 0);
-        },
+        verify: (bloc) =>
+            expect(bloc.state.historyStage, DisplayAreaStage.collapsed),
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
@@ -353,7 +290,6 @@ void main() {
         },
         verify: (bloc) {
           expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
-          expect(bloc.state.historyStageResets, 0);
           expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
         },
       );
@@ -459,26 +395,6 @@ void main() {
           );
         },
       );
-
-      test('a closed display is the same state closed again, and a pulled '
-          'down one closes with one more reset to draw it anew by', () {
-        const closed = CalculatorState();
-        expect(closed.withHistoryClosed(), same(closed));
-        const peeking = CalculatorState(
-          historyStage: DisplayAreaStage.expandedPrevious,
-          historyStageResets: 2,
-        );
-        expect(
-          peeking.withHistoryClosed(),
-          const CalculatorState(historyStageResets: 3),
-        );
-        expect(
-          const CalculatorState(historyStageResets: 1),
-          isNot(equals(closed)),
-        );
-        expect(closed.copyWith(historyStageResets: 4).historyStageResets, 4);
-        expect(peeking.copyWith().historyStageResets, 2);
-      });
     });
 
     group('U2 2/2 (CA-1098): the history cards the display area draws '

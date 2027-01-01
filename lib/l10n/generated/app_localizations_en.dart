@@ -2115,6 +2115,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorHistoryToday => 'Today';
 
   @override
+  String get calculatorHistoryTitle => 'History';
+
+  @override
+  String get calculatorShowWholeTapeAction => 'Show whole tape';
+
+  @override
+  String get calculatorShowEarlierSessionAction => 'Show earlier session';
+
+  @override
+  String get calculatorOpenHistoryAction => 'Open history';
+
+  @override
+  String get calculatorWholeTapeAnnouncement => 'Whole tape';
+
+  @override
+  String get calculatorEarlierSessionAnnouncement => 'Earlier session';
+
+  @override
+  String get calculatorDisplayLabel => 'Display';
+
+  @override
   String get calculatorKeyWidth => 'Width';
 
   @override

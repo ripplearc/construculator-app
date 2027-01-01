@@ -63,21 +63,15 @@ class CalculatorState extends Equatable {
   /// (UX Design Doc Section 1.6, rule 4.13). Kept for the screen only.
   final DisplayAreaStage historyStage;
 
-  /// How many times C, a reset or Undo has put the display back to its
-  /// normal, closed stage from a pulled-down one (decision tree row 607).
-  /// The page draws the display area anew each time it grows, since
-  /// CoreDisplayArea 0.106.0 keeps its stage to itself and takes none from
-  /// the bloc (CA-1594).
-  final int historyStageResets;
-
   /// Whether the keypad is folded away under its handle, so the detail
   /// panel can show under the collapsed display (Section 1.4).
   final bool isKeypadFolded;
 
   /// The tape the last bank took to history, kept in memory for Undo until
-  /// the next key press, Undo or View (Section 1.7, term 2.19); `null` until
-  /// a bank and after any of them. The card has no ✕: it closes only after
-  /// its Undo or View, and both clear the tape first.
+  /// the next key press or Undo (Section 1.7, term 2.19); `null` until a
+  /// bank and after either. View keeps it too when the card has Undo
+  /// ([cardWaitsBehindHistory]). The card has no ✕: it closes only after its
+  /// Undo or View.
   final Tape? bankedTape;
 
   /// The id history keeps [bankedTape] under, so that Undo takes the
@@ -85,6 +79,10 @@ class CalculatorState extends Equatable {
   /// history entry back as well as restoring the tape"); `null` with no
   /// bank pending.
   final String? bankedSessionId;
+
+  /// The session View opened the history on, or `null`: while it is
+  /// [bankedSessionId], the card waits ([cardWaitsBehindHistory]).
+  final String? viewedSessionId;
 
   /// Whether the last bank carried its result forward into the new tape
   /// (rule 4.9: an operator after a result), so the card says so.
@@ -189,16 +187,21 @@ class CalculatorState extends Equatable {
   /// the store answers and while nobody is signed in.
   final List<HistoryEntry> history;
 
+  /// Whether the last read of the [history] failed: a list with nothing to
+  /// show says "Unable to load calculations" then (Section 1.6), until a
+  /// list arrives.
+  final bool historyLoadFailed;
+
   /// Creates a [CalculatorState].
   const CalculatorState({
     this.tape = const Tape(),
     this.currentGroupIndex = 0,
     this.groupOrder = CalculatorGroupId.defaultOrder,
     this.historyStage = DisplayAreaStage.collapsed,
-    this.historyStageResets = 0,
     this.isKeypadFolded = false,
     this.bankedTape,
     this.bankedSessionId,
+    this.viewedSessionId,
     this.bankedCarriedForward = false,
     this.unsavedTape,
     this.tapeLeftInHistory,
@@ -218,6 +221,7 @@ class CalculatorState extends Equatable {
     this.sizeNotAdded = false,
     this.landedAnError = false,
     this.history = const [],
+    this.historyLoadFailed = false,
   });
 
   /// An empty tape, the first group up, nothing said.
@@ -231,10 +235,10 @@ class CalculatorState extends Equatable {
     int? currentGroupIndex,
     List<String>? groupOrder,
     DisplayAreaStage? historyStage,
-    int? historyStageResets,
     bool? isKeypadFolded,
     Tape? Function()? bankedTape,
     String? Function()? bankedSessionId,
+    String? Function()? viewedSessionId,
     bool? bankedCarriedForward,
     Tape? Function()? unsavedTape,
     Tape? Function()? tapeLeftInHistory,
@@ -254,17 +258,20 @@ class CalculatorState extends Equatable {
     bool? sizeNotAdded,
     bool? landedAnError,
     List<HistoryEntry>? history,
+    bool? historyLoadFailed,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
     groupOrder: groupOrder ?? this.groupOrder,
     historyStage: historyStage ?? this.historyStage,
-    historyStageResets: historyStageResets ?? this.historyStageResets,
     isKeypadFolded: isKeypadFolded ?? this.isKeypadFolded,
     bankedTape: bankedTape != null ? bankedTape() : this.bankedTape,
     bankedSessionId: bankedSessionId != null
         ? bankedSessionId()
         : this.bankedSessionId,
+    viewedSessionId: viewedSessionId != null
+        ? viewedSessionId()
+        : this.viewedSessionId,
     bankedCarriedForward: bankedCarriedForward ?? this.bankedCarriedForward,
     unsavedTape: unsavedTape != null ? unsavedTape() : this.unsavedTape,
     tapeLeftInHistory: tapeLeftInHistory != null
@@ -290,6 +297,7 @@ class CalculatorState extends Equatable {
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
     landedAnError: landedAnError ?? this.landedAnError,
     history: history ?? this.history,
+    historyLoadFailed: historyLoadFailed ?? this.historyLoadFailed,
   );
 
   /// The same state with what the last key said cleared — the notice, the
@@ -320,6 +328,56 @@ class CalculatorState extends Equatable {
           bankedSessionId: () => null,
           bankedCarriedForward: false,
         );
+
+  /// Whether View closed the "Saved to history" card and the history is
+  /// still open: the card comes back with its Undo once the display is
+  /// closed again and nothing changed (messages note of 21 December 2026).
+  bool get cardWaitsBehindHistory =>
+      bankedSessionId != null && viewedSessionId == bankedSessionId;
+
+  /// This state with no "Saved to history" card, shown or waiting.
+  CalculatorState get withoutCard => copyWith(
+    bankedTape: () => null,
+    bankedSessionId: () => null,
+    bankedCarriedForward: false,
+  );
+
+  /// This state over the [arrived] history. A card that waits is dropped
+  /// unless its session still heads the list and no other session came or
+  /// went; the list that brings its session in for the first time is no
+  /// change.
+  CalculatorState withHistory(List<HistoryEntry> arrived) {
+    final changed =
+        cardWaitsBehindHistory &&
+        (arrived.firstOrNull?.session.id != bankedSessionId ||
+            history.any((entry) => entry.session.id == bankedSessionId) &&
+                history.length != arrived.length);
+    return (changed ? withoutCard : this).copyWith(
+      history: arrived,
+      historyLoadFailed: false,
+    );
+  }
+
+  /// This state with a card that waited shown again, or dropped when
+  /// another message is on screen; the same state when no card waits.
+  CalculatorState get withTheCardBack {
+    if (!cardWaitsBehindHistory) return this;
+    if (toast != null) return withoutCard;
+    return copyWith(
+      viewedSessionId: () => null,
+      toastClosed: false,
+      toastsRaised: toastsRaised + 1,
+    );
+  }
+
+  /// This state with its card, shown or waiting, and no other message under
+  /// it, so that an Alert the user closed before the card came is not drawn
+  /// again once the card goes (decision tree row 457).
+  CalculatorState get withTheCardAlone => withoutMessage.copyWith(
+    bankedTape: () => bankedTape,
+    bankedSessionId: () => bankedSessionId,
+    bankedCarriedForward: bankedCarriedForward,
+  );
 
   /// Whether the System of units pill shows: only while the tape is empty
   /// (1.1: "hidden as soon as anything is typed and while a bracket is
@@ -1064,11 +1122,11 @@ class CalculatorState extends Equatable {
     currentGroupIndex,
     groupOrder,
     historyStage,
-    historyStageResets,
     isKeypadFolded,
     landedAnError,
     bankedTape,
     bankedSessionId,
+    viewedSessionId,
     bankedCarriedForward,
     unsavedTape,
     tapeLeftInHistory,
@@ -1087,6 +1145,7 @@ class CalculatorState extends Equatable {
     toastClosed,
     stores,
     history,
+    historyLoadFailed,
   ];
 
   /// The cards of the history stage, oldest first (Section 1.6): the
@@ -1138,17 +1197,6 @@ class CalculatorState extends Equatable {
   bool get _isBlank => tape.chips.every(
     (chip) => chip is ValueChip && chip.entry.isEmpty && chip.key == null,
   );
-
-  /// This state with the display back in its normal, closed stage, as C,
-  /// a reset and Undo leave it at any stage of the history (decision tree
-  /// row 607): the same state when the display is not pulled down.
-  CalculatorState withHistoryClosed() =>
-      historyStage == DisplayAreaStage.collapsed
-      ? this
-      : copyWith(
-          historyStage: DisplayAreaStage.collapsed,
-          historyStageResets: historyStageResets + 1,
-        );
 
   /// Whether the detail panel shows under the display: the keypad is
   /// folded away and the display is collapsed (Section 1.4: the panel takes
@@ -1235,7 +1283,7 @@ class CalculatorState extends Equatable {
         isBelow: tape.openBracketIsBelowTheLimit,
       );
     }
-    if (bankedTape case final banked?) {
+    if (bankedTape case final banked? when !cardWaitsBehindHistory) {
       return _savedToHistoryToast(banked, carriedForward: bankedCarriedForward);
     }
     if (notice == TapeNotice.entryClosedNothingToCompute) {
