@@ -7,9 +7,11 @@ import 'package:construculator/features/estimation/presentation/helpers/trimmed_
 import 'package:construculator/features/estimation/presentation/widgets/choice_chip_toggle.dart';
 import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/entry_label_dialog.dart';
+import 'package:construculator/features/estimation/presentation/widgets/height_reporter.dart';
 import 'package:construculator/features/estimation/presentation/widgets/money_input_formatter.dart';
 import 'package:construculator/features/estimation/presentation/widgets/recalled_rate_subtitle.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tallest_field_row_tracker.dart';
 import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/features/estimation/presentation/widgets/your_rates_lookup_sheet.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -25,6 +27,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 enum _RateSaveStatus { idle, saving, saved, failed }
 
 enum _RecalledFooter { none, editedWithButton, savedDefault }
+
+enum _FieldRow { name, duration, rate }
 
 TextSpan _withBold(
   String text,
@@ -112,6 +116,18 @@ class EquipmentCostFormFields extends StatefulWidget {
   /// [DateTime.now] directly.
   final Clock clock;
 
+  /// Drawn after the last row, inside the scrolling area and across its full
+  /// width, in place of the gap that ends the form. It is empty where the
+  /// pinned summary card brings its own gap; on a phone too short to pin the
+  /// card it is the card.
+  final Widget? trailing;
+
+  /// Set to the height of the tallest field row after each layout that
+  /// changes it: Equipment, Duration, and Rate or Amount. The screen pins the
+  /// summary card over the button only while the form has room for this row
+  /// plus 12 (storyboard CUJ 4, "When a keyboard comes up").
+  final ValueNotifier<double>? tallestFieldRow;
+
   const EquipmentCostFormFields({
     super.key,
     required this.fromCostFile,
@@ -124,6 +140,8 @@ class EquipmentCostFormFields extends StatefulWidget {
     this.estimateId,
     required this.yourRatesBlocFactory,
     required this.clock,
+    this.trailing,
+    this.tallestFieldRow,
   });
 
   @override
@@ -182,6 +200,9 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
   _recalledRateBeingSaved;
   String? _goneRecalledRateId;
   String? _rateIdBeingReplaced;
+  late final _fieldRows = TallestFieldRowTracker(
+    () => mounted ? widget.tallestFieldRow : null,
+  );
 
   @override
   void initState() {
@@ -1056,22 +1077,30 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
 
   Widget _buildForm(BuildContext context) {
     return SingleChildScrollView(
-      // TODO: [CA-1238] use the CoreUI spacing tokens once they exist, Figma has 14 here. https://ripplearc.youtrack.cloud/issue/CA-1238
-      padding: const EdgeInsets.fromLTRB(
-        CoreSpacing.space5,
-        CoreSpacing.space3,
-        CoreSpacing.space5,
-        14,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.fromCostFile)
-            ..._fromCostFileFields(context)
-          else
-            ..._manuallyFields(context),
-          // TODO: [CA-336](https://ripplearc.youtrack.cloud/issue/CA-336) Add assign task section
-          // TODO: [CA-349] Build Preview Cost File UI (fromCostFile mode only)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              CoreSpacing.space5,
+              CoreSpacing.space3,
+              CoreSpacing.space5,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.fromCostFile)
+                  ..._fromCostFileFields(context)
+                else
+                  ..._manuallyFields(context),
+                // TODO: [CA-336](https://ripplearc.youtrack.cloud/issue/CA-336) Add assign task section
+                // TODO: [CA-349] Build Preview Cost File UI (fromCostFile mode only)
+              ],
+            ),
+          ),
+          // TODO: [CA-1238] use the CoreUI spacing tokens once they exist, Figma has 14 here. https://ripplearc.youtrack.cloud/issue/CA-1238
+          widget.trailing ?? const SizedBox(height: 14),
         ],
       ),
     );
@@ -1115,6 +1144,11 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
       ),
     ];
   }
+
+  Widget _measured(_FieldRow row, Widget field) => HeightReporter(
+    onHeightChanged: _fieldRows.reporterFor(row),
+    child: field,
+  );
 
   Widget _durationField(
     BuildContext context,
@@ -1370,9 +1404,12 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
                     ),
                   ],
                   ..._refusedDefaultNoticeAboveRate(context, data),
-                  isDay
-                      ? _durationField(context, data, recalled: true)
-                      : _amountField(context, data, recalled: true),
+                  _measured(
+                    isDay ? _FieldRow.duration : _FieldRow.rate,
+                    isDay
+                        ? _durationField(context, data, recalled: true)
+                        : _amountField(context, data, recalled: true),
+                  ),
                   if (!isDay) _rateLimitHint(context, forRate: false),
                   if (!isDay) _recalledAmountFooter(context, data),
                   SizedBox(height: _gapAfterRecalledFooter(data)),
@@ -1383,11 +1420,14 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CoreUnderlineTextField(
-                  key: const Key('equipment_name_field'),
-                  label: l10n.equipmentNameLabel,
-                  hintText: l10n.equipmentNamePlaceholder,
-                  controller: _equipmentNameController,
+                _measured(
+                  _FieldRow.name,
+                  CoreUnderlineTextField(
+                    key: const Key('equipment_name_field'),
+                    label: l10n.equipmentNameLabel,
+                    hintText: l10n.equipmentNamePlaceholder,
+                    controller: _equipmentNameController,
+                  ),
                 ),
                 const SizedBox(height: CoreSpacing.space3),
                 Text(
@@ -1416,35 +1456,41 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
                 ),
                 const SizedBox(height: CoreSpacing.space3),
                 if (isDay) ...[
-                  _durationField(context, data),
+                  _measured(_FieldRow.duration, _durationField(context, data)),
                   const SizedBox(height: CoreSpacing.space3),
                   ..._refusedDefaultNoticeAboveRate(context, data),
-                  ListenableBuilder(
-                    listenable: _dailyRateController,
-                    builder: (context, _) => CoreUnderlineTextField(
-                      key: const Key('rate_field'),
-                      label: l10n.equipmentRateLabel,
-                      hintText: _hintWhileEmpty(
-                        _dailyRateController,
-                        l10n.equipmentRatePlaceholder,
-                      ),
-                      controller: _dailyRateController,
-                      focusNode: _dailyRateFocusNode,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [_rateFormatter],
-                      unitText: _unitOnceFilled(
-                        _dailyRateController,
-                        _rateUnitSuffix(context, data.method),
-                      ),
-                      labelTrailing: _rateStatusBadge(context, data.rateStatus),
-                      trailing:
-                          _saveAsMyRateLink(context, data) ??
-                          _lookupRateButtonWhenEmpty(context, data),
-                      errorText: _errorOnceTouched(
-                        'rate_field',
-                        _rateErrorText(context, data),
+                  _measured(
+                    _FieldRow.rate,
+                    ListenableBuilder(
+                      listenable: _dailyRateController,
+                      builder: (context, _) => CoreUnderlineTextField(
+                        key: const Key('rate_field'),
+                        label: l10n.equipmentRateLabel,
+                        hintText: _hintWhileEmpty(
+                          _dailyRateController,
+                          l10n.equipmentRatePlaceholder,
+                        ),
+                        controller: _dailyRateController,
+                        focusNode: _dailyRateFocusNode,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [_rateFormatter],
+                        unitText: _unitOnceFilled(
+                          _dailyRateController,
+                          _rateUnitSuffix(context, data.method),
+                        ),
+                        labelTrailing: _rateStatusBadge(
+                          context,
+                          data.rateStatus,
+                        ),
+                        trailing:
+                            _saveAsMyRateLink(context, data) ??
+                            _lookupRateButtonWhenEmpty(context, data),
+                        errorText: _errorOnceTouched(
+                          'rate_field',
+                          _rateErrorText(context, data),
+                        ),
                       ),
                     ),
                   ),
@@ -1452,7 +1498,7 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
                   _rateSaveFooter(context, data),
                 ] else ...[
                   ..._refusedDefaultNoticeAboveRate(context, data),
-                  _amountField(context, data),
+                  _measured(_FieldRow.rate, _amountField(context, data)),
                   _rateLimitHint(context, forRate: false),
                   _rateSaveFooter(context, data),
                 ],

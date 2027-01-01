@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 /// once it leaves the screen.
 ///
 /// The call comes during layout or while the tree is being changed, where
-/// Flutter does not allow `setState`. `MaterialCostFormFields` waits for the
+/// Flutter does not allow `setState`. `TallestFieldRowTracker` waits for the
 /// end of the frame before it passes the height on.
 class HeightReporter extends SingleChildRenderObjectWidget {
   /// Told the child's new height, or null when it leaves the screen.

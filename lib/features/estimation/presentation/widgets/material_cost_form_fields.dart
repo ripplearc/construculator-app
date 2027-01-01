@@ -15,6 +15,7 @@ import 'package:construculator/features/estimation/presentation/widgets/height_r
 import 'package:construculator/features/estimation/presentation/widgets/material_rate_lookup_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tallest_field_row_tracker.dart';
 import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unit_pill.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
@@ -154,9 +155,10 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   _DefaultSave _defaultSave = _DefaultSave.idle;
   double? _rateBeingSaved;
   String? _savedItemName;
-  final _fieldRowHeights = <_FieldRow, double>{};
+  late final _fieldRows = TallestFieldRowTracker(
+    () => mounted ? widget.tallestFieldRow : null,
+  );
   final _quantityQuestionKey = GlobalKey();
-  bool _isTallestFieldRowScheduled = false;
   bool _isAskingForLabel = false;
 
   @override
@@ -388,7 +390,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 key: const Key('material_name_row'),
                 focusNode: _nameFocus,
                 label: l10n.materialNameLabel,
-                onHeightChanged: _reportsFieldRow(_FieldRow.name),
+                onHeightChanged: _fieldRows.reporterFor(_FieldRow.name),
                 onTap: _nameFocus.requestFocus,
                 child: _SheetTextField(
                   key: const Key('material_name_field'),
@@ -409,7 +411,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 key: const Key('material_quantity_row'),
                 focusNode: _quantityFocus,
                 label: l10n.materialQuantityLabel,
-                onHeightChanged: _reportsFieldRow(_FieldRow.quantity),
+                onHeightChanged: _fieldRows.reporterFor(_FieldRow.quantity),
                 onTap: _quantityFocus.requestFocus,
                 child: Row(
                   spacing: CoreSpacing.space2,
@@ -448,7 +450,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                       key: const Key('material_rate_row'),
                       focusNode: _rateFocus,
                       label: l10n.materialRateLabel,
-                      onHeightChanged: _reportsFieldRow(_FieldRow.rate),
+                      onHeightChanged: _fieldRows.reporterFor(_FieldRow.rate),
                       labelTrailing:
                           state.data.rateStatus ==
                               RateStatus.sampleRateUnverified
@@ -676,7 +678,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         children: [
           HeightReporter(
             key: _quantityQuestionKey,
-            onHeightChanged: _reportsFieldRow(_FieldRow.quantityQuestion),
+            onHeightChanged: _fieldRows.reporterFor(_FieldRow.quantityQuestion),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 CoreSpacing.space5,
@@ -740,29 +742,6 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   }
 
   MaterialCostFormBloc get _bloc => context.read<MaterialCostFormBloc>();
-
-  ValueChanged<double?> _reportsFieldRow(_FieldRow row) => (height) {
-    switch (height) {
-      case null:
-        _fieldRowHeights.remove(row);
-      case final height:
-        _fieldRowHeights[row] = height;
-    }
-    _publishTallestFieldRowAfterLayout();
-  };
-
-  void _publishTallestFieldRowAfterLayout() {
-    if (_isTallestFieldRowScheduled || widget.tallestFieldRow == null) return;
-    _isTallestFieldRowScheduled = true;
-    SchedulerBinding.instance
-      ..addPostFrameCallback((_) {
-        _isTallestFieldRowScheduled = false;
-        final tallestFieldRow = widget.tallestFieldRow;
-        if (!mounted || tallestFieldRow == null) return;
-        tallestFieldRow.value = _fieldRowHeights.values.fold(0, math.max);
-      })
-      ..ensureVisualUpdate();
-  }
 
   TextInputType get _numberKeyboard {
     // TextInputType.none, not readOnly, keeps the caret and Paste while the

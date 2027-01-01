@@ -3,11 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// The material cost sheet: [header] pinned at the top, [controls] (the
-/// app's own number pad while it is up, or else the button) at the bottom,
-/// [panel] pinned on top of the controls, and the form scrolling in the
-/// height left (storyboard CUJ 4, "When a keyboard comes up"). It is as tall
-/// as its content, up to the height it is given, as in a bottom sheet.
+/// The material or equipment cost sheet: [header] pinned at the top,
+/// [controls] (the app's own number pad while it is up, or else the button)
+/// at the bottom, [panel] pinned on top of the controls, and the form
+/// scrolling in the height left (storyboard CUJ 4, "When a keyboard comes
+/// up"). It is as tall as its content, up to the height it is given, as in a
+/// bottom sheet.
 ///
 /// On a phone too short to pin the panel and still show [minFormHeight] of
 /// the form, the panel scrolls with the form instead (Sabona, 2026-11-17).

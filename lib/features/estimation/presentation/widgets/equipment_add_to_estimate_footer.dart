@@ -26,17 +26,23 @@ class EquipmentAddToEstimateFooter extends StatelessWidget {
   /// it is not known.
   final double? estimateTotal;
 
+  /// Which parts to draw. Only a part with the button closes the sheet after
+  /// a successful add, so a split footer closes it once.
+  final AddToEstimateFooterPart part;
+
   const EquipmentAddToEstimateFooter({
     super.key,
     required this.estimateId,
     required this.estimateName,
     required this.estimateTotal,
+    this.part = AddToEstimateFooterPart.all,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return BlocConsumer<EquipmentCostFormBloc, EquipmentCostFormState>(
+      listenWhen: (_, _) => part != AddToEstimateFooterPart.panel,
       listener: (context, state) {
         switch (state) {
           case EquipmentCostFormSuccess():
@@ -91,6 +97,7 @@ class EquipmentAddToEstimateFooter extends StatelessWidget {
           onAdd: () => context.read<EquipmentCostFormBloc>().add(
             EquipmentCostSubmittedEvent(estimateId: estimateId),
           ),
+          part: part,
         );
       },
     );

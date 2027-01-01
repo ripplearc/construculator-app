@@ -192,7 +192,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: widget.type != CostItemType.material
+        child: widget.type == CostItemType.labor
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,6 +240,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
       estimateId: widget.estimationId,
       estimateName: estimate?.estimateName ?? '',
       estimateTotal: estimate?.totalCost,
+      part: part,
     ),
   };
 
@@ -467,6 +468,8 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
         initialRateEntry: widget.initialRateEntry,
         initialEquipmentName: widget.initialName,
         editedItem: widget.editedEquipmentItem,
+        tallestFieldRow: _tallestFieldRow,
+        trailing: trailing,
       ),
     };
   }

@@ -19,7 +19,7 @@ enum AddToEstimateFooterPart {
 /// at the bottom of the material, equipment and labor cost sheets.
 ///
 /// [part] splits the two, so a phone too short to pin both the card and the
-/// number pad can scroll the card with the form.
+/// number pad or the button can scroll the card with the form.
 class AddToEstimateFooter extends StatelessWidget {
   /// Key of the summary card.
   static const panelKey = Key('adds_to_estimate_panel');
