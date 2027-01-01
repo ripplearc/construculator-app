@@ -187,6 +187,11 @@ class CalculatorState extends Equatable {
   /// the store answers and while nobody is signed in.
   final List<HistoryEntry> history;
 
+  /// Whether the last read of the [history] failed: a list with nothing to
+  /// show says "Unable to load calculations" then (Section 1.6), until a
+  /// list arrives.
+  final bool historyLoadFailed;
+
   /// Creates a [CalculatorState].
   const CalculatorState({
     this.tape = const Tape(),
@@ -216,6 +221,7 @@ class CalculatorState extends Equatable {
     this.sizeNotAdded = false,
     this.landedAnError = false,
     this.history = const [],
+    this.historyLoadFailed = false,
   });
 
   /// An empty tape, the first group up, nothing said.
@@ -252,6 +258,7 @@ class CalculatorState extends Equatable {
     bool? sizeNotAdded,
     bool? landedAnError,
     List<HistoryEntry>? history,
+    bool? historyLoadFailed,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
@@ -290,6 +297,7 @@ class CalculatorState extends Equatable {
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
     landedAnError: landedAnError ?? this.landedAnError,
     history: history ?? this.history,
+    historyLoadFailed: historyLoadFailed ?? this.historyLoadFailed,
   );
 
   /// The same state with what the last key said cleared — the notice, the
@@ -344,7 +352,10 @@ class CalculatorState extends Equatable {
         (arrived.firstOrNull?.session.id != bankedSessionId ||
             history.any((entry) => entry.session.id == bankedSessionId) &&
                 history.length != arrived.length);
-    return (changed ? withoutCard : this).copyWith(history: arrived);
+    return (changed ? withoutCard : this).copyWith(
+      history: arrived,
+      historyLoadFailed: false,
+    );
   }
 
   /// This state with a card that waited shown again, or dropped when
@@ -1134,6 +1145,7 @@ class CalculatorState extends Equatable {
     toastClosed,
     stores,
     history,
+    historyLoadFailed,
   ];
 
   /// The cards of the history stage, oldest first (Section 1.6): the

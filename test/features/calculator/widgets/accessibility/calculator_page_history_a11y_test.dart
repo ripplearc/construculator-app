@@ -12,6 +12,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import '../../../../utils/a11y/a11y_guidelines.dart';
 import '../../../../utils/screenshot/font_loader.dart';
 import '../../utils/calculator_test_harness.dart';
+import '../../utils/unreadable_history.dart';
 
 // TODO: [CA-1474] The Width, Rise and Slope function keys draw their text
 // below 4.5:1 in the light theme, and the page-wide text contrast guideline
@@ -42,7 +43,7 @@ void main() {
     await loadAppFontsAll();
   });
 
-  Widget makeTestableWidget({ThemeData? theme}) {
+  Widget makeTestableWidget({ThemeData? theme, UnreadableHistory? history}) {
     return MaterialApp(
       theme: theme ?? createTestTheme(),
       locale: const Locale('en'),
@@ -50,7 +51,7 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: CalculatorPage(
         router: FakeAppRouter(),
-        calculatorBlocFactory: calculatorBlocForTests,
+        calculatorBlocFactory: () => calculatorBlocForTests(history: history),
       ),
     );
   }
@@ -105,6 +106,60 @@ void main() {
           ]) {
             await _expectContrastOf(tester, words);
           }
+        }
+      },
+    );
+
+    testWidgets(
+      'the list of a history that cannot be read meets the tap target and '
+      'label guidelines in both themes, and a screen reader says why it is '
+      'empty (Section 1.6; CA-1629)',
+      (tester) async {
+        await setupA11yTest(tester);
+        final l10n = AppLocalizationsEn();
+        // ignore: no_direct_instantiation
+        final history = UnreadableHistory();
+        addTearDown(history.dispose);
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: ValueKey(theme.brightness),
+              child: makeTestableWidget(theme: theme, history: history),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final button = find.byKey(CalculatorPage.historyButtonKey);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.calculationsLoadError), findsOneWidget);
+          // The error red of CoreUI reads 4.27:1 on the blue display in the
+          // light theme and 4.19:1 in the dark one, below the 4.5:1 of the
+          // contrast guideline, so that row alone is left out of it below.
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            button,
+            checkTextContrast: false,
+          );
+          await _expectContrastOf(
+            tester,
+            find.byElementPredicate(
+              (element) =>
+                  element.widget is RichText &&
+                  element.findAncestorWidgetOfExactType<CoreInlineErrorRow>() ==
+                      null &&
+                  (_hasReadableKeys(theme) ||
+                      element.findAncestorWidgetOfExactType<CoreKeyboard>() ==
+                          null),
+            ),
+          );
+          expect(
+            tester
+                .getSemantics(find.text(l10n.calculationsLoadError))
+                .flagsCollection
+                .isLiveRegion,
+            isTrue,
+          );
         }
       },
     );

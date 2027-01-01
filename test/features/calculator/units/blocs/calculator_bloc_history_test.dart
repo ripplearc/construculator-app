@@ -13,32 +13,6 @@ void main() {
     group('S2b: the history stage and the keypad fold live in the bloc '
         '(Sections 1.4 and 1.6; CA-1091)', () {
       blocTest<CalculatorBloc, CalculatorState>(
-        'the display pulled down and pushed back, and the keypad folded and '
-        'unfolded, are states; the panel shows only with the keypad folded '
-        'under a collapsed display',
-        build: () => bloc,
-        act: (bloc) => bloc
-          ..add(const CalculatorKeypadFoldChanged(true))
-          ..add(
-            const CalculatorHistoryStageChanged(
-              DisplayAreaStage.expandedCurrent,
-            ),
-          )
-          ..add(const CalculatorHistoryStageChanged(DisplayAreaStage.collapsed))
-          ..add(const CalculatorKeypadFoldChanged(false)),
-        expect: () => [
-          const CalculatorState(isKeypadFolded: true),
-          const CalculatorState(
-            isKeypadFolded: true,
-            historyStage: DisplayAreaStage.expandedCurrent,
-          ),
-          const CalculatorState(isKeypadFolded: true),
-          const CalculatorState(),
-        ],
-        verify: (bloc) => expect(bloc.state.showsDetailPanel, isFalse),
-      );
-
-      blocTest<CalculatorBloc, CalculatorState>(
         'the display settling on the same stage twice, and the keypad folded '
         'twice over, are one state each: the next key is the next state',
         build: () => bloc,
@@ -156,23 +130,6 @@ void main() {
           isFalse,
         );
       });
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'C keeps the fold, as it keeps the group order, and puts the '
-        'display back to its closed stage (row 607)',
-        build: () => bloc,
-        seed: () => tapeState(pressed('2 + 3 =')).copyWith(
-          isKeypadFolded: true,
-          historyStage: DisplayAreaStage.expandedCurrent,
-        ),
-        act: (bloc) =>
-            bloc.add(const CalculatorControlActioned(ControlAction.clearAll)),
-        verify: (bloc) {
-          expect(bloc.state.tape.chips, isEmpty);
-          expect(bloc.state.isKeypadFolded, isTrue);
-          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
-        },
-      );
     });
 
     group('S2b 2/2: the "Saved to history" card and the pending Undo '
@@ -240,34 +197,6 @@ void main() {
         verify: (bloc) {
           expect(bloc.state.tape, pressed('[Length] 2 2 ft × 2 ='));
           expect(bloc.state.toast, isNull);
-        },
-      );
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'View closes the card and opens the history full screen; a new bank '
-        'replaces the card',
-        build: () => bloc,
-        act: (bloc) => bloc
-          ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
-          ..add(
-            CalculatorSessionBanked(pressed('4 × 5 ='), carriedForward: true),
-          )
-          ..add(const CalculatorHistoryViewPressed()),
-        expect: () => [
-          CalculatorState(bankedTape: pressed('2 + 3 ='), toastsRaised: 1),
-          CalculatorState(
-            bankedTape: pressed('4 × 5 ='),
-            bankedCarriedForward: true,
-            toastsRaised: 2,
-          ),
-          const CalculatorState(
-            historyStage: DisplayAreaStage.fullScreen,
-            toastsRaised: 2,
-          ),
-        ],
-        verify: (bloc) {
-          expect(bloc.state.toast, isNull);
-          expect(bloc.state.bankedCarriedForward, isFalse);
         },
       );
 
@@ -748,17 +677,6 @@ void main() {
         skip: 1,
         expect: () => [tapeState(pressed('2 + 3 =')).copyWith(toastsRaised: 1)],
       );
-
-      test('two cards that name different sessions are different states', () {
-        expect(
-          const CalculatorState(bankedSessionId: 'session-1'),
-          isNot(const CalculatorState(bankedSessionId: 'session-2')),
-        );
-        expect(
-          const CalculatorState(bankedSessionId: 'session-1'),
-          const CalculatorState(bankedSessionId: 'session-1'),
-        );
-      });
     });
   });
 }

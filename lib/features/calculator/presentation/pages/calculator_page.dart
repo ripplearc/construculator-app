@@ -5,6 +5,7 @@ import 'package:construculator/features/calculator/presentation/bloc/calculator_
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_setting_formatter.dart';
 import 'package:construculator/features/calculator/presentation/widgets/calculator_history_empty_state.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -54,6 +55,10 @@ class CalculatorPage extends StatefulWidget {
   /// The key of the History button, for tests.
   static const Key historyButtonKey = ValueKey('calc_history_button');
 
+  /// The key of the "Unable to load calculations" row in the history list,
+  /// for tests.
+  static const Key historyLoadErrorKey = ValueKey('calc_history_load_error');
+
   /// The key of a setting sheet's option, for tests.
   static Key settingOptionKey(String optionId) =>
       ValueKey('calc_setting_option_$optionId');
@@ -70,7 +75,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   void _undoBanking() {
     _bloc.add(const CalculatorUndoPressed());
-    _historyButtonOpenedTheList = false;
+    _moveFocusWithTheList = false;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _moveReaderToTheValue(),
     );
@@ -117,7 +122,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   final FocusNode _historyButtonFocus = FocusNode();
   final FocusNode _historyTitleFocus = FocusNode();
-  bool _historyButtonOpenedTheList = false;
+  bool _moveFocusWithTheList = false;
 
   Widget _historyButton(CalculatorLabelFormatter labels) =>
       CoreStandardIconButton(
@@ -126,17 +131,28 @@ class _CalculatorPageState extends State<CalculatorPage> {
         semanticLabel: labels.l10n.calculatorHistoryTitle,
         focusNode: _historyButtonFocus,
         onTap: () {
-          _historyButtonOpenedTheList = true;
+          _moveFocusWithTheList = true;
           _bloc.add(
             const CalculatorHistoryStageChanged(DisplayAreaStage.fullScreen),
           );
         },
       );
 
+  Widget _historyLoadError(AppLocalizations l10n) => Padding(
+    key: CalculatorPage.historyLoadErrorKey,
+    padding: const EdgeInsets.all(CoreSpacing.space6),
+    child: CoreInlineErrorRow(message: l10n.calculationsLoadError),
+  );
+
+  void _viewHistory() {
+    _moveFocusWithTheList = true;
+    _bloc.add(const CalculatorHistoryViewPressed());
+  }
+
   void _onHistoryListOpenedOrClosed({required bool isOpen}) {
     if (isOpen && _displayScroll.hasClients) _showTheHistoryFromItsTop();
-    if (!_historyButtonOpenedTheList) return;
-    if (!isOpen) _historyButtonOpenedTheList = false;
+    if (!_moveFocusWithTheList) return;
+    if (!isOpen) _moveFocusWithTheList = false;
     final target = isOpen ? _historyTitleFocus : _historyButtonFocus;
     WidgetsBinding.instance.addPostFrameCallback((_) => _moveFocusTo(target));
   }
@@ -694,8 +710,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                     topRowTrailing: _historyButton(labels),
                                     historyTitle: l10n.calculatorHistoryTitle,
                                     historyTitleFocusNode: _historyTitleFocus,
-                                    historyEmptyState:
-                                        const CalculatorHistoryEmptyState(),
+                                    historyEmptyState: state.historyLoadFailed
+                                        ? _historyLoadError(l10n)
+                                        : const CalculatorHistoryEmptyState(),
                                     emptyTapeTrailing: state.showsUnitsPill
                                         ? _unitsPill(settings, state)
                                         : null,
@@ -844,9 +861,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                       onAction: _undoBanking,
                                       secondaryLabel:
                                           l10n.calculatorViewHistoryButton,
-                                      onSecondary: () => bloc.add(
-                                        const CalculatorHistoryViewPressed(),
-                                      ),
+                                      onSecondary: _viewHistory,
                                       onClose: () => bloc.add(
                                         CalculatorToastClosed(
                                           raised: state.toastsRaised,

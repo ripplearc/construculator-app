@@ -368,6 +368,14 @@ class CalculatorHistoryArrived extends CalculatorEvent {
   List<Object?> get props => [history];
 }
 
+/// The history on this phone could not be read, so its list says "Unable to
+/// load calculations" and not "No calculations yet" (Section 1.6). Not a
+/// key: what the last key said stays.
+class CalculatorHistoryLoadFailed extends CalculatorEvent {
+  /// Creates the event.
+  const CalculatorHistoryLoadFailed();
+}
+
 /// A row of the detail panel's sheet table was deleted, by its trash
 /// button or a swipe (Section 1.4). The row and its chip leave at once and
 /// the size is removed from the store; a delete the store refuses puts

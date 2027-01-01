@@ -28,8 +28,17 @@
         <regex pattern="historyTitle: l10n\.calculatorHistoryTitle," dotAll="true" id="calculator_page.history_list.no_title">
             <mutation text=""/>
         </regex>
-        <regex pattern="historyEmptyState:\s*const CalculatorHistoryEmptyState\(\)," dotAll="true" id="calculator_page.history_list.no_empty_state">
+        <regex pattern="historyEmptyState: state\.historyLoadFailed\s*\? _historyLoadError\(l10n\)\s*: const CalculatorHistoryEmptyState\(\)," dotAll="true" id="calculator_page.history_list.no_empty_state">
             <mutation text=""/>
+        </regex>
+        <!-- CA-1629 R1 (Section 1.6): a history that cannot be read reads as
+             an empty one, or an empty one as unreadable -->
+        <regex pattern="state\.historyLoadFailed\s*\? _historyLoadError\(l10n\)" dotAll="true" id="calculator_page.history_list.load_error">
+            <mutation text="false ? _historyLoadError(l10n)"/>
+            <mutation text="true ? _historyLoadError(l10n)"/>
+        </regex>
+        <regex pattern="CoreInlineErrorRow\(message: l10n\.calculationsLoadError\)" dotAll="true" id="calculator_page.history_list.load_error_words">
+            <mutation text="CoreInlineErrorRow(message: l10n.calculationsEmptyTitle)"/>
         </regex>
         <regex pattern="stageActions: labels\.displayStageActions," dotAll="true" id="calculator_page.history.no_screen_reader_actions">
             <mutation text=""/>
@@ -38,15 +47,19 @@
         <!-- CA-1629 (row 608): the focus does not follow the list the button
              opened, goes to the wrong end, or follows a swipe too; a screen
              reader is not told -->
-        <regex pattern="_historyButtonOpenedTheList = true;" dotAll="true" id="calculator_page.history_focus.never_moves">
+        <regex pattern="_moveFocusWithTheList = true;\s*_bloc\.add\(\s*const CalculatorHistoryStageChanged" dotAll="true" id="calculator_page.history_focus.never_moves">
+            <mutation text="_bloc.add(const CalculatorHistoryStageChanged"/>
+        </regex>
+        <!-- CA-1629 R1: View leaves the focus where the card was -->
+        <regex pattern="_moveFocusWithTheList = true;\s*_bloc\.add\(const CalculatorHistoryViewPressed\(\)\);" dotAll="true" id="calculator_page.history_focus.view_moves_none">
+            <mutation text="_bloc.add(const CalculatorHistoryViewPressed());"/>
+        </regex>
+        <regex pattern="if \(!_moveFocusWithTheList\) return;" dotAll="true" id="calculator_page.history_focus.follows_a_swipe">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(!_historyButtonOpenedTheList\) return;" dotAll="true" id="calculator_page.history_focus.follows_a_swipe">
+        <regex pattern="if \(!isOpen\) _moveFocusWithTheList = false;" dotAll="true" id="calculator_page.history_focus.keeps_following">
             <mutation text=""/>
-        </regex>
-        <regex pattern="if \(!isOpen\) _historyButtonOpenedTheList = false;" dotAll="true" id="calculator_page.history_focus.keeps_following">
-            <mutation text=""/>
-            <mutation text="_historyButtonOpenedTheList = false;"/>
+            <mutation text="_moveFocusWithTheList = false;"/>
         </regex>
         <regex pattern="isOpen \? _historyTitleFocus : _historyButtonFocus" dotAll="true" id="calculator_page.history_focus.wrong_end">
             <mutation text="isOpen ? _historyButtonFocus : _historyTitleFocus"/>
@@ -139,8 +152,8 @@
         <regex pattern="onAction: _undoBanking," dotAll="true" id="calculator_page.saved_card.undo_unheard">
             <mutation text="onAction: () {},"/>
         </regex>
-        <regex pattern="_historyButtonOpenedTheList = false;\s*WidgetsBinding\.instance\.addPostFrameCallback\(\s*\(_\) =&gt; _moveReaderToTheValue\(\),\s*\);" dotAll="true" id="calculator_page.undo.reader_lost">
-            <mutation text="_historyButtonOpenedTheList = false;"/>
+        <regex pattern="_moveFocusWithTheList = false;\s*WidgetsBinding\.instance\.addPostFrameCallback\(\s*\(_\) =&gt; _moveReaderToTheValue\(\),\s*\);" dotAll="true" id="calculator_page.undo.reader_lost">
+            <mutation text="_moveFocusWithTheList = false;"/>
             <mutation text="WidgetsBinding.instance.addPostFrameCallback((_) =&gt; _moveReaderToTheValue());"/>
         </regex>
 
@@ -174,7 +187,7 @@
     </rules>
 
     <commands>
-        <command group="calculator_history_button_page" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_page_history_button_test.dart test/features/calculator/widgets/calculator_page_display_place_test.dart test/features/calculator/widgets/accessibility/calculator_page_history_a11y_test.dart test/features/calculator/widgets/calculator_page_interaction_test.dart</command>
+        <command group="calculator_history_button_page" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_page_history_button_test.dart test/features/calculator/widgets/calculator_page_display_place_test.dart test/features/calculator/widgets/accessibility/calculator_page_history_a11y_test.dart</command>
     </commands>
 
     <threshold failure="85">

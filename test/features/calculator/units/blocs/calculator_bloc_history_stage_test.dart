@@ -241,34 +241,6 @@ void main() {
         );
       }
 
-      for (final stage in const [
-        DisplayAreaStage.expandedCurrent,
-        DisplayAreaStage.expandedPrevious,
-        DisplayAreaStage.fullScreen,
-      ]) {
-        blocTest<CalculatorBloc, CalculatorState>(
-          'Undo on the "Saved to history" card at the ${stage.name} stage '
-          'puts the display back to its closed stage, then brings the tape '
-          'back and takes it out of history (row 607)',
-          build: watching,
-          act: (bloc) async {
-            type(bloc, '2 + 3 = 9');
-            await bloc.stream.firstWhere(
-              (state) => state.bankedTape != null && state.history.isNotEmpty,
-            );
-            bloc
-              ..add(CalculatorHistoryStageChanged(stage))
-              ..add(const CalculatorUndoPressed());
-            await historyOf(bloc, (history) => history.isEmpty);
-          },
-          verify: (bloc) {
-            expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
-            expect(bloc.state.tape, pressed('2 + 3 ='));
-            expect(bloc.state.bankedTape, isNull);
-          },
-        );
-      }
-
       blocTest<CalculatorBloc, CalculatorState>(
         'a reset at the fullScreen stage puts the display back to its closed '
         'stage with the empty tape, as C does (row 607)',

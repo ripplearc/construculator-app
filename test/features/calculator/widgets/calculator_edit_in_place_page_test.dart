@@ -201,6 +201,8 @@ void main() {
           await press(tester, key);
         }
       }
+      await tester.ensureVisible(find.byKey(const ValueKey('calc_chip_0')));
+      await settle(tester);
       await tester.tap(find.byKey(const ValueKey('calc_chip_0')));
       await settle(tester);
 

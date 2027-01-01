@@ -238,6 +238,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorSettingUpdated>(_onSettingUpdated);
     on<CalculatorTradeStoresArrived>(_onTradeStoresArrived);
     on<CalculatorHistoryArrived>(_onHistoryArrived);
+    on<CalculatorHistoryLoadFailed>(
+      (_, emit) => emit(state.copyWith(historyLoadFailed: true)),
+    );
     on<CalculatorGroupOrderArrived>(_onGroupOrderArrived);
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorSizeEditorClosed>(_onSizeEditorClosed);
@@ -436,8 +439,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       (history) => add(CalculatorHistoryArrived(history)),
       // The stage keeps the cards it showed. Warning level: the error-level
       // log belongs to the store's own boundary, not to a bloc.
-      onError: (Object error, StackTrace stackTrace) =>
-          _logger.warning('The history watch failed', error, stackTrace),
+      onError: (Object error, StackTrace stackTrace) {
+        _logger.warning('The history watch failed', error, stackTrace);
+        add(const CalculatorHistoryLoadFailed());
+      },
     );
   }
 
@@ -1276,6 +1281,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     toastsRaised: state.toastsRaised,
     groupEditsNoticed: state.groupEditsNoticed,
     history: state.history,
+    historyLoadFailed: state.historyLoadFailed,
   );
 }
 

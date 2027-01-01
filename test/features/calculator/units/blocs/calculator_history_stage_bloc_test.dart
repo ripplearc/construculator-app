@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../utils/calculator_test_harness.dart';
+import '../../utils/unreadable_history.dart';
 
 class _SlowHistory extends FakeCalculationSessionRepository {
   Completer<void>? gate;
@@ -31,6 +32,7 @@ void main() {
   late CalculatorBloc bloc;
 
   setUp(() {
+    // ignore: no_direct_instantiation
     history = _SlowHistory();
     bloc = calculatorBlocForTests(history: history);
   });
@@ -170,6 +172,112 @@ void main() {
 
       expect(arrived.toast, isA<CalculatorSavedToHistoryToast>());
       expect(arrived.bankedTape, pressed('2 + 3 ='));
+    });
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'the display pulled down and pushed back, and the keypad folded and '
+      'unfolded, are states; the panel shows only with the keypad folded '
+      'under a collapsed display',
+      build: () => bloc,
+      act: (bloc) => bloc
+        ..add(const CalculatorKeypadFoldChanged(true))
+        ..add(
+          const CalculatorHistoryStageChanged(DisplayAreaStage.expandedCurrent),
+        )
+        ..add(const CalculatorHistoryStageChanged(DisplayAreaStage.collapsed))
+        ..add(const CalculatorKeypadFoldChanged(false)),
+      expect: () => [
+        const CalculatorState(isKeypadFolded: true),
+        const CalculatorState(
+          isKeypadFolded: true,
+          historyStage: DisplayAreaStage.expandedCurrent,
+        ),
+        const CalculatorState(isKeypadFolded: true),
+        const CalculatorState(),
+      ],
+      verify: (bloc) => expect(bloc.state.showsDetailPanel, isFalse),
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'C keeps the fold, as it keeps the group order, and puts the '
+      'display back to its closed stage (row 607)',
+      build: () => bloc,
+      seed: () => tapeState(pressed('2 + 3 =')).copyWith(
+        isKeypadFolded: true,
+        historyStage: DisplayAreaStage.expandedCurrent,
+      ),
+      act: (bloc) =>
+          bloc.add(const CalculatorControlActioned(ControlAction.clearAll)),
+      verify: (bloc) {
+        expect(bloc.state.tape.chips, isEmpty);
+        expect(bloc.state.isKeypadFolded, isTrue);
+        expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+      },
+    );
+
+    for (final stage in const [
+      DisplayAreaStage.expandedCurrent,
+      DisplayAreaStage.expandedPrevious,
+      DisplayAreaStage.fullScreen,
+    ]) {
+      blocTest<CalculatorBloc, CalculatorState>(
+        'Undo on the "Saved to history" card at the ${stage.name} stage '
+        'puts the display back to its closed stage, then brings the tape '
+        'back and takes it out of history (row 607)',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '2 + 3 = 9');
+          await bloc.stream.firstWhere(
+            (state) => state.bankedTape != null && state.history.isNotEmpty,
+          );
+          bloc
+            ..add(CalculatorHistoryStageChanged(stage))
+            ..add(const CalculatorUndoPressed());
+          await reached((state) => state.history.isEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+          expect(bloc.state.tape, pressed('2 + 3 ='));
+          expect(bloc.state.bankedTape, isNull);
+        },
+      );
+    }
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'View closes the card and opens the history full screen; a new bank '
+      'replaces the card',
+      build: () => bloc,
+      act: (bloc) => bloc
+        ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
+        ..add(CalculatorSessionBanked(pressed('4 + 5 ='), carriedForward: true))
+        ..add(const CalculatorHistoryViewPressed()),
+      expect: () => [
+        CalculatorState(bankedTape: pressed('2 + 3 ='), toastsRaised: 1),
+        CalculatorState(
+          bankedTape: pressed('4 + 5 ='),
+          bankedCarriedForward: true,
+          toastsRaised: 2,
+        ),
+        const CalculatorState(
+          historyStage: DisplayAreaStage.fullScreen,
+          toastsRaised: 2,
+        ),
+      ],
+      verify: (bloc) {
+        expect(bloc.state.toast, isNull);
+        expect(bloc.state.bankedCarriedForward, isFalse);
+      },
+    );
+
+    test('two cards that name different sessions are different states', () {
+      expect(
+        const CalculatorState(bankedSessionId: 'session-1'),
+        isNot(const CalculatorState(bankedSessionId: 'session-2')),
+      );
+      expect(
+        const CalculatorState(bankedSessionId: 'session-1'),
+        const CalculatorState(bankedSessionId: 'session-1'),
+      );
     });
   });
 
@@ -406,5 +514,83 @@ void main() {
         expect(gone.toast, isNull);
       });
     }
+  });
+
+  test('the C key clears the tape and keeps the cards of the list', () async {
+    await history.bankSession(pressed('2 + 3 ='));
+    await reached((state) => state.history.isNotEmpty);
+    type(bloc, '7');
+    await reached((state) => state.valueText == '7');
+    type(bloc, 'C');
+
+    final cleared = await reached((state) => state.tape == const Tape());
+
+    expect(cleared.history, hasLength(1));
+  });
+
+  group('a history that cannot be read (Section 1.6; CA-1629)', () {
+    late UnreadableHistory unreadable;
+    late CalculatorBloc failing;
+
+    setUp(() {
+      // ignore: no_direct_instantiation
+      unreadable = UnreadableHistory();
+      failing = calculatorBlocForTests(history: unreadable);
+    });
+
+    tearDown(() async {
+      await failing.close();
+      unreadable.dispose();
+    });
+
+    Future<CalculatorState> failed() async => failing.state.historyLoadFailed
+        ? failing.state
+        : await failing.stream.firstWhere((state) => state.historyLoadFailed);
+
+    test('a new calculator has not failed to load it', () {
+      expect(CalculatorState.initial().historyLoadFailed, isFalse);
+    });
+
+    test(
+      'the state keeps the failure, and nothing else of it changes',
+      () async {
+        expect(await failed(), const CalculatorState(historyLoadFailed: true));
+      },
+    );
+
+    test('the C key clears the tape and keeps the failure', () async {
+      await failed();
+      type(failing, '2 + 3');
+      await failing.stream.firstWhere((state) => state.valueText == '3');
+      type(failing, 'C');
+      final cleared = await failing.stream.firstWhere(
+        (state) => state.tape == const Tape(),
+      );
+
+      expect(cleared.historyLoadFailed, isTrue);
+    });
+
+    for (final sessions in [0, 1]) {
+      test('the failure is over once a list of $sessions sessions '
+          'arrives', () async {
+        if (sessions == 1) await unreadable.bankSession(pressed('2 + 3 ='));
+        await failed();
+
+        unreadable.recover();
+        final read = await failing.stream.firstWhere(
+          (state) => !state.historyLoadFailed,
+        );
+
+        expect(read.history, hasLength(sessions));
+      });
+    }
+
+    test('two states that differ only in the failure are not equal, so the '
+        'list is drawn again', () {
+      expect(
+        const CalculatorState(historyLoadFailed: true),
+        isNot(const CalculatorState()),
+      );
+    });
   });
 }

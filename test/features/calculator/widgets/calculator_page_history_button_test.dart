@@ -13,6 +13,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../utils/screenshot/font_loader.dart';
 import '../utils/calculator_page_history_driver.dart';
+import '../utils/unreadable_history.dart';
 
 void main() {
   setUpAll(loadAppFontsAll);
@@ -99,12 +100,13 @@ void main() {
       final history = FakeCalculationSessionRepository();
       addTearDown(history.dispose);
       final bloc = await openedByView(tester, history);
+      focusMoves.clear();
 
       await swipeUp(tester);
       await swipeUp(tester);
       expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
       expect(card, findsOneWidget);
-      expect(focusMoves, isEmpty);
+      focusMoves.clear();
 
       await tester.tap(
         find.text(l10nOf(tester).calculatorUndoButton, findRichText: true),
@@ -117,6 +119,35 @@ void main() {
       expect(focusMoves, [
         tester.getSemantics(find.byKey(const Key('display_area_value'))).id,
       ]);
+      handle.dispose();
+    });
+
+    testWidgets('the list View opened takes the focus to its title, and to '
+        'the History button once it is closed; a list a swipe opens after '
+        'that moves no focus (row 608)', (tester) async {
+      final handle = tester.ensureSemantics();
+      final focusMoves = screenReaderFocusMoves(tester);
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      final bloc = await openedByView(tester, history);
+      final title = tester.getSemantics(find.byKey(historyTitleKey));
+      expect(title, isSemantics(isHeader: true, isFocused: true));
+      expect(focusMoves, [title.id]);
+
+      focusMoves.clear();
+      await swipeUp(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      final button = tester.getSemantics(
+        find.bySemanticsLabel(l10nOf(tester).calculatorHistoryTitle),
+      );
+      expect(button, isSemantics(isButton: true, isFocused: true));
+      expect(focusMoves, [button.id]);
+
+      focusMoves.clear();
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
+      await swipeUp(tester);
+      expect(focusMoves, isEmpty);
       handle.dispose();
     });
 
@@ -365,6 +396,48 @@ void main() {
       expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
       expect(find.text(l10n.calculationsEmptyTitle), findsNothing);
     });
+
+    for (final (width, scale) in [(390.0, 1.0), (320.0, 2.0)]) {
+      testWidgets('a history that cannot be read says "Unable to load '
+          'calculations" on a phone $width wide with text at $scale, also '
+          'after C, until a list arrives (Section 1.6)', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        // ignore: no_direct_instantiation
+        final history = UnreadableHistory();
+        addTearDown(history.dispose);
+        await history.bankSession(
+          (const Tape().typeDigit('5') as TapeChanged).tape,
+        );
+        await pumpPage(tester, size: Size(width, 844), history: history);
+        final l10n = l10nOf(tester);
+        final loadError = find.descendant(
+          of: find.byKey(CalculatorPage.historyLoadErrorKey),
+          matching: find.text(l10n.calculationsLoadError),
+        );
+
+        await tester.tap(historyButton);
+        await settle(tester);
+        expect(loadError, findsOneWidget);
+        expect(find.text(l10n.calculationsEmptyTitle), findsNothing);
+        expect(find.text(l10n.calculationsEmptyBody), findsNothing);
+
+        blocOf(
+          tester,
+        ).add(const CalculatorControlActioned(ControlAction.clearAll));
+        await settle(tester);
+        await tester.tap(historyButton);
+        await settle(tester);
+        expect(loadError, findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        history.recover();
+        await historyArrives(tester, blocOf(tester));
+        await settle(tester);
+        expect(loadError, findsNothing);
+        expect(find.text(l10n.calculationsEmptyTitle), findsNothing);
+      });
+    }
 
     testWidgets('a long press shows its name', (tester) async {
       await pumpPage(tester);
