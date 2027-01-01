@@ -660,9 +660,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   ) {
     // Nobody signed in is the app's to answer, with the sign-in screen; any
     // other refusal of the store the user is told about here.
-    // TODO: [CA-1538] Keep the pill's editor open with both values instead,
+    // TODO: [CA-1741] Keep the pill's editor open with both values instead,
     // as Add does (decision tree row 525).
-    // https://ripplearc.youtrack.cloud/issue/CA-1538
+    // https://ripplearc.youtrack.cloud/issue/CA-1741
     if (failure case CalculatorFailure(
       errorType: CalculatorErrorType.notSignedIn,
     )) {

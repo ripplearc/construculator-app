@@ -170,8 +170,8 @@
             <mutation text="validator: (text) =&gt; null,"/>
             <mutation text="validator: (text) =&gt; labels.sizeEntryError(state.sizeEntry(text), field: fields[validatedFields % fields.length]),"/>
         </regex>
-        <regex pattern="_submitSize\(labels, result\.values," dotAll="true" id="calculator_page.add_size.fields_dropped">
-            <mutation text="_submitSize(labels, const [],"/>
+        <regex pattern="_submitSize\(fields, \(\) =&gt; editorOpen\)" dotAll="true" id="calculator_page.add_size.fields_dropped">
+            <mutation text="_submitSize(const [], () =&gt; editorOpen)"/>
         </regex>
 
         <!-- RULES (T2b 3/3, CA-1096; Section 1.5; rows 220, 222): the pill

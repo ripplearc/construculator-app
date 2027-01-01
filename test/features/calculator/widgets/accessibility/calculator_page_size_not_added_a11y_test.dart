@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
+import 'package:construculator/features/calculator/presentation/widgets/calculator_store_editor.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
@@ -65,9 +66,9 @@ void main() {
 
   group('"Size not added" – accessibility', () {
     testWidgets(
-      'a size the store refuses: the editor\'s "Size not added" is a live '
-      'region read as its title and body, and meets the guidelines in both '
-      'themes (rows 505 and 525; CA-1538)',
+      'a size the store refuses: the red Alert above the editor sheet is '
+      'read aloud when it shows and meets the guidelines in both themes '
+      '(rows 505 and 525; CA-1538)',
       (tester) async {
         await setupA11yTest(tester);
         final l10n = AppLocalizationsEn();
@@ -121,46 +122,24 @@ void main() {
           await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
           await tester.pumpAndSettle();
 
-          final error = inEditor(
-            find.byKey(CoreValueEditorSheet.submitErrorKey),
+          final alert = find.byKey(CalculatorStoreEditor.alertKey);
+          final title = find.descendant(
+            of: alert,
+            matching: find.text(l10n.calculatorToastSizeNotAddedTitle),
           );
-          expect(error, findsOneWidget);
-          final said = find.descendant(
-            of: error,
-            matching: find.bySemanticsLabel(
-              RegExp(RegExp.escape(l10n.calculatorToastSizeNotAddedTitle)),
-            ),
-          );
-          final data = tester.getSemantics(said).getSemanticsData();
-          expect(data.flagsCollection.isLiveRegion, isTrue);
-          expect(data.label, contains(l10n.calculatorToastSizeNotAddedTitle));
-          expect(data.label, contains(l10n.calculatorToastSizeNotAddedBody));
+          expect(title, findsOneWidget);
+          expect(tester.takeAnnouncements().map((said) => said.message), [
+            l10n.calculatorToastSizeNotAddedBody,
+          ]);
+          // The tap-target guideline walks the whole screen and stops on
+          // CoreUI's own "+ Add size" link (80x24) behind the editor.
           await expectMeetsTapTargetAndLabelGuidelines(
             tester,
-            error,
+            alert,
             checkTapTargetSize: false,
             checkTextContrast: theme.brightness == Brightness.dark,
           );
-          // The 12px body line is drawn in textError on white (4.98:1), but the
-          // x86 CI render samples its anti-aliased edge (1.72:1), so the light
-          // theme measures the title and checks the body's colour token.
-          await expectLightThemeContrastOf(
-            tester,
-            theme,
-            find.descendant(
-              of: error,
-              matching: find.text(l10n.calculatorToastSizeNotAddedTitle),
-            ),
-          );
-          if (theme.brightness == Brightness.light) {
-            final body = tester.widget<Text>(
-              find.descendant(
-                of: error,
-                matching: find.text(l10n.calculatorToastSizeNotAddedBody),
-              ),
-            );
-            expect(body.style!.color, theme.coreColors.textError);
-          }
+          await expectLightThemeContrastOf(tester, theme, title);
         }
       },
     );

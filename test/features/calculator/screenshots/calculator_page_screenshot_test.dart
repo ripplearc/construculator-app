@@ -1,5 +1,6 @@
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
+import 'package:construculator/features/calculator/presentation/widgets/calculator_store_editor.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
@@ -744,8 +745,8 @@ void main() {
       );
     });
 
-    testWidgets('renders the size editor saying "Size not added" above '
-        'Length 4 [Feet] and Width 8 [Feet] after the store refused the '
+    testWidgets('renders the red Alert "Size not added" above the editor sheet '
+        'with Length 4 [Feet] and Width 8 [Feet] after the store refused the '
         'size (rows 505 and 525; CA-1538)', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = ratio;
@@ -801,10 +802,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(
-        inEditor(find.byKey(CoreValueEditorSheet.submitErrorKey)),
-        findsOneWidget,
-      );
+      expect(find.byKey(CalculatorStoreEditor.alertKey), findsOneWidget);
 
       await expectLater(
         find.byType(MaterialApp),

@@ -113,6 +113,7 @@ void main() {
         // collects its errors with.
         final previousObserver = Bloc.observer;
         addTearDown(() => Bloc.observer = previousObserver);
+        // ignore: no_direct_instantiation, reason: the observer wraps the one this test found
         Bloc.observer = errorSignal = ErrorSignalObserver(previousObserver);
         return blocOverStores();
       },

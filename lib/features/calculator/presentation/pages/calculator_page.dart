@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_setting_formatter.dart';
+import 'package:construculator/features/calculator/presentation/widgets/calculator_store_editor.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -400,8 +401,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       labels,
       state,
       resultLabel: labels.l10n.calculatorSizeEditorAddButton,
-      onSubmit: (result) =>
-          _submitSize(labels, result.values, () => editorOpen),
+      onSubmit: (fields) => _submitSize(fields, () => editorOpen),
     );
     editorOpen = false;
   }
@@ -425,7 +425,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     CalculatorState state, {
     required String resultLabel,
     CoreSizeCardData? startsOn,
-    CoreSizeEntrySubmit? onSubmit,
+    Future<CalculatorToast?> Function(List<String> fields)? onSubmit,
   }) {
     // The value editor over the keyboard (Section 1.5), titled "Edit size"
     // when it starts on a stored size and "Add size" when it starts empty;
@@ -438,28 +438,31 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // CoreValueEditorSheet does not tell its validator which field it
     // reads; on Add it runs over every field in order, so the count names it.
     var validatedFields = 0;
-    return CoreValueEditorSheet.show(
+    return CalculatorStoreEditor.show(
       context: context,
-      initialData: startsOn,
-      titles: fields,
-      addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
-      editSizeTitle: labels.l10n.calculatorSizeEditorEditTitle,
-      resultLabel: resultLabel,
-      keyboardSemantics: labels.keyboardSemantics(isKeypadFolded: false),
-      keyboardLabels: labels.keyboardLabels,
-      validator: (text) => labels.sizeEntryError(
-        state.sizeEntry(text),
-        field: fields[validatedFields++ % fields.length],
-      ),
+      labels: labels,
       onSubmit: onSubmit,
+      editorBuilder: (onSubmit) => CoreValueEditorSheet(
+        initialData: startsOn,
+        titles: fields,
+        addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
+        editSizeTitle: labels.l10n.calculatorSizeEditorEditTitle,
+        resultLabel: resultLabel,
+        keyboardSemantics: labels.keyboardSemantics(isKeypadFolded: false),
+        keyboardLabels: labels.keyboardLabels,
+        validator: (text) => labels.sizeEntryError(
+          state.sizeEntry(text),
+          field: fields[validatedFields++ % fields.length],
+        ),
+        onSubmit: onSubmit,
+      ),
     );
   }
 
-  Future<CoreValueEditorError?> _submitSize(
-    CalculatorLabelFormatter labels,
+  Future<CalculatorToast?> _submitSize(
     List<String> fields,
     bool Function() isEditorOpen,
-  ) async {
+  ) {
     // Add waits for the store's answer: nothing to say closes the editor,
     // and "Size not added" keeps it open with the size as typed (rows 505
     // and 525); once the editor has closed, the bloc says it on the page.
@@ -467,12 +470,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _bloc.add(
       CalculatorSizeSubmitted(fields, answer, isEditorOpen: isEditorOpen),
     );
-    final said = await answer.future;
-    if (said == null) return null;
-    return CoreValueEditorError(
-      title: labels.toastTitle(said),
-      message: labels.toastBody(said),
-    );
+    return answer.future;
   }
 
   Widget _detailPanel(CalculatorLabelFormatter labels, CalculatorState state) =>

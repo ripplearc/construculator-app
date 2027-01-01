@@ -384,8 +384,8 @@ class CalculatorSizeRowDeleted extends CalculatorEvent {
 /// drywall store; its count reaches the table and the strip through the
 /// open watch (R9). The editor waits for [answer]: it closes once the size
 /// is in the store, and stays open with every field as typed when the
-/// store refused it, showing "Size not added" above the fields (decision
-/// tree rows 505 and 525; CA-1538). When the store refuses after the
+/// store refused it, under the red Alert "Size not added" (decision tree
+/// rows 505 and 525; CA-1538). When the store refuses after the
 /// editor has closed, which [isEditorOpen] tells, the page says "Size not
 /// added" in its red Alert instead (row 683). Not a key: the tape and what
 /// the last key said stay.
