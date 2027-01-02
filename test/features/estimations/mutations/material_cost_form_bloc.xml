@@ -97,7 +97,7 @@
         <regex pattern="MaterialCostFormFailure\(:final failure\) =&gt;\s*MaterialCostFormFailure\(\s*next,\s*failure,?\s*\)," dotAll="true" id="bloc.emit.failure_cleared_by_edit">
             <mutation text="MaterialCostFormFailure() =&gt; MaterialCostFormEditing(next),"/>
         </regex>
-        <regex pattern="data\.itemName\.trim\(\) != _formValuesAtOpening\.itemName\.trim\(\)" dotAll="false" id="bloc.dirty.name">
+        <regex pattern="!_isOpenedName\(data\.itemName\)" dotAll="false" id="bloc.dirty.name">
             <mutation text="false"/>
         </regex>
         <regex pattern="data\.quantity != _formValuesAtOpening\.quantity" dotAll="false" id="bloc.dirty.quantity">
@@ -136,8 +136,8 @@
         <regex pattern="unit == buyUnit \|\| unit == measureUnit" dotAll="false" id="state.price.measure_unit">
             <mutation text="unit == buyUnit"/>
         </regex>
-        <regex pattern="RateStatus\.ownRateUnconfirmed,\s+attachedPrice: null," dotAll="true" id="bloc.rate.typed_detaches_price">
-            <mutation text="RateStatus.ownRateUnconfirmed,"/>
+        <regex pattern="attachedPrice: isStoredRate \? _formValuesAtOpening\.attachedPrice : null," dotAll="false" id="bloc.rate.typed_detaches_price">
+            <mutation text=""/>
         </regex>
         <regex pattern="attachedPrice: _attach\(entry\.unit\)," dotAll="false" id="bloc.recall.attaches_unit">
             <mutation text="attachedPrice: null,"/>

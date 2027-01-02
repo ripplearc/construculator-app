@@ -42,6 +42,7 @@ void main() {
           'waste_percent': ColumnType.real,
           'quantity_provenance': ColumnType.text,
           'calculator_formula': ColumnType.text,
+          'typed_search_name': ColumnType.text,
           'created_at': ColumnType.text,
           'updated_at': ColumnType.text,
         });

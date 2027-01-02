@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:construculator/features/estimation/data/models/cost_item_dto.dart';
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/domain/repositories/cost_item_repository.dart';
+import 'package:construculator/features/estimation/domain/repositories/your_rates_repository.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
@@ -29,22 +32,25 @@ import '../../../../utils/start_test_session.dart';
 
 void main() {
   late FakeSupabaseWrapper fakeSupabase;
+  late FakeYourRatesDatabase database;
   final l10n = lookupAppLocalizations(const Locale('en'));
 
   setUpAll(() {
     fakeSupabase = FakeSupabaseWrapper(clock: FakeClockImpl());
+    database = FakeYourRatesDatabase();
     Modular.init(
       EstimationModule(
         FakeAppBootstrapFactory.create(supabaseWrapper: fakeSupabase),
       ),
     );
     startTestSession();
-    Modular.replaceInstance<PowerSyncDatabaseWrapper>(FakeYourRatesDatabase());
+    Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
   });
 
   tearDownAll(Modular.dispose);
 
   setUp(() {
+    database.reset();
     Modular.get<CurrentCompanyResolver>().clearCache();
     fakeSupabase.setRpcResponse(
       DatabaseConstants.getMyCompanyIdRpcFunction,
@@ -517,6 +523,147 @@ void main() {
         expect(find.text(l10n.saveLineFailedError), findsOneWidget);
         expect(find.text(l10n.addToEstimateFailedError), findsNothing);
       });
+    });
+  });
+
+  group('the material sheet opened on a saved sample-rate line', () {
+    final paint = rebar.copyWith(
+      itemName: 'Interior paint · ProClassic',
+      typedSearchName: 'Interior paint',
+      itemTotalCost: 171.6,
+      unitPrice: const Money(amount: 52.0),
+      quantity: const Quantity(value: 3.0, unit: Unit.gallons),
+      wastePercent: 10.0,
+      rateStatus: RateStatus.sampleRateUnverified,
+    );
+    final badge = find.byKey(const Key('rate_status_badge'));
+    final link = find.byKey(const Key('save_as_default_link'));
+
+    Future<void> saveAsDefault(WidgetTester tester) async {
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows the Sample rate tag, Save as my default and its hint, '
+        'which names the typed name', (tester) async {
+      await openEditSheet(tester, line: paint);
+
+      expect(badge, findsOneWidget);
+      expect(link, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('save_as_default_helper_text')),
+          matching: find.text(
+            l10n.materialSaveAsDefaultHelperText(
+              r'$52.00 /gal',
+              l10n.yourRatesName,
+              'interior paint',
+            ),
+            findRichText: true,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.noChangeYetLabel), findsOneWidget);
+    });
+
+    testWidgets('Save as my default saves the price to Your rates under the '
+        'material name, and the tag and the link go', (tester) async {
+      await openEditSheet(tester, line: paint);
+
+      await saveAsDefault(tester);
+
+      final rates = await Modular.get<YourRatesRepository>().search(
+        '',
+        category: CostItemType.material,
+        companyId: 'company-1',
+      );
+      final saved = rates.getRightOrNull()!.single;
+      expect(saved.itemName, 'Interior paint · ProClassic');
+      expect(saved.rate.amount, 52);
+      expect(saved.unit, Unit.gallons);
+      expect(badge, findsNothing);
+      expect(link, findsNothing);
+      expect(
+        find.text(
+          l10n.materialSavedToYourRatesHint(
+            l10n.yourRatesName,
+            'interior paint',
+          ),
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a failed Save as my default says so, keeps the tag and the '
+        'link, and is no change to the line', (tester) async {
+      await openEditSheet(tester, line: paint);
+      database.failRowInserts = true;
+
+      await saveAsDefault(tester);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('save_as_default_error')),
+          matching: find.text(l10n.yourRatesSaveFailedError),
+        ),
+        findsOneWidget,
+      );
+      expect(badge, findsOneWidget);
+      expect(link, findsOneWidget);
+      expect(find.text(l10n.noChangeYetLabel), findsOneWidget);
+    });
+
+    testWidgets('Delete this line asks only after a running Save as my default '
+        'ends', (tester) async {
+      await openEditSheet(tester, line: paint);
+      final saveOnPhone = Completer<void>();
+      database.insertGate = saveOnPhone;
+      await saveAsDefault(tester);
+
+      await tester.tap(find.byKey(AddToEstimateFooter.deleteButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(dialogTitle(), findsNothing);
+
+      saveOnPhone.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(AddToEstimateFooter.deleteButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.deleteLineDialogTitle), findsOneWidget);
+    });
+
+    testWidgets('going back after Save as my default asks "Discard changes?" '
+        'and names the saved default', (tester) async {
+      await openEditSheet(tester, line: paint);
+      await saveAsDefault(tester);
+
+      await tapBack(tester);
+
+      expect(dialogTitle(), findsOneWidget);
+      expect(
+        find.text(
+          'Your changes to Interior paint · ProClassic will be lost. The line '
+          r'stays at $171.60. Your default is now $52.00.',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Save this line after Save as my default takes the tag off '
+        'the stored line', (tester) async {
+      await openEditSheet(tester, line: paint);
+      await saveAsDefault(tester);
+
+      await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+      await tester.pumpAndSettle();
+
+      final line = await storedLine();
+      expect(line.rateStatus, RateStatus.ownRateConfirmed);
+      expect(line.itemTotalCost, 171.6);
     });
   });
 

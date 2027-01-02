@@ -52,7 +52,7 @@ class MaterialFormBlocker extends Equatable {
   List<Object?> get props => [field, kind];
 }
 
-/// The units a rate picked for the line can be counted in.
+/// The units a rate can be counted in.
 class AttachedPrice extends Equatable {
   const AttachedPrice({required this.buyUnit, this.measureUnit});
 
@@ -141,9 +141,11 @@ class MaterialCostFormData extends Equatable {
   /// Confidence level of [rate].
   final RateStatus rateStatus;
 
-  /// The units the picked [rate] can be counted in, or null when the rate was
-  /// typed, came from a line already on the estimate, came without a unit, or
-  /// is empty.
+  /// The units [rate] can be counted in. Changing to any other unit clears the
+  /// rate. Null when no unit change clears it.
+  ///
+  /// It is set for a rate picked with a unit, for the sample rate a saved line
+  /// opened on, and for a rate saved as the default with a unit.
   final AttachedPrice? attachedPrice;
 
   /// The largest waste percentage the form accepts.
@@ -180,8 +182,9 @@ class MaterialCostFormData extends Equatable {
   final Map<MaterialFormField, MaterialFieldError> fieldErrors;
 
   /// Whether any of name, quantity, unit, rate, waste or note differs from
-  /// how the form opened. Typing a value and then restoring the original
-  /// clears it.
+  /// how the form opened, or the rate became a sample rate or stopped being
+  /// one, such as after Save as my default. Typing a value and then restoring
+  /// the original clears it.
   final bool hasUnsavedChanges;
 
   /// The line already on the estimate that this form edits, or `null` when
@@ -214,15 +217,22 @@ class MaterialCostFormData extends Equatable {
   final String? recalledRateId;
 
   /// Whether the rate came from the sample cost file, picked as it is or
-  /// typed over afterwards. Picking a saved rate clears it.
+  /// typed over afterwards. A saved line on a sample rate opens with it set.
+  /// Picking a saved rate or saving the rate as the default clears it. Typing
+  /// the sample rate that line opened on sets it again, unless that rate was
+  /// saved as the default.
   final bool isFromSampleFile;
 
   /// Whether a Save as my default runs now. Add to estimate and closing the
   /// form wait for it, so the line is never added before the save ends.
   final bool isRateSaveRunning;
 
-  /// The name typed before a sample product was appended to it, or null when
-  /// none was typed. Editing the name or picking a saved rate clears it.
+  /// The name typed before a sample product was appended to it. Empty when
+  /// nothing was typed, so the product is the whole name. Null when the name
+  /// has no sample product, or when that is not known.
+  ///
+  /// Editing the name sets it to null. Typing the stored name of the edited
+  /// line again puts its typed name back.
   final String? typedSearchName;
 
   /// The saved rate the form opened on when that rate has a unit, so name,
@@ -235,15 +245,33 @@ class MaterialCostFormData extends Equatable {
   /// default was saved here. Typing a new rate afterwards does not clear it:
   /// Your rates keeps the saved one, and the discard question names it.
   /// A change of material (new name, sample pick, looked-up rate or
-  /// recalled rate) sets it back to null.
+  /// recalled rate) sets it back to null. The unfinished line keeps it, so a
+  /// form resumed after the app closed knows it too.
   final double? savedDefaultRate;
 
   /// Whether the form shows only the quantity ([quantityOnlyRate] is set).
   bool get opensQuantityOnly => quantityOnlyRate != null;
 
-  /// The name a later search finds the saved rate by: the name typed before
-  /// the sample product was appended, or else the whole material name.
-  String get nameToFindRateBy => (typedSearchName ?? itemName).trim();
+  /// The name a later search finds the saved rate by: [typedSearchName], or
+  /// the whole [itemName] when that is empty or null.
+  String get nameToFindRateBy => switch (typedSearchName?.trim()) {
+    final typedName? when typedName.isNotEmpty => typedName,
+    _ => itemName.trim(),
+  };
+
+  /// The name typed before the sample product was appended, which picking one
+  /// of Your rates puts back as the material name. When it is empty, the line
+  /// takes the name of the picked rate.
+  ///
+  /// Null when the name stays as it is: [typedSearchName] is null, or the rate
+  /// does not come from the sample cost file ([isFromSampleFile] is false) and
+  /// no default was saved on this form ([savedDefaultRate] is null).
+  String? get nameWithoutSampleProduct =>
+      isFromSampleFile || savedDefaultRate != null ? typedSearchName : null;
+
+  /// Whether [rate] is a price from the sample cost file that is not confirmed
+  /// yet, which is when it carries the Sample rate tag.
+  bool get isSampleRate => rateStatus == RateStatus.sampleRateUnverified;
 
   /// Whether the form offers to save the rate as the user's default: a rate
   /// from the sample cost file that is not saved yet, on a named material,

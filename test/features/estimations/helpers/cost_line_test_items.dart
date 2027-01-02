@@ -11,10 +11,12 @@ MaterialCostItem materialLine({
   Unit unit = Unit.sheets,
   double unitPrice = 14.5,
   RateStatus rateStatus = RateStatus.ownRateConfirmed,
+  String? typedSearchName,
 }) => MaterialCostItem(
   id: id,
   estimateId: 'e1',
   itemName: name,
+  typedSearchName: typedSearchName,
   calculation: const {},
   itemTotalCost: total,
   createdAt: _stamp,

@@ -461,6 +461,7 @@ void main() {
         rateStatus: RateStatus.sampleRateUnverified,
         quantityProvenance: QuantityProvenance.fromCalculator,
         calculatorFormula: '47.24in x 94.49in',
+        typedSearchName: 'Interior paint',
       );
 
       test('holds each v2 field that was set', () {
@@ -471,6 +472,7 @@ void main() {
           QuantityProvenance.fromCalculator,
         );
         expect(calculatorItem.calculatorFormula, '47.24in x 94.49in');
+        expect(calculatorItem.typedSearchName, 'Interior paint');
       });
 
       test('wastePercent distinguishes unset from an explicit zero', () {
@@ -486,6 +488,29 @@ void main() {
         expect(updated.rateStatus, RateStatus.sampleRateUnverified);
         expect(updated.quantityProvenance, QuantityProvenance.fromCalculator);
         expect(updated.calculatorFormula, '47.24in x 94.49in');
+        expect(updated.typedSearchName, 'Interior paint');
+      });
+
+      for (final (how, typedSearchName, name) in [
+        ('the typed name without the spaces at its ends', ' Paint ', 'Paint'),
+        ('the whole name when nothing was typed', '', 'Renamed'),
+        ('the whole name when no typed name is known', clearField, 'Renamed'),
+      ]) {
+        test('finds the rate by $how', () {
+          final line = calculatorItem.copyWith(
+            itemName: 'Renamed',
+            typedSearchName: typedSearchName,
+          );
+
+          expect(line.nameToFindRateBy, name);
+        });
+      }
+
+      test('copyWith can clear typedSearchName using clearField', () {
+        expect(
+          calculatorItem.copyWith(typedSearchName: clearField).typedSearchName,
+          isNull,
+        );
       });
 
       test('copyWith can clear wastePercent using clearField', () {
@@ -523,6 +548,10 @@ void main() {
         expect(
           calculatorItem,
           isNot(calculatorItem.copyWith(calculatorFormula: '10in x 10in')),
+        );
+        expect(
+          calculatorItem,
+          isNot(calculatorItem.copyWith(typedSearchName: 'Primer')),
         );
         expect(
           calculatorItem,

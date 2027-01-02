@@ -19,6 +19,7 @@ void main() {
     note: 'Cut to size',
     isFromSampleFile: true,
     typedSearchName: 'Plywood',
+    savedDefaultRate: 40,
     updatedAt: DateTime.utc(2026, 11, 10, 9).toLocal(),
   );
 
@@ -49,6 +50,7 @@ void main() {
         'note': 'Cut to size',
         'isFromSampleFile': true,
         'typedSearchName': 'Plywood',
+        'savedDefaultRate': 40.0,
         'equipmentMethod': null,
         'jobAmount': null,
         'deliveryFee': null,
@@ -102,6 +104,7 @@ void main() {
       String note = 'Cut to size',
       bool isFromSampleFile = true,
       String typedSearchName = 'Plywood',
+      double savedDefaultRate = 40,
       EquipmentPricingMethod equipmentMethod = EquipmentPricingMethod.job,
       double jobAmount = 450,
       double deliveryFee = 75,
@@ -121,6 +124,7 @@ void main() {
       note: note,
       isFromSampleFile: isFromSampleFile,
       typedSearchName: typedSearchName,
+      savedDefaultRate: savedDefaultRate,
       equipmentMethod: equipmentMethod,
       jobAmount: jobAmount,
       deliveryFee: deliveryFee,
@@ -148,6 +152,7 @@ void main() {
       ('note', copy(note: 'Leave whole')),
       ('sample file', copy(isFromSampleFile: false)),
       ('typed search name', copy(typedSearchName: 'Ply')),
+      ('saved default rate', copy(savedDefaultRate: 41)),
       ('equipment method', copy(equipmentMethod: EquipmentPricingMethod.day)),
       ('job amount', copy(jobAmount: 451)),
       ('delivery fee', copy(deliveryFee: 76)),
@@ -198,6 +203,7 @@ void main() {
         note: 'Two coats',
         isFromSampleFile: true,
         typedSearchName: 'Interior paint ',
+        savedDefaultRate: 48.5,
         equipmentMethod: EquipmentPricingMethod.job,
         jobAmount: 450,
         deliveryFee: 75,
@@ -234,21 +240,32 @@ void main() {
       );
     });
 
-    for (final blank in const ['', '   ']) {
-      test('reads a blank typed name "$blank" as no typed name', () {
-        expect(
-          UnfinishedCostLine.fromJson({
-            ...line.toJson(),
-            'typedSearchName': blank,
-          }),
-          isA<UnfinishedCostLine>().having(
-            (l) => l.typedSearchName,
-            'typedSearchName',
-            isNull,
-          ),
-        );
-      });
-    }
+    test('reads a record written before the saved default was kept as having '
+        'none', () {
+      final json = line.toJson()..remove('savedDefaultRate');
+
+      expect(
+        UnfinishedCostLine.fromJson(json),
+        isA<UnfinishedCostLine>().having(
+          (l) => l.savedDefaultRate,
+          'savedDefaultRate',
+          isNull,
+        ),
+      );
+    });
+
+    test('reads an empty typed name, from a pick with nothing typed, as '
+        'empty', () {
+      expect(
+        UnfinishedCostLine.fromJson({...line.toJson(), 'typedSearchName': ''}),
+        isA<UnfinishedCostLine>().having(
+          (l) => l.typedSearchName,
+          'typedSearchName',
+          '',
+        ),
+      );
+    });
+
     test('reads back an Equipment line priced by the job', () {
       expect(
         UnfinishedCostLine.fromJson(equipmentLine.toJson()),
@@ -358,6 +375,7 @@ void main() {
         'note': 1,
         'isFromSampleFile': 'true',
         'typedSearchName': 7,
+        'savedDefaultRate': '40',
         'equipmentMethod': 3,
         'jobAmount': '450',
         'deliveryFee': true,
@@ -377,6 +395,7 @@ void main() {
             .having((l) => l.note, 'note', isNull)
             .having((l) => l.isFromSampleFile, 'isFromSampleFile', isFalse)
             .having((l) => l.typedSearchName, 'typedSearchName', isNull)
+            .having((l) => l.savedDefaultRate, 'savedDefaultRate', isNull)
             .having((l) => l.equipmentMethod, 'equipmentMethod', isNull)
             .having((l) => l.jobAmount, 'jobAmount', isNull)
             .having((l) => l.deliveryFee, 'deliveryFee', isNull),

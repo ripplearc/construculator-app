@@ -18,6 +18,7 @@ class CostItemTestDataMapFactory {
     String? rateStatus,
     String? quantityProvenance,
     String? calculatorFormula,
+    String? typedSearchName,
   }) {
     return {
       'id': id ?? 'item-material-1',
@@ -49,6 +50,7 @@ class CostItemTestDataMapFactory {
       'waste_percent': wastePercent,
       'quantity_provenance': quantityProvenance ?? 'manual',
       'calculator_formula': calculatorFormula,
+      'typed_search_name': typedSearchName,
     };
   }
 
@@ -100,6 +102,7 @@ class CostItemTestDataMapFactory {
       'waste_percent': null,
       'quantity_provenance': null,
       'calculator_formula': null,
+      'typed_search_name': null,
     };
   }
 
@@ -160,6 +163,7 @@ class CostItemTestDataMapFactory {
       'waste_percent': null,
       'quantity_provenance': null,
       'calculator_formula': null,
+      'typed_search_name': null,
     };
   }
 

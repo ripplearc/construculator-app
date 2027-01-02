@@ -221,9 +221,11 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     if (pick == null || !mounted) return;
     _rateController.text = formatTrimmedNumber(pick.rate.amount);
     final bloc = context.read<MaterialCostFormBloc>();
+    final data = bloc.state.data;
     switch (pick) {
       case MaterialLookupYourRate(:final entry):
-        if (_typedNameBeforeSample case final typedName?) {
+        if (_typedNameBeforeSample ?? data.nameWithoutSampleProduct
+            case final typedName?) {
           _typedNameBeforeSample = null;
           _nameController.text = typedName;
           bloc.add(MaterialCostItemTypeChanged(typedName));
@@ -233,7 +235,8 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         }
         bloc.add(MaterialRateLookedUp(entry));
       case MaterialLookupSampleRate(:final row):
-        final typedName = _typedNameBeforeSample ??= _nameController.text;
+        final typedName = _typedNameBeforeSample ??=
+            data.typedSearchName ?? _nameController.text;
         _nameController.text = row.materialNameAfter(typedName);
         bloc.add(
           MaterialSampleRatePicked(
@@ -287,7 +290,11 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         setState(() => _defaultSave = _DefaultSave.saved);
         if (_rateBeingSaved case final rate?) {
           context.read<MaterialCostFormBloc>().add(
-            MaterialRateSavedAsDefault(rate, savedRateId: saved.id),
+            MaterialRateSavedAsDefault(
+              rate,
+              savedRateId: saved.id,
+              unit: saved.unit,
+            ),
           );
         }
         _reportSaveRunning(context, isRunning: false);
@@ -557,6 +564,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                         ),
                       ),
                     if (_defaultSave == _DefaultSave.saved &&
+                        state.data.rate == _rateBeingSaved &&
                         state.data.rateStatus == RateStatus.ownRateConfirmed &&
                         state.data.itemName.trim() == _savedItemName)
                       _FieldHint(

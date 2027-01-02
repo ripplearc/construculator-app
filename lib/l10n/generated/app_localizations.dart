@@ -5594,7 +5594,7 @@ abstract class AppLocalizations {
   /// **'Sample rate info'**
   String get materialSampleRateInfoLabel;
 
-  /// Note opened by the info icon on the Sample rate tag of a material cost line in the estimate; price is the pre-formatted currency followed by materialRatePerUnitSuffix, yourRates is yourRatesName, drawn semibold, and itemName is the line's material name in lower case
+  /// Note opened by the info icon on the Sample rate tag of a material cost line in the estimate; price is the pre-formatted currency followed by materialRatePerUnitSuffix, yourRates is yourRatesName, drawn semibold, and itemName is the name typed before a sample product was appended (else the whole material name) in lower case
   ///
   /// In en, this message translates to:
   /// **'{price} is a sample price. To save it to {yourRates}, open {itemName} and tap Save as my default.'**

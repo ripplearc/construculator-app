@@ -195,6 +195,23 @@ void main() {
         expect(items.getRightOrNull()!.single.itemName, 'Cement mix');
       });
 
+      test('keeps the name typed before a sample product when the estimate is '
+          'read again', () async {
+        seedStoredItem();
+
+        await repository.updateCostItem(
+          testItem.copyWith(
+            itemName: 'Cement · Quikrete',
+            typedSearchName: 'Cement',
+          ),
+        );
+
+        final items = await repository.getCostItemsForEstimate('estimate-1');
+        final line = items.getRightOrNull()!.single as MaterialCostItem;
+        expect(line.itemName, 'Cement · Quikrete');
+        expect(line.typedSearchName, 'Cement');
+      });
+
       test(
         'returns Left unexpectedError for an item that does not exist',
         () async {
@@ -409,6 +426,21 @@ void main() {
             estimateId: 'estimate-1',
           ),
       ];
+
+      test('reads a line saved without a typed name as having none', () async {
+        seedItems([
+          CostItemTestDataMapFactory.createMaterialItemData(
+            estimateId: 'estimate-1',
+            itemName: 'Interior paint · ProClassic',
+          )..remove('typed_search_name'),
+        ]);
+
+        final result = await repository.getCostItemsForEstimate('estimate-1');
+
+        final line = result.getRightOrNull()!.single as MaterialCostItem;
+        expect(line.itemName, 'Interior paint · ProClassic');
+        expect(line.typedSearchName, isNull);
+      });
 
       test('returns 999 items, one fewer than the row limit', () async {
         seedItems(manyItems(999));

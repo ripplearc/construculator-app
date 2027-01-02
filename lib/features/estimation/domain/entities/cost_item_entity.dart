@@ -531,6 +531,22 @@ class MaterialCostItem extends CostItem {
   /// Set only when [quantityProvenance] is [QuantityProvenance.fromCalculator].
   final String? calculatorFormula;
 
+  /// The name typed before a sample product was appended to [itemName], such
+  /// as `Interior paint` for `Interior paint · ProClassic`. Empty when nothing
+  /// was typed, so the product is the whole name.
+  ///
+  /// Null when [itemName] has no sample product, and when that is not known:
+  /// the name was changed after the pick, or the line was saved before the app
+  /// kept this name.
+  final String? typedSearchName;
+
+  /// The name a later search finds the rate by: [typedSearchName], or the
+  /// whole [itemName] when that is empty or null.
+  String get nameToFindRateBy => switch (typedSearchName?.trim()) {
+    final typedName? when typedName.isNotEmpty => typedName,
+    _ => itemName.trim(),
+  };
+
   const MaterialCostItem({
     required super.id,
     required super.estimateId,
@@ -546,6 +562,7 @@ class MaterialCostItem extends CostItem {
     required this.quantityProvenance,
     this.wastePercent,
     this.calculatorFormula,
+    this.typedSearchName,
     super.productLink,
     super.description,
   }) : assert(
@@ -564,6 +581,7 @@ class MaterialCostItem extends CostItem {
     rateStatus,
     quantityProvenance,
     calculatorFormula,
+    typedSearchName,
   ];
 
   /// Creates a copy of this [MaterialCostItem] with the given fields replaced.
@@ -596,6 +614,7 @@ class MaterialCostItem extends CostItem {
     RateStatus? rateStatus,
     QuantityProvenance? quantityProvenance,
     Object? calculatorFormula,
+    Object? typedSearchName,
     Object? productLink,
     Object? description,
   }) {
@@ -618,6 +637,9 @@ class MaterialCostItem extends CostItem {
       calculatorFormula: calculatorFormula == clearField
           ? null
           : (calculatorFormula as String?) ?? this.calculatorFormula,
+      typedSearchName: typedSearchName == clearField
+          ? null
+          : (typedSearchName as String?) ?? this.typedSearchName,
       productLink: productLink == clearField
           ? null
           : (productLink as String?) ?? this.productLink,

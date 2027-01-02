@@ -1600,12 +1600,12 @@ void main() {
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-        'is the whole name once a saved rate is picked instead',
+        'is still the typed name after a saved rate is picked',
         build: () => bloc,
         act: (b) => b
           ..add(pickedOnTypedName)
           ..add(MaterialRateLookedUp(_lookedUpRate)),
-        verify: (b) => expect(nameOf(b), 'Interior paint · ProClassic'),
+        verify: (b) => expect(nameOf(b), 'Interior paint'),
       );
     });
 
@@ -2939,7 +2939,7 @@ void main() {
           ..add(_started)
           ..add(
             MaterialCostFormResumed(
-              sampleLine(itemName: 'ProClassic', typedSearchName: null),
+              sampleLine(itemName: 'ProClassic', typedSearchName: ''),
             ),
           ),
         verify: (b) {

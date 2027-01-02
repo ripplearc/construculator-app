@@ -36,6 +36,7 @@ import '../../../utils/fake_your_rates_database.dart';
 import '../../../utils/start_test_session.dart';
 import '../../../utils/your_rates_bloc_without_debounce.dart';
 import '../helpers/cost_line_test_items.dart';
+import '../helpers/material_form_steps.dart';
 
 void main() {
   late FakeStorageService storage;
@@ -141,15 +142,6 @@ void main() {
       )
       .controller!
       .text;
-
-  Future<void> pickUnit(WidgetTester tester, Unit unit) async {
-    await tester.tap(unitPill);
-    await tester.pumpAndSettle();
-    final option = find.byKey(Key('unit_option_${unit.name}'));
-    await tester.ensureVisible(option);
-    await tester.tap(option);
-    await tester.pumpAndSettle();
-  }
 
   Finder placeholderIn(Finder field) =>
       find.descendant(of: field, matching: find.text('Set your rate'));
@@ -2454,21 +2446,6 @@ void main() {
       unit: Unit.liters,
     );
 
-    Future<void> pickSample(
-      WidgetTester tester, {
-      String id = 'proclassic',
-    }) async {
-      await tester.tap(find.byKey(const Key('lookup_rate_button')));
-      await tester.pumpAndSettle();
-      final row = find.byKey(Key('sample_rate_row_$id'));
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
-      await tester.pumpAndSettle();
-    }
-
     for (final (unit, keepsRate) in [
       (Unit.squareFeet, true),
       (Unit.pounds, false),
@@ -2537,36 +2514,9 @@ void main() {
       expect(textOf(tester, nameField), 'Exterior paint · Premium Plus');
     });
 
-    void seedOwnPaintRate() => database.seedRow({
-      'id': 'own-paint',
-      'company_id': 'company-1',
-      'category': 'material',
-      'item_name': 'Interior paint',
-      'rate_amount': 40.0,
-      'rate_currency': 'USD',
-      'unit': 'liters',
-      'saved_at': '2026-01-10T00:00:00.000Z',
-    });
-
-    Future<void> clearRateAndPickOwnPaintRate(WidgetTester tester) async {
-      await tester.enterText(rateField, '');
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('lookup_rate_button')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('your_rates_search_field')),
-        'interior paint',
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('your_rate_row_own-paint')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
-      await tester.pumpAndSettle();
-    }
-
     testWidgets('a saved-rate pick after a sample pick goes back to the '
         'typed name', (tester) async {
-      seedOwnPaintRate();
+      database.seedRow(ownPaintRateRow);
       await pumpFields(tester, sampleRows: const [proClassic]);
       await tester.enterText(nameField, 'Interior paint');
       await pickSample(tester);
@@ -2581,7 +2531,7 @@ void main() {
 
     testWidgets('a saved-rate pick after a sample pick with no typed name '
         'takes the saved name', (tester) async {
-      seedOwnPaintRate();
+      database.seedRow(ownPaintRateRow);
       await pumpFields(tester, sampleRows: const [proClassic]);
       await pickSample(tester);
 
@@ -2593,7 +2543,7 @@ void main() {
 
     testWidgets('a sample pick after a saved-rate pick adds to the name '
         'the saved pick left', (tester) async {
-      seedOwnPaintRate();
+      database.seedRow(ownPaintRateRow);
       await pumpFields(tester, sampleRows: const [proClassic, premiumPlus]);
       await tester.enterText(nameField, 'Interior paint');
       await pickSample(tester);
@@ -2780,15 +2730,7 @@ void main() {
     Future<void> openVerify(WidgetTester tester) async {
       await pumpFields(tester, sampleRows: const [proClassic]);
       await tester.enterText(nameField, 'Interior paint');
-      await tester.tap(find.byKey(const Key('lookup_rate_button')));
-      await tester.pumpAndSettle();
-      final row = find.byKey(const Key('sample_rate_row_proclassic'));
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
-      await tester.pumpAndSettle();
+      await pickSample(tester);
     }
 
     Future<List<YourRateEntry>> savedMaterials() async {

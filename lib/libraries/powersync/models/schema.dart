@@ -244,6 +244,7 @@ const Schema schema = Schema([
       Column.real('waste_percent'),
       Column.text('quantity_provenance'),
       Column.text('calculator_formula'),
+      Column.text('typed_search_name'),
       Column.text('created_at'),
       Column.text('updated_at'),
     ],

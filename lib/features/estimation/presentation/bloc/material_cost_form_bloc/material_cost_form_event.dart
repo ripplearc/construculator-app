@@ -77,15 +77,23 @@ class MaterialSampleRatePicked extends MaterialCostFormEvent {
 
 /// Fired when Save as my default has saved [rate] to Your rates. The rate on
 /// the form becomes the user's own, confirmed, unless it was edited while
-/// the save ran.
+/// the save ran. Changing to a unit the rate is not counted in clears the
+/// rate, also when the unit changed while the save ran.
 class MaterialRateSavedAsDefault extends MaterialCostFormEvent {
-  const MaterialRateSavedAsDefault(this.rate, {required this.savedRateId});
+  const MaterialRateSavedAsDefault(
+    this.rate, {
+    required this.savedRateId,
+    this.unit,
+  });
 
   /// The price that was saved.
   final double rate;
 
   /// The id of the saved rate, marked as used once the line is added.
   final String savedRateId;
+
+  /// The unit [rate] was saved for, or null when it was saved without one.
+  final Unit? unit;
 }
 
 /// Fired when a Save as my default starts and when it ends.
@@ -153,7 +161,8 @@ class MaterialCostFormSubmitted extends MaterialCostFormEvent {
 }
 
 /// Loads a line already on the estimate into the form, so Save changes that
-/// line instead of adding a new one.
+/// line instead of adding a new one. Changing the unit of a line on a sample
+/// rate clears the rate.
 ///
 /// Dispatched once, when the sheet for that line opens.
 class MaterialCostEditOpened extends MaterialCostFormEvent {

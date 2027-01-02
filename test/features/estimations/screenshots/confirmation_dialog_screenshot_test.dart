@@ -68,8 +68,10 @@ void main() {
       );
     });
 
-    testWidgets('renders one answer for the sample rate explanation, with '
-        'Your rates in semibold', (tester) async {
+    testWidgets('renders one answer for the sample rate explanation of a '
+        'line with a product in its name, with Your rates in semibold', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(width, 420);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -88,7 +90,8 @@ void main() {
                   onPressed: () => SampleRateExplanation.show(
                     context,
                     materialLine(
-                      name: 'Interior paint',
+                      name: 'Interior paint · ProClassic',
+                      typedSearchName: 'Interior paint',
                       unit: Unit.gallons,
                       unitPrice: 52,
                       rateStatus: RateStatus.sampleRateUnverified,

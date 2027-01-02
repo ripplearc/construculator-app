@@ -105,6 +105,11 @@ class CostItemDto extends Equatable {
   /// Formula the calculator computed a material item's quantity from.
   final String? calculatorFormula;
 
+  /// Name typed before a sample product was appended to a material item's
+  /// name. Empty when nothing was typed. Null when the name has no sample
+  /// product, or when that is not known.
+  final String? typedSearchName;
+
   /// Creates a new [CostItemDto] instance.
   const CostItemDto({
     required this.id,
@@ -136,6 +141,7 @@ class CostItemDto extends Equatable {
     this.wastePercent,
     this.quantityProvenance,
     this.calculatorFormula,
+    this.typedSearchName,
   });
 
   /// Creates a [CostItemDto] from a JSON map.
@@ -194,6 +200,7 @@ class CostItemDto extends Equatable {
           : null,
       quantityProvenance: json['quantity_provenance'] as String?,
       calculatorFormula: json['calculator_formula'] as String?,
+      typedSearchName: json['typed_search_name'] as String?,
     );
   }
 
@@ -248,6 +255,7 @@ class CostItemDto extends Equatable {
     'waste_percent': wastePercent,
     'quantity_provenance': quantityProvenance,
     'calculator_formula': calculatorFormula,
+    'typed_search_name': typedSearchName,
   };
 
   /// Converts this DTO to a domain [CostItem] entity.
@@ -293,6 +301,7 @@ class CostItemDto extends Equatable {
           calculatorFormula: provenance == QuantityProvenance.fromCalculator
               ? calculatorFormula
               : null,
+          typedSearchName: typedSearchName,
           productLink: productLink,
           description: description,
         );
@@ -422,6 +431,10 @@ class CostItemDto extends Equatable {
         MaterialCostItem() => item.calculatorFormula,
         EquipmentCostItem() || LaborCostItem() => null,
       },
+      typedSearchName: switch (item) {
+        MaterialCostItem() => item.typedSearchName,
+        EquipmentCostItem() || LaborCostItem() => null,
+      },
       laborCalcMethod: switch (item) {
         LaborCostItem() => item.laborCalcMethod.toJson(),
         MaterialCostItem() || EquipmentCostItem() => null,
@@ -480,5 +493,6 @@ class CostItemDto extends Equatable {
     wastePercent,
     quantityProvenance,
     calculatorFormula,
+    typedSearchName,
   ];
 }
