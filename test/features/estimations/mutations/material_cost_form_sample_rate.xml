@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MATERIAL FORM ON A SAMPLE RATE (CA-1620): the typed name, the default saved from the form, and a saved line that opens on a sample rate -->
+
+    <files>
+        <file>lib/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart</file>
+        <file>lib/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_state.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="@override" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- THE TYPED NAME -->
+        <regex pattern="typedSearchName: draft\.typedSearchName\?\.trim\(\)," dotAll="false" id="sample_rate.typed_name.saved">
+            <mutation text=""/>
+            <mutation text="typedSearchName: draft.typedSearchName,"/>
+        </regex>
+        <regex pattern="typedSearchName: item\.typedSearchName," dotAll="false" id="sample_rate.typed_name.opened">
+            <mutation text="typedSearchName: null,"/>
+        </regex>
+        <regex pattern="typedSearchName: _isOpenedName\(e\.value\)\s+\? _formValuesAtOpening\.typedSearchName\s+: null," dotAll="true" id="sample_rate.typed_name.after_rename">
+            <mutation text="typedSearchName: null,"/>
+            <mutation text="typedSearchName: d.typedSearchName,"/>
+        </regex>
+        <regex pattern="isFromSampleFile \? typedSearchName : null;" dotAll="false" id="sample_rate.typed_name.without_product">
+            <mutation text="typedSearchName;"/>
+            <mutation text="null;"/>
+        </regex>
+
+        <!-- THE DEFAULT SAVED FROM THE FORM -->
+        <regex pattern="attachedPrice: d\.attachedPrice \?\? _attach\(d\.unit\)," dotAll="false" id="sample_rate.default.one_unit">
+            <mutation text=""/>
+            <mutation text="attachedPrice: _attach(d.unit),"/>
+        </regex>
+        <regex pattern="data\.isSampleRate != _formValuesAtOpening\.isSampleRate \|\|" dotAll="false" id="sample_rate.default.is_a_change">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="savedDefaultRate: data\.savedDefaultRate," dotAll="false" id="sample_rate.default.kept_with_unfinished_line">
+            <mutation text="savedDefaultRate: null,"/>
+        </regex>
+        <regex pattern="savedDefaultRate: line\.savedDefaultRate," dotAll="false" id="sample_rate.default.resumed">
+            <mutation text="savedDefaultRate: null,"/>
+        </regex>
+
+        <!-- A SAVED LINE THAT OPENS ON A SAMPLE RATE -->
+        <regex pattern="attachedPrice: isSampleRate \? _attach\(item\.quantity\.unit\) : null," dotAll="false" id="sample_rate.opened.one_unit">
+            <mutation text="attachedPrice: null,"/>
+            <mutation text="attachedPrice: _attach(item.quantity.unit),"/>
+        </regex>
+        <regex pattern="isFromSampleFile: isSampleRate," dotAll="false" id="sample_rate.opened.from_sample_file">
+            <mutation text="isFromSampleFile: false,"/>
+            <mutation text="isFromSampleFile: true,"/>
+        </regex>
+
+        <!-- THE SAMPLE PRICE TYPED AGAIN -->
+        <regex pattern="rate != data\.savedDefaultRate &amp;&amp;" dotAll="false" id="sample_rate.typed_again.after_default">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="\(opened\.attachedPrice == null \|\| data\.unit == opened\.unit\)" dotAll="false" id="sample_rate.typed_again.another_unit">
+            <mutation text="true"/>
+            <mutation text="data.unit == opened.unit"/>
+        </regex>
+        <regex pattern="attachedPrice: isStoredRate \? _formValuesAtOpening\.attachedPrice : null," dotAll="false" id="sample_rate.typed_again.one_unit">
+            <mutation text="attachedPrice: null,"/>
+        </regex>
+        <regex pattern="d\.isFromSampleFile \|\|\s+\(isStoredRate &amp;&amp; _formValuesAtOpening\.isFromSampleFile\)," dotAll="true" id="sample_rate.typed_again.from_sample_file">
+            <mutation text="d.isFromSampleFile,"/>
+            <mutation text="isStoredRate &amp;&amp; _formValuesAtOpening.isFromSampleFile,"/>
+            <mutation text="d.isFromSampleFile || isStoredRate,"/>
+            <mutation text="d.isFromSampleFile || _formValuesAtOpening.isFromSampleFile,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="material_cost_form_sample_rate" expected-return="0">fvm flutter test --timeout 2s test/features/estimations/units/blocs/material_cost_form_bloc_sample_rate_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

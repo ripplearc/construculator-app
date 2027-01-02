@@ -48,14 +48,15 @@ abstract final class SampleRateExplanation {
   /// "$52.00 /gal is a sample price. To save it to Your rates, open interior
   /// paint and tap Save as my default."
   ///
-  /// The name is shown in lower case. "Your rates" is drawn semibold, as in
+  /// The name is the one typed before the sample product was appended, or else
+  /// the whole item name, in lower case. "Your rates" is drawn semibold, as in
   /// the form's hint.
   static Future<void> show(BuildContext context, MaterialCostItem line) {
     final l10n = context.l10n;
     final text = l10n.materialSampleRateNoteText(
       _price(l10n, rate: line.unitPrice.amount, unit: line.quantity.unit),
       l10n.yourRatesName,
-      line.itemName.trim().toLowerCase(),
+      (line.typedSearchName ?? line.itemName).trim().toLowerCase(),
     );
     final emphasis = l10n.yourRatesName;
     final at = text.indexOf(emphasis);

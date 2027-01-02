@@ -168,9 +168,11 @@ void main() {
 
     MaterialCostItem sampleLine({
       String name = 'Interior paint · ProClassic',
+      String? typedSearchName,
     }) => materialLine(
       id: 'm7',
       name: name,
+      typedSearchName: typedSearchName,
       quantity: 3,
       unit: Unit.gallons,
       unitPrice: 52,
@@ -285,6 +287,46 @@ void main() {
       expect(bold, ['Your rates']);
       semantics.dispose();
     });
+
+    for (final (named, typedSearchName, shownName) in [
+      (
+        'by the name typed before the product, in lower case',
+        ' Interior Paint ',
+        'interior paint',
+      ),
+      (
+        'by its whole name when it was saved without a typed name',
+        null,
+        'interior paint · proclassic',
+      ),
+    ]) {
+      testWidgets('the note names the line $named', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await pumpRow(
+          tester,
+          CostLineRow(
+            item: sampleLine(typedSearchName: typedSearchName),
+            isHighlighted: false,
+          ),
+        );
+
+        await tester.tap(find.bySemanticsLabel(infoLabel));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: find.byKey(ConfirmationDialog.bodyKey),
+            matching: find.text(
+              '\$52.00 /gal is a sample price. To save it to Your rates, open '
+              '$shownName and tap Save as my default.',
+              findRichText: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+        semantics.dispose();
+      });
+    }
 
     testWidgets('the note names the line without the spaces at its ends', (
       tester,

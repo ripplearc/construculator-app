@@ -216,6 +216,32 @@ void main() {
     expect(find.text(l10n.discardLineDialogTitle), findsOneWidget);
   });
 
+  testWidgets('names the default saved before the app closed on the back '
+      'arrow', (tester) async {
+    await openOn(
+      tester,
+      UnfinishedCostLine(
+        category: CostItemType.material,
+        estimateId: 'e1',
+        itemName: 'Interior paint',
+        rate: 52,
+        rateStatus: RateStatus.ownRateConfirmed,
+        savedDefaultRate: 52,
+        updatedAt: DateTime(2026, 11, 9),
+      ),
+    );
+
+    await tapBack(tester);
+
+    expect(
+      find.textContaining(
+        l10n.discardLineKeptDefaultSentence(r'$52.00'),
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('asks Discard this line? on a tap on the dimmed background, '
       'with nothing typed since it opened', (tester) async {
     await openOn(tester, unfinishedLine());

@@ -65,6 +65,19 @@ void main() {
         expect(database.rows.single['id'], 'line-7');
       });
 
+      test(
+        'keeps the name typed before a sample product on the phone',
+        () async {
+          await repository.addCostItemOnPhone(
+            line(name: 'Cement · Quikrete').copyWith(typedSearchName: 'Cement'),
+          );
+
+          final row = database.rows.single;
+          expect(row['item_name'], 'Cement · Quikrete');
+          expect(row['typed_search_name'], 'Cement');
+        },
+      );
+
       test('never asks the server', () async {
         await repository.addCostItemOnPhone(line());
 

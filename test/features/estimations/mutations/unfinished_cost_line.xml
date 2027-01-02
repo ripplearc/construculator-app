@@ -44,6 +44,9 @@
         <regex pattern="typedSearchName: _nonBlankOrNull\(json\['typedSearchName'\]\)," dotAll="false" id="unfinished_line.json.typed_search_name">
             <mutation text="typedSearchName: null,"/>
         </regex>
+        <regex pattern="savedDefaultRate: _doubleOrNull\(json\['savedDefaultRate'\]\)," dotAll="false" id="unfinished_line.json.saved_default_rate">
+            <mutation text="savedDefaultRate: null,"/>
+        </regex>
         <regex pattern="value is String &amp;&amp; value\.trim\(\)\.isNotEmpty \? value : null" dotAll="false" id="unfinished_line.json.typed_name_blank">
             <mutation text="value is String ? value : null"/>
         </regex>

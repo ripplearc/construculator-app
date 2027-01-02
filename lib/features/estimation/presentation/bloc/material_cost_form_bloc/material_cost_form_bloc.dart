@@ -105,6 +105,8 @@ class MaterialCostFormBloc
         (d) => d.rate == e.rate
             ? d.copyWith(
                 rateStatus: RateStatus.ownRateConfirmed,
+                // Your rates holds the price for this unit only.
+                attachedPrice: d.attachedPrice ?? _attach(d.unit),
                 isFromSampleFile: false,
                 recalledRateId: e.savedRateId,
                 savedDefaultRate: e.rate,
@@ -123,7 +125,9 @@ class MaterialCostFormBloc
           d.copyWith(
             itemName: e.value,
             recalledRateId: null,
-            typedSearchName: null,
+            typedSearchName: _isOpenedName(e.value)
+                ? _formValuesAtOpening.typedSearchName
+                : null,
             savedDefaultRate: null,
           ),
         ),
@@ -162,16 +166,24 @@ class MaterialCostFormBloc
     emit(MaterialCostFormEditing(opened));
   }
 
-  MaterialCostFormData _valuesOf(MaterialCostItem item) => MaterialCostFormData(
-    itemName: item.itemName,
-    quantity: item.quantity.value,
-    unit: item.quantity.unit,
-    rate: item.unitPrice.amount,
-    rateStatus: item.rateStatus,
-    wastePercent: item.wastePercent,
-    note: item.description,
-    editedItem: item,
-  );
+  MaterialCostFormData _valuesOf(MaterialCostItem item) {
+    final isSampleRate = item.rateStatus == RateStatus.sampleRateUnverified;
+    return MaterialCostFormData(
+      itemName: item.itemName,
+      quantity: item.quantity.value,
+      unit: item.quantity.unit,
+      rate: item.unitPrice.amount,
+      rateStatus: item.rateStatus,
+      // A saved line keeps one unit, so a change to any other unit clears a
+      // sample price.
+      attachedPrice: isSampleRate ? _attach(item.quantity.unit) : null,
+      wastePercent: item.wastePercent,
+      note: item.description,
+      editedItem: item,
+      isFromSampleFile: isSampleRate,
+      typedSearchName: item.typedSearchName,
+    );
+  }
 
   void _onResumed(
     MaterialCostFormResumed event,
@@ -200,6 +212,7 @@ class MaterialCostFormBloc
         note: line.note,
         isFromSampleFile: line.isFromSampleFile,
         typedSearchName: line.typedSearchName,
+        savedDefaultRate: line.savedDefaultRate,
       ),
     );
     _formValuesAtOpening = _validated(opened);
@@ -340,19 +353,31 @@ class MaterialCostFormBloc
   ) {
     final rate = double.tryParse(event.value);
     _emit(emit, (d) {
-      final stored = d.editedItem;
+      final isStoredRate = _isStoredRate(rate, d);
       return d.copyWith(
         rate: rate,
         rateStatus: switch (rate) {
           null => RateStatus.missing,
-          _ when stored != null && rate == stored.unitPrice.amount =>
-            stored.rateStatus,
+          _ when isStoredRate => _formValuesAtOpening.rateStatus,
           _ => RateStatus.ownRateUnconfirmed,
         },
-        attachedPrice: null,
+        attachedPrice: isStoredRate ? _formValuesAtOpening.attachedPrice : null,
+        isFromSampleFile:
+            d.isFromSampleFile ||
+            (isStoredRate && _formValuesAtOpening.isFromSampleFile),
         recalledRateId: null,
       );
     });
+  }
+
+  bool _isStoredRate(double? rate, MaterialCostFormData data) {
+    final opened = _formValuesAtOpening;
+    // The number of a sample price is the sample price only in its own unit,
+    // and only until it is saved as the default.
+    return data.isEditingExistingLine &&
+        rate == opened.rate &&
+        rate != data.savedDefaultRate &&
+        (opened.attachedPrice == null || data.unit == opened.unit);
   }
 
   void _onWasteUpdated(
@@ -410,6 +435,7 @@ class MaterialCostFormBloc
           note: data.note,
           isFromSampleFile: data.isFromSampleFile,
           typedSearchName: data.typedSearchName,
+          savedDefaultRate: data.savedDefaultRate,
           updatedAt: _clock.now(),
         ),
       ),
@@ -510,14 +536,19 @@ class MaterialCostFormBloc
           : null,
       productLink: existing?.productLink,
       description: draft.note,
+      typedSearchName: draft.typedSearchName?.trim(),
     );
   }
 
+  bool _isOpenedName(String name) =>
+      name.trim() == _formValuesAtOpening.itemName.trim();
+
   bool _differsFromOpened(MaterialCostFormData data) =>
-      data.itemName.trim() != _formValuesAtOpening.itemName.trim() ||
+      !_isOpenedName(data.itemName) ||
       data.quantity != _formValuesAtOpening.quantity ||
       data.unit != _formValuesAtOpening.unit ||
       data.rate != _formValuesAtOpening.rate ||
+      data.isSampleRate != _formValuesAtOpening.isSampleRate ||
       data.wastePercent != _formValuesAtOpening.wastePercent ||
       data.note != _formValuesAtOpening.note;
 

@@ -407,6 +407,28 @@ void main() {
       );
     });
 
+    testWidgets('a11y: Save as my default on a saved sample-rate line meets '
+        'tap target, label and contrast guidelines in both themes', (
+      tester,
+    ) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        (theme) => makeWidget(
+          theme,
+          editedItem: materialLine(
+            name: 'Interior paint · ProClassic',
+            typedSearchName: 'Interior paint',
+            unit: Unit.gallons,
+            unitPrice: 52,
+            rateStatus: RateStatus.sampleRateUnverified,
+          ),
+        ),
+        find.byKey(const Key('save_as_default_link')),
+      );
+    });
+
     testWidgets('a11y: the search button meets tap target and label '
         'guidelines in both themes', (tester) async {
       await setupA11yTest(tester);

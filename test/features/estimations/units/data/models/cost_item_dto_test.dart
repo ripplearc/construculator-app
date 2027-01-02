@@ -67,6 +67,7 @@ void main() {
           wastePercent: 1,
           quantityProvenance: 'manual',
           calculatorFormula: 'a * b',
+          typedSearchName: 'Plywood',
         );
         final columns = schema.tables
             .singleWhere((table) => table.name == 'cost_items')
@@ -233,16 +234,18 @@ void main() {
 
       group('v2 fields', () {
         final v2Json = CostItemTestDataMapFactory.createMaterialItemData(
+          itemName: 'Interior paint · ProClassic',
           wastePercent: 12.5,
           rateStatus: 'sample_rate_unverified',
           quantityProvenance: 'from_calculator',
           calculatorFormula: '47.24in x 94.49in',
+          typedSearchName: 'Interior paint',
         );
 
         final v2Entity = MaterialCostItem(
           id: 'item-material-1',
           estimateId: 'estimate-123',
-          itemName: 'Test Material',
+          itemName: 'Interior paint · ProClassic',
           description: 'Test description',
           calculation: const {'unit_price': 100.0, 'quantity': 5.0},
           itemTotalCost: 500.0,
@@ -255,19 +258,49 @@ void main() {
           rateStatus: RateStatus.sampleRateUnverified,
           quantityProvenance: QuantityProvenance.fromCalculator,
           calculatorFormula: '47.24in x 94.49in',
+          typedSearchName: 'Interior paint',
         );
 
-        test(
-          'fromJson reads waste_percent, quantity_provenance and formula',
-          () {
-            final dto = CostItemDto.fromJson(v2Json);
+        test('fromJson reads waste_percent, quantity_provenance, formula and '
+            'typed name', () {
+          final dto = CostItemDto.fromJson(v2Json);
 
-            expect(dto.wastePercent, 12.5);
-            expect(dto.rateStatus, 'sample_rate_unverified');
-            expect(dto.quantityProvenance, 'from_calculator');
-            expect(dto.calculatorFormula, '47.24in x 94.49in');
-          },
-        );
+          expect(dto.wastePercent, 12.5);
+          expect(dto.rateStatus, 'sample_rate_unverified');
+          expect(dto.quantityProvenance, 'from_calculator');
+          expect(dto.calculatorFormula, '47.24in x 94.49in');
+          expect(dto.typedSearchName, 'Interior paint');
+        });
+
+        test('a row saved before the typed name was kept reads as no typed '
+            'name', () {
+          final entity =
+              CostItemDto.fromJson(
+                    {...v2Json}..remove('typed_search_name'),
+                  ).toEntity()
+                  as MaterialCostItem;
+
+          expect(entity.typedSearchName, isNull);
+          expect(entity.itemName, 'Interior paint · ProClassic');
+        });
+
+        test('a blank typed name reads as no typed name', () {
+          final json = {...v2Json, 'typed_search_name': '  '};
+
+          final entity =
+              CostItemDto.fromJson(json).toEntity() as MaterialCostItem;
+
+          expect(entity.typedSearchName, isNull);
+        });
+
+        test('rows that differ only in the typed name are not equal', () {
+          expect(
+            CostItemDto.fromJson(v2Json),
+            isNot(
+              CostItemDto.fromJson({...v2Json, 'typed_search_name': 'Primer'}),
+            ),
+          );
+        });
 
         test('toEntity maps every v2 field', () {
           expect(CostItemDto.fromJson(v2Json).toEntity(), v2Entity);
@@ -280,6 +313,7 @@ void main() {
           expect(json['rate_status'], 'sample_rate_unverified');
           expect(json['quantity_provenance'], 'from_calculator');
           expect(json['calculator_formula'], '47.24in x 94.49in');
+          expect(json['typed_search_name'], 'Interior paint');
         });
 
         test('JSON -> DTO -> Entity -> DTO -> JSON round-trips', () {
@@ -387,6 +421,7 @@ void main() {
             expect(dto.wastePercent, isNull);
             expect(dto.quantityProvenance, isNull);
             expect(dto.calculatorFormula, isNull);
+            expect(dto.typedSearchName, isNull);
           }
         });
 

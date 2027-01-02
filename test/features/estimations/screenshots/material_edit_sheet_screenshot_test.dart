@@ -66,9 +66,14 @@ void main() {
     quantityProvenance: QuantityProvenance.manual,
   );
 
-  Future<void> openEditSheet(WidgetTester tester, ThemeData theme) async {
+  Future<void> openEditSheet(
+    WidgetTester tester,
+    ThemeData theme, {
+    MaterialCostItem? line,
+  }) async {
+    final edited = line ?? rebar;
     fakeSupabase.addTableData(DatabaseConstants.costItemsTable, [
-      CostItemDto.fromEntity(rebar).toJson(),
+      CostItemDto.fromEntity(edited).toJson(),
     ]);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -97,7 +102,7 @@ void main() {
                       yourRatesBlocFactory: () => Modular.get<YourRatesBloc>(),
                       clock: FakeClockImpl(),
                       presentAsSheet: true,
-                      editedMaterialItem: rebar,
+                      editedMaterialItem: edited,
                       estimate: CostEstimate.defaultEstimate(
                         estimateName: 'Bedroom 2',
                         totalCost: 2993.62,
@@ -142,6 +147,25 @@ void main() {
     testWidgets('opened, no change yet', (tester) async {
       await openEditSheet(tester, theme);
       await expectSheetGolden(tester, 'no_change_yet', suffix);
+    });
+
+    testWidgets('a saved sample-rate line offers Save as my default', (
+      tester,
+    ) async {
+      await openEditSheet(
+        tester,
+        theme,
+        line: rebar.copyWith(
+          itemName: 'Interior paint · ProClassic',
+          typedSearchName: 'Interior paint',
+          itemTotalCost: 171.6,
+          unitPrice: const Money(amount: 52.0),
+          quantity: const Quantity(value: 3.0, unit: Unit.gallons),
+          wastePercent: 10.0,
+          rateStatus: RateStatus.sampleRateUnverified,
+        ),
+      );
+      await expectSheetGolden(tester, 'sample_rate', suffix);
     });
 
     testWidgets('the quantity grows', (tester) async {

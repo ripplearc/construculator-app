@@ -28,12 +28,12 @@
             <mutation text="if (edited != null) {"/>
         </regex>
 
-        <regex pattern="(_ when stored != null &amp;&amp; rate == stored\.unitPrice\.amount =&gt;)" id="edit_rate.guard_off">
-            <mutation text="_ when false &amp;&amp; rate == stored.unitPrice.amount =&gt;"/>
+        <regex pattern="(return data\.isEditingExistingLine &amp;&amp;)" id="edit_rate.guard_off">
+            <mutation text="return false &amp;&amp;"/>
         </regex>
 
-        <regex pattern="(rate == stored\.unitPrice\.amount =&gt;)" id="edit_rate.guard_inverted">
-            <mutation text="rate != stored.unitPrice.amount =&gt;"/>
+        <regex pattern="(rate == opened\.rate &amp;&amp;)" id="edit_rate.guard_inverted">
+            <mutation text="rate != opened.rate &amp;&amp;"/>
         </regex>
 
         <regex pattern="(_formValuesAtOpening = opened;)" id="edit_open.no_baseline">
@@ -104,8 +104,8 @@
             <mutation text="quantity != existing.quantity.value"/>
         </regex>
 
-        <regex pattern="(stored\.rateStatus,)" id="edit_rate.status_not_put_back">
-            <mutation text="RateStatus.ownRateUnconfirmed,"/>
+        <regex pattern="(=&gt; _formValuesAtOpening\.rateStatus,)" id="edit_rate.status_not_put_back">
+            <mutation text="=&gt; RateStatus.ownRateUnconfirmed,"/>
         </regex>
 
         <!-- UNFINISHED CHANGE (CA-1287) -->
