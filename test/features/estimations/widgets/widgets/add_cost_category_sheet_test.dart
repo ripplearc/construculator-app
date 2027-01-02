@@ -74,6 +74,18 @@ void main() {
     );
   });
 
+  testWidgets('starts the title 28 dp under the top of the sheet, 8 dp under '
+      'the drag handle area', (tester) async {
+    await openSheet(tester);
+
+    final title = tester.getRect(find.text(l10n.addCostSheetTitle));
+    expect(title.top - tester.getRect(find.byType(BottomSheet)).top, 28);
+    expect(
+      title.top - tester.getRect(find.byType(AddCostCategorySheet)).top,
+      CoreSpacing.space2,
+    );
+  });
+
   testWidgets('lists Material, Labor and Equipment in that order', (
     tester,
   ) async {

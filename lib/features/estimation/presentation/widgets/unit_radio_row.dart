@@ -4,13 +4,13 @@ import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
-// TODO: [CA-1508] Move this row to coreui as the library's Option row. https://ripplearc.youtrack.cloud/issue/CA-1508
+// TODO: [CA-1755] Replace this row with CoreOptionRow. https://ripplearc.youtrack.cloud/issue/CA-1755
 /// One radio row of the Select unit sheet: a radio, the unit's symbol, and
 /// its name at the far end.
 ///
-/// coreui has no radio row, so the row draws the library's list-control
-/// looks itself: a Grey Mid fill while pressed and a 2 dp `outlineFocus` ring
-/// while it has keyboard focus. Tab reaches it, and Enter or Space selects it.
+/// The row draws the library's list-control looks itself: a Grey Mid fill
+/// while pressed and a 2 dp `outlineFocus` ring while it has keyboard focus.
+/// Tab reaches it, and Enter or Space selects it.
 class UnitRadioRow extends StatefulWidget {
   /// The unit the row shows.
   final Unit unit;

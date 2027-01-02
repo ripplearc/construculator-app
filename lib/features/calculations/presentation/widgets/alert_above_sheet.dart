@@ -31,7 +31,6 @@ class AlertAboveSheet extends StatelessWidget {
 
   static const double _maxHeightRatio = 0.9;
   static const Radius _cornerRadius = Radius.circular(28);
-  static const Radius _handleRadius = Radius.circular(100);
 
   /// Opens the widget [builder] makes, which draws an [AlertAboveSheet], and
   /// completes when it closes.
@@ -117,7 +116,7 @@ class AlertAboveSheet extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _handle(context),
+                const CoreDragHandle(),
                 Flexible(
                   child: SingleChildScrollView(reverse: true, child: child),
                 ),
@@ -129,18 +128,4 @@ class AlertAboveSheet extends StatelessWidget {
       ),
     );
   }
-
-  Widget _handle(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: CoreSpacing.space4),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.colorTheme.lineDarkOutline,
-        borderRadius: const BorderRadius.all(_handleRadius),
-      ),
-      child: const SizedBox(
-        width: CoreSpacing.space8,
-        height: CoreSpacing.space1,
-      ),
-    ),
-  );
 }

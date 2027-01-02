@@ -986,11 +986,7 @@ void main() {
 
   testWidgets('a suggestion whose name does not fit keeps the = sign on the '
       'key, and = still lands it', (tester) async {
-    // A tablet-wide view: CoreCalculatorChip and the label row do not yet
-    // ellipsize a key as long as "Pitch-rise per 12in run" at phone width.
-    // TODO: [CA-1405] Run this test at 390 px once CoreUI cuts the label.
-    // https://ripplearc.youtrack.cloud/issue/CA-1405
-    await pumpPage(tester, size: const Size(800, 844));
+    await pumpPage(tester);
     final bloc = blocOf(tester);
     for (final key in const [
       'calc_key_Rise',
@@ -1420,9 +1416,7 @@ void main() {
 
   testWidgets('every function key of the five groups sends its id to the tape '
       '(Section 3)', (tester) async {
-    // Wider than a phone: CoreUI's label row overflows at 390 px under a
-    // trig chip's long label (CA-1405), and an overflow fails the test.
-    await pumpPage(tester, size: const Size(600, 844));
+    await pumpPage(tester);
     final bloc = blocOf(tester);
     final groups = tester
         .widget<CoreKeyboard>(find.byType(CoreKeyboard))
@@ -1563,12 +1557,11 @@ void main() {
         (Size(320, 844), 1.0),
         (Size(390, 844), 1.3),
         (Size(360, 844), 1.5),
-        // TODO: [CA-1492] Add 320 x 844 at 2.0 once CoreDisplayArea's empty
-        // tape row grows to fit its placeholder there; today the last line is
-        // cut by 24 px. https://ripplearc.youtrack.cloud/issue/CA-1492
         (Size(360, 844), 2.0),
+        (Size(320, 844), 2.0),
       ]) {
         await pumpSignedIn(tester, size: size, textScale: textScale);
+        await tester.pumpAndSettle();
         final l10n = l10nOf(tester);
 
         final text = tester.getRect(
@@ -3470,7 +3463,7 @@ void main() {
     });
 
     testWidgets('with nothing in history a swipe down leaves the display '
-        'collapsed: CoreUI 0.106.0 opens the peek and the list only over a '
+        'collapsed: CoreUI opens the peek and the list only over a '
         'history that has something, and no previous section is drawn', (
       tester,
     ) async {
@@ -3706,7 +3699,7 @@ void main() {
       (6, DisplayAreaStage.expandedCurrent),
     ]) {
       testWidgets('a tape of $chips chips takes ${firstStage.name} as its '
-          'first stage: CoreUI 0.106.0 counts a tape of more than five chips '
+          'first stage: CoreUI counts a tape of more than five chips '
           'as more than two rows tall (row 322)', (tester) async {
         final history = FakeCalculationSessionRepository();
         addTearDown(history.dispose);

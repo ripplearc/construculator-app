@@ -42,7 +42,7 @@ class DetailLevelSwitch extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // TODO: [CA-1617] Report the options as a radio group, and draw them across the full width, once CoreSelectButton can. https://ripplearc.youtrack.cloud/issue/CA-1617
+        // TODO: [CA-1617] Report the options as a radio group, and draw them across the full width, with CoreSelectButton's groupSemanticsLabel and fullWidth. https://ripplearc.youtrack.cloud/issue/CA-1617
         Semantics(
           container: true,
           label: l10n.previewLevelSwitchLabel,

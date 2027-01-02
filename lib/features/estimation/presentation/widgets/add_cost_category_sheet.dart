@@ -46,7 +46,7 @@ class AddCostCategorySheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               _rowHorizontalPadding,
-              0,
+              CoreSpacing.space2,
               _rowHorizontalPadding,
               CoreSpacing.space3,
             ),

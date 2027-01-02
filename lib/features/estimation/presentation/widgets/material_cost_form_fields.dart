@@ -15,6 +15,7 @@ import 'package:construculator/features/estimation/presentation/widgets/height_r
 import 'package:construculator/features/estimation/presentation/widgets/material_rate_lookup_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tallest_field_row_tracker.dart';
 import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unit_pill.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
@@ -75,16 +76,16 @@ class MaterialCostFormFields extends StatefulWidget {
   final ValueNotifier<NumberPadSession?>? numberPad;
 
   /// Drawn after the last row, inside the scrolling area, in place of the
-  /// 16 dp gap above the summary card. With the pad up the pinned card has
-  /// its own gap, so this is empty; on a phone too short to pin the card it
-  /// is the card, which ends the form right above the pad's own 16 dp gap.
+  /// 16 dp gap that ends the form. It is empty where the pinned summary card
+  /// brings its own gap; on a phone too short to pin the card it is the card,
+  /// which ends the form right above the 16 dp gap of the pad or the button.
   final Widget? trailing;
 
   /// Set to the height of the tallest field row after each layout that
   /// changes it: Name, Quantity and Rate, or the quantity question on the
   /// quantity screen. The screen pins the summary card over the number pad
-  /// only while the form has room for this row plus 12 (storyboard CUJ 4,
-  /// "When a keyboard comes up").
+  /// or the button only while the form has room for this row plus 12
+  /// (storyboard CUJ 4, "When a keyboard comes up").
   final ValueNotifier<double>? tallestFieldRow;
 
   /// The line already on the estimate that this form edits and fills its
@@ -154,8 +155,10 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   _DefaultSave _defaultSave = _DefaultSave.idle;
   double? _rateBeingSaved;
   String? _savedItemName;
-  final _fieldRowHeights = <_FieldRow, double>{};
-  bool _isTallestFieldRowScheduled = false;
+  late final _fieldRows = TallestFieldRowTracker(
+    () => mounted ? widget.tallestFieldRow : null,
+  );
+  final _quantityQuestionKey = GlobalKey();
   bool _isAskingForLabel = false;
 
   @override
@@ -165,14 +168,15 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     // Made before the pad's focus listener below, so the controller's caret
     // move on focus runs first and the pad's select-all wins.
     _rateController = CurrencyDisplayController(focusNode: _rateFocus);
-    _quantityFocus.addListener(
-      () => _followFocus(
+    _quantityFocus.addListener(() {
+      _followFocus(
         _quantityFocus,
         _quantityController,
         _quantityFormatter,
         (value) => _bloc.add(MaterialQuantityUpdated(value)),
-      ),
-    );
+      );
+      if (!_quantityFocus.hasFocus) _showWholeQuantityQuestion();
+    });
     _rateFocus.addListener(
       () => _followFocus(
         _rateFocus,
@@ -386,7 +390,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 key: const Key('material_name_row'),
                 focusNode: _nameFocus,
                 label: l10n.materialNameLabel,
-                onHeightChanged: _reportsFieldRow(_FieldRow.name),
+                onHeightChanged: _fieldRows.reporterFor(_FieldRow.name),
                 onTap: _nameFocus.requestFocus,
                 child: _SheetTextField(
                   key: const Key('material_name_field'),
@@ -407,7 +411,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 key: const Key('material_quantity_row'),
                 focusNode: _quantityFocus,
                 label: l10n.materialQuantityLabel,
-                onHeightChanged: _reportsFieldRow(_FieldRow.quantity),
+                onHeightChanged: _fieldRows.reporterFor(_FieldRow.quantity),
                 onTap: _quantityFocus.requestFocus,
                 child: Row(
                   spacing: CoreSpacing.space2,
@@ -446,7 +450,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                       key: const Key('material_rate_row'),
                       focusNode: _rateFocus,
                       label: l10n.materialRateLabel,
-                      onHeightChanged: _reportsFieldRow(_FieldRow.rate),
+                      onHeightChanged: _fieldRows.reporterFor(_FieldRow.rate),
                       labelTrailing:
                           state.data.rateStatus ==
                               RateStatus.sampleRateUnverified
@@ -673,7 +677,8 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           HeightReporter(
-            onHeightChanged: _reportsFieldRow(_FieldRow.quantityQuestion),
+            key: _quantityQuestionKey,
+            onHeightChanged: _fieldRows.reporterFor(_FieldRow.quantityQuestion),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 CoreSpacing.space5,
@@ -716,6 +721,15 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     );
   }
 
+  void _showWholeQuantityQuestion() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _wasteFocus.hasFocus || _noteFocus.hasFocus) return;
+      // On a short phone the pad scrolls the form to the number, which cuts
+      // the question above it. Without the pad there is room for both.
+      _quantityQuestionKey.currentContext?.findRenderObject()?.showOnScreen();
+    });
+  }
+
   void _showAttachedRate(MaterialCostFormData data) {
     final rate = data.rate;
     if (double.tryParse(_rateController.text) == rate) return;
@@ -728,29 +742,6 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   }
 
   MaterialCostFormBloc get _bloc => context.read<MaterialCostFormBloc>();
-
-  ValueChanged<double?> _reportsFieldRow(_FieldRow row) => (height) {
-    switch (height) {
-      case null:
-        _fieldRowHeights.remove(row);
-      case final height:
-        _fieldRowHeights[row] = height;
-    }
-    _publishTallestFieldRowAfterLayout();
-  };
-
-  void _publishTallestFieldRowAfterLayout() {
-    if (_isTallestFieldRowScheduled || widget.tallestFieldRow == null) return;
-    _isTallestFieldRowScheduled = true;
-    SchedulerBinding.instance
-      ..addPostFrameCallback((_) {
-        _isTallestFieldRowScheduled = false;
-        final tallestFieldRow = widget.tallestFieldRow;
-        if (!mounted || tallestFieldRow == null) return;
-        tallestFieldRow.value = _fieldRowHeights.values.fold(0, math.max);
-      })
-      ..ensureVisualUpdate();
-  }
 
   TextInputType get _numberKeyboard {
     // TextInputType.none, not readOnly, keeps the caret and Paste while the
@@ -869,7 +860,7 @@ class _SaveAsDefaultHint extends StatelessWidget {
   }
 }
 
-// TODO: [CA-1510] use CoreUI's text link once it exists. https://ripplearc.youtrack.cloud/issue/CA-1510
+// TODO: [CA-1510] use CoreTextLink here. https://ripplearc.youtrack.cloud/issue/CA-1510
 class _SaveAsDefaultLink extends StatelessWidget {
   final bool isSaving;
   final VoidCallback onTap;
@@ -984,7 +975,7 @@ class _FieldHint extends StatelessWidget {
   }
 }
 
-// TODO: [CA-1158] replace with CoreUI's underline-style text field once it exists. https://ripplearc.youtrack.cloud/issue/CA-1158
+// TODO: [CA-1158] replace with CoreUnderlineTextField. https://ripplearc.youtrack.cloud/issue/CA-1158
 class _SheetTextField extends StatelessWidget {
   static const double _minDrawnHeight = CoreSpacing.space6;
   static const double _minTapHeight = CoreSpacing.space12;

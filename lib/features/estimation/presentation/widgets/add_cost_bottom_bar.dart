@@ -79,7 +79,7 @@ class AddCostBottomBar extends StatelessWidget {
             color: colorTheme.textHeadline,
           ),
         ),
-        // TODO: [CA-1615] [CoreUI] Use CoreUI's Estimate Total Bar with a Note layout. https://ripplearc.youtrack.cloud/issue/CA-1615
+        // TODO: [CA-1755] Use CoreEstimateTotalBar, with this line as its note. https://ripplearc.youtrack.cloud/issue/CA-1755
         if (charge case EstimateCharge(hasMarkup: true) && final withMarkup)
           Text(
             l10n.estimateCostAndMarkupNote(

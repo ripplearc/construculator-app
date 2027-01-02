@@ -629,7 +629,7 @@ void main() {
         );
       });
 
-      test('1 [M] [M] [M] as CoreUI 0.106 writes it, "1MMM", and four Ms '
+      test('1 [M] [M] [M] as CoreUI writes it, "1MMM", and four Ms '
           'with no spaces', () {
         String? error(String field) => labels.sizeEntryError(
           parser.read(field, MeasurementSystem.metric),

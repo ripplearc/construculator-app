@@ -65,9 +65,8 @@ class CalculatorState extends Equatable {
 
   /// How many times C, a reset or Undo has put the display back to its
   /// normal, closed stage from a pulled-down one (decision tree row 607).
-  /// The page draws the display area anew each time it grows, since
-  /// CoreDisplayArea 0.106.0 keeps its stage to itself and takes none from
-  /// the bloc (CA-1594).
+  /// The page draws the display area anew each time it grows, since it does
+  /// not pass the bloc's stage to CoreDisplayArea yet (CA-1594).
   final int historyStageResets;
 
   /// Whether the keypad is folded away under its handle, so the detail

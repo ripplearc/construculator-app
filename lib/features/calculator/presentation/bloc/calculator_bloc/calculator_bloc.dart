@@ -990,9 +990,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorHistoryViewPressed event,
     Emitter<CalculatorState> emit,
   ) {
-    // TODO: [CA-1594] Open history full screen once CoreDisplayArea takes
-    // its stage from the bloc: today it keeps the stage to itself, so a
-    // stage set here would hide the keypad under a display that stays
+    // TODO: [CA-1594] Open history full screen once the page passes the
+    // bloc's stage to CoreDisplayArea: until then the area keeps its own, so
+    // a stage set here would hide the keypad under a display that stays
     // collapsed. https://ripplearc.youtrack.cloud/issue/CA-1594
     emit(
       state.copyWith(

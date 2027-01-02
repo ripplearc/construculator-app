@@ -240,7 +240,7 @@ class _MarkupSheetState extends State<MarkupSheet> {
                       ),
                     ),
                   ),
-                  // TODO: [CA-1342] use the disabled state of CoreSwitch once it exists https://ripplearc.youtrack.cloud/issue/CA-1342
+                  // TODO: [CA-1342] use the disabled state of CoreSwitch, a null onChanged. https://ripplearc.youtrack.cloud/issue/CA-1342
                   Opacity(
                     opacity: state.isSwitchEnabled ? 1 : _disabledOpacity,
                     child: CoreSwitch(

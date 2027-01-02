@@ -6,17 +6,16 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// A bottom sheet that looks like [CoreQuickSheet] but sends a swipe down on
 /// its grey handle through [Navigator.maybePop], so a [PopScope] inside the
-/// sheet can ask before it closes. [CoreQuickSheet] either closes on that swipe
-/// without asking or ignores it.
+/// sheet can ask before it closes. [CoreQuickSheet] can do the same with its
+/// `enableHandleSwipe`, which the app does not use yet (CA-1317).
 ///
-/// It follows the storyboard's sheet, not [CoreQuickSheet]'s: the handle has
-/// 8 dp above and below it (`.sheet .handle`), and a tall sheet stops 44 dp
+/// It follows the storyboard's sheet: the handle has 8 dp above and below it
+/// (`.sheet .handle`), as in [CoreQuickSheet], and a tall sheet stops 44 dp
 /// below the top of the screen (`.sheet.scrolls`), or below the status bar
 /// when that is taller.
 ///
-// TODO: [CA-1317] replace with CoreQuickSheet once it can send a swipe on its handle through maybePop. https://ripplearc.youtrack.cloud/issue/CA-1317
-// Then move the handle to CoreDragHandle and CoreDragHandleArea from coreui,
-// so the swipe area is 48 dp high instead of 20 dp.
+// TODO: [CA-1317] replace with CoreQuickSheet and its enableHandleSwipe and topGap. https://ripplearc.youtrack.cloud/issue/CA-1317
+// The swipe area is then 48 dp high instead of 20 dp.
 class GuardedQuickSheet extends StatelessWidget {
   /// Key of the grey handle area.
   static const handleKey = Key('guarded_quick_sheet_handle');
