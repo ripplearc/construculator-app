@@ -290,7 +290,11 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         setState(() => _defaultSave = _DefaultSave.saved);
         if (_rateBeingSaved case final rate?) {
           context.read<MaterialCostFormBloc>().add(
-            MaterialRateSavedAsDefault(rate, savedRateId: saved.id),
+            MaterialRateSavedAsDefault(
+              rate,
+              savedRateId: saved.id,
+              unit: saved.unit,
+            ),
           );
         }
         _reportSaveRunning(context, isRunning: false);
@@ -560,6 +564,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                         ),
                       ),
                     if (_defaultSave == _DefaultSave.saved &&
+                        state.data.rate == _rateBeingSaved &&
                         state.data.rateStatus == RateStatus.ownRateConfirmed &&
                         state.data.itemName.trim() == _savedItemName)
                       _FieldHint(

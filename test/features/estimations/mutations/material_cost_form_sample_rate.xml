@@ -13,6 +13,14 @@
 
     <rules>
         <!-- THE TYPED NAME -->
+        <regex pattern="typedSearchName: e\.typedName," dotAll="false" id="sample_rate.typed_name.picked">
+            <mutation text="typedSearchName: null,"/>
+            <mutation text="typedSearchName: e.typedName.trim().isEmpty ? null : e.typedName,"/>
+        </regex>
+        <regex pattern="final typedName\? when typedName\.isNotEmpty => typedName," dotAll="false" id="sample_rate.typed_name.empty_finds_by_whole_name">
+            <mutation text=""/>
+            <mutation text="final typedName? => typedName,"/>
+        </regex>
         <regex pattern="typedSearchName: draft\.typedSearchName\?\.trim\(\)," dotAll="false" id="sample_rate.typed_name.saved">
             <mutation text=""/>
             <mutation text="typedSearchName: draft.typedSearchName,"/>
@@ -24,15 +32,24 @@
             <mutation text="typedSearchName: null,"/>
             <mutation text="typedSearchName: d.typedSearchName,"/>
         </regex>
-        <regex pattern="isFromSampleFile \? typedSearchName : null;" dotAll="false" id="sample_rate.typed_name.without_product">
+        <regex pattern="isFromSampleFile \|\| savedDefaultRate != null \? typedSearchName : null;" dotAll="false" id="sample_rate.typed_name.without_product">
             <mutation text="typedSearchName;"/>
             <mutation text="null;"/>
+            <mutation text="isFromSampleFile ? typedSearchName : null;"/>
+            <mutation text="savedDefaultRate != null ? typedSearchName : null;"/>
+        </regex>
+        <regex pattern="wastePercent: d\.isWasteSuggested \? null : d\.wastePercent,\s+isFromSampleFile: false," dotAll="true" id="sample_rate.typed_name.kept_with_own_rate">
+            <mutation text="wastePercent: d.isWasteSuggested ? null : d.wastePercent, isFromSampleFile: false, typedSearchName: null,"/>
         </regex>
 
         <!-- THE DEFAULT SAVED FROM THE FORM -->
-        <regex pattern="attachedPrice: d\.attachedPrice \?\? _attach\(d\.unit\)," dotAll="false" id="sample_rate.default.one_unit">
+        <regex pattern="attachedPrice: d\.attachedPrice \?\? _attach\(e\.unit\)," dotAll="false" id="sample_rate.default.one_unit">
             <mutation text=""/>
-            <mutation text="attachedPrice: _attach(d.unit),"/>
+            <mutation text="attachedPrice: _attach(e.unit),"/>
+            <mutation text="attachedPrice: d.attachedPrice ?? _attach(d.unit),"/>
+        </regex>
+        <regex pattern="return unit == null \? saved : _withPickedUnit\(saved, unit\);" dotAll="false" id="sample_rate.default.unit_changed_while_saving">
+            <mutation text="return saved;"/>
         </regex>
         <regex pattern="data\.isSampleRate != _formValuesAtOpening\.isSampleRate \|\|" dotAll="false" id="sample_rate.default.is_a_change">
             <mutation text=""/>

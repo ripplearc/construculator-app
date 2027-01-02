@@ -254,21 +254,18 @@ void main() {
       );
     });
 
-    for (final blank in const ['', '   ']) {
-      test('reads a blank typed name "$blank" as no typed name', () {
-        expect(
-          UnfinishedCostLine.fromJson({
-            ...line.toJson(),
-            'typedSearchName': blank,
-          }),
-          isA<UnfinishedCostLine>().having(
-            (l) => l.typedSearchName,
-            'typedSearchName',
-            isNull,
-          ),
-        );
-      });
-    }
+    test('reads an empty typed name, from a pick with nothing typed, as '
+        'empty', () {
+      expect(
+        UnfinishedCostLine.fromJson({...line.toJson(), 'typedSearchName': ''}),
+        isA<UnfinishedCostLine>().having(
+          (l) => l.typedSearchName,
+          'typedSearchName',
+          '',
+        ),
+      );
+    });
+
     test('reads back an Equipment line priced by the job', () {
       expect(
         UnfinishedCostLine.fromJson(equipmentLine.toJson()),

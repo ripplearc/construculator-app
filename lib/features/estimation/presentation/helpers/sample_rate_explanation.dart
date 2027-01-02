@@ -56,7 +56,7 @@ abstract final class SampleRateExplanation {
     final text = l10n.materialSampleRateNoteText(
       _price(l10n, rate: line.unitPrice.amount, unit: line.quantity.unit),
       l10n.yourRatesName,
-      (line.typedSearchName ?? line.itemName).trim().toLowerCase(),
+      line.nameToFindRateBy.toLowerCase(),
     );
     final emphasis = l10n.yourRatesName;
     final at = text.indexOf(emphasis);

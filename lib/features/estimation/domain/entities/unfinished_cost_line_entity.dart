@@ -75,8 +75,9 @@ class UnfinishedCostLine extends Equatable {
   final bool isFromSampleFile;
 
   /// The name typed before a sample product was appended to the item name,
-  /// which a later search finds the saved rate by, or null when none was
-  /// typed.
+  /// which a later search finds the saved rate by. Empty when nothing was
+  /// typed. Null when the name has no sample product, or when that is not
+  /// known.
   final String? typedSearchName;
 
   /// The rate last saved as the user's default from the form, which the
@@ -127,7 +128,7 @@ class UnfinishedCostLine extends Equatable {
       wastePercent: _doubleOrNull(json['wastePercent']),
       note: _stringOrNull(json['note']),
       isFromSampleFile: json['isFromSampleFile'] == true,
-      typedSearchName: _nonBlankOrNull(json['typedSearchName']),
+      typedSearchName: _stringOrNull(json['typedSearchName']),
       savedDefaultRate: _doubleOrNull(json['savedDefaultRate']),
       equipmentMethod: _equipmentMethodOrNull(json['equipmentMethod']),
       jobAmount: _doubleOrNull(json['jobAmount']),
@@ -160,9 +161,6 @@ class UnfinishedCostLine extends Equatable {
   };
 
   static String? _stringOrNull(Object? value) => value is String ? value : null;
-
-  static String? _nonBlankOrNull(Object? value) =>
-      value is String && value.trim().isNotEmpty ? value : null;
 
   static double? _doubleOrNull(Object? value) =>
       value is num ? value.toDouble() : null;

@@ -106,7 +106,8 @@ class CostItemDto extends Equatable {
   final String? calculatorFormula;
 
   /// Name typed before a sample product was appended to a material item's
-  /// name. [toEntity] reads a blank one as none.
+  /// name. Empty when nothing was typed. Null when the name has no sample
+  /// product, or when that is not known.
   final String? typedSearchName;
 
   /// Creates a new [CostItemDto] instance.
@@ -300,10 +301,7 @@ class CostItemDto extends Equatable {
           calculatorFormula: provenance == QuantityProvenance.fromCalculator
               ? calculatorFormula
               : null,
-          typedSearchName: switch (typedSearchName) {
-            final name? when name.trim().isNotEmpty => name,
-            _ => null,
-          },
+          typedSearchName: typedSearchName,
           productLink: productLink,
           description: description,
         );

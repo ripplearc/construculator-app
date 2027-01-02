@@ -145,7 +145,7 @@ class MaterialCostFormData extends Equatable {
   /// rate. Null when no unit change clears it.
   ///
   /// It is set for a rate picked with a unit, for the sample rate a saved line
-  /// opened on, and for a rate saved as the default while a unit was picked.
+  /// opened on, and for a rate saved as the default with a unit.
   final AttachedPrice? attachedPrice;
 
   /// The largest waste percentage the form accepts.
@@ -227,9 +227,12 @@ class MaterialCostFormData extends Equatable {
   /// form wait for it, so the line is never added before the save ends.
   final bool isRateSaveRunning;
 
-  /// The name typed before a sample product was appended to it, or null when
-  /// none was typed. Editing the name or picking a saved rate clears it. Typing
-  /// the stored name of the edited line again puts its typed name back.
+  /// The name typed before a sample product was appended to it. Empty when
+  /// nothing was typed, so the product is the whole name. Null when the name
+  /// has no sample product, or when that is not known.
+  ///
+  /// Editing the name sets it to null. Typing the stored name of the edited
+  /// line again puts its typed name back.
   final String? typedSearchName;
 
   /// The saved rate the form opened on when that rate has a unit, so name,
@@ -249,16 +252,22 @@ class MaterialCostFormData extends Equatable {
   /// Whether the form shows only the quantity ([quantityOnlyRate] is set).
   bool get opensQuantityOnly => quantityOnlyRate != null;
 
-  /// The name a later search finds the saved rate by: the name typed before
-  /// the sample product was appended, or else the whole material name.
-  String get nameToFindRateBy => (typedSearchName ?? itemName).trim();
+  /// The name a later search finds the saved rate by: [typedSearchName], or
+  /// the whole [itemName] when that is empty or null.
+  String get nameToFindRateBy => switch (typedSearchName?.trim()) {
+    final typedName? when typedName.isNotEmpty => typedName,
+    _ => itemName.trim(),
+  };
 
   /// The name typed before the sample product was appended, which picking one
-  /// of Your rates puts back as the material name. Null when none was typed,
-  /// and while the rate does not come from the sample cost file
-  /// ([isFromSampleFile] is false).
+  /// of Your rates puts back as the material name. When it is empty, the line
+  /// takes the name of the picked rate.
+  ///
+  /// Null when the name stays as it is: [typedSearchName] is null, or the rate
+  /// does not come from the sample cost file ([isFromSampleFile] is false) and
+  /// no default was saved on this form ([savedDefaultRate] is null).
   String? get nameWithoutSampleProduct =>
-      isFromSampleFile ? typedSearchName : null;
+      isFromSampleFile || savedDefaultRate != null ? typedSearchName : null;
 
   /// Whether [rate] is a price from the sample cost file that is not confirmed
   /// yet, which is when it carries the Sample rate tag.

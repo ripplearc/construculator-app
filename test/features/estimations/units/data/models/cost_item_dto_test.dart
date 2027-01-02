@@ -284,13 +284,18 @@ void main() {
           expect(entity.itemName, 'Interior paint · ProClassic');
         });
 
-        test('a blank typed name reads as no typed name', () {
-          final json = {...v2Json, 'typed_search_name': '  '};
+        test('an empty typed name, from a pick with nothing typed, is read '
+            'and written as empty', () {
+          final json = {...v2Json, 'typed_search_name': ''};
 
           final entity =
               CostItemDto.fromJson(json).toEntity() as MaterialCostItem;
 
-          expect(entity.typedSearchName, isNull);
+          expect(entity.typedSearchName, '');
+          expect(
+            CostItemDto.fromEntity(entity).toJson()['typed_search_name'],
+            '',
+          );
         });
 
         test('rows that differ only in the typed name are not equal', () {

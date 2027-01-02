@@ -36,7 +36,7 @@ import '../../../utils/fake_your_rates_database.dart';
 import '../../../utils/start_test_session.dart';
 import '../../../utils/your_rates_bloc_without_debounce.dart';
 import '../helpers/cost_line_test_items.dart';
-import '../helpers/material_rate_lookup_steps.dart';
+import '../helpers/material_form_steps.dart';
 
 void main() {
   late FakeStorageService storage;
@@ -142,15 +142,6 @@ void main() {
       )
       .controller!
       .text;
-
-  Future<void> pickUnit(WidgetTester tester, Unit unit) async {
-    await tester.tap(unitPill);
-    await tester.pumpAndSettle();
-    final option = find.byKey(Key('unit_option_${unit.name}'));
-    await tester.ensureVisible(option);
-    await tester.tap(option);
-    await tester.pumpAndSettle();
-  }
 
   Finder placeholderIn(Finder field) =>
       find.descendant(of: field, matching: find.text('Set your rate'));

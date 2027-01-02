@@ -299,6 +299,11 @@ void main() {
         null,
         'interior paint · proclassic',
       ),
+      (
+        'by its whole name when nothing was typed before the pick',
+        '',
+        'interior paint · proclassic',
+      ),
     ]) {
       testWidgets('the note names the line $named', (tester) async {
         final semantics = tester.ensureSemantics();

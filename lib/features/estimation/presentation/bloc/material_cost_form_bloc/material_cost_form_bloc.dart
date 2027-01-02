@@ -78,7 +78,6 @@ class MaterialCostFormBloc
           recalledRateId: e.entry.id,
           wastePercent: d.isWasteSuggested ? null : d.wastePercent,
           isFromSampleFile: false,
-          typedSearchName: null,
           savedDefaultRate: null,
         ),
       ),
@@ -94,25 +93,25 @@ class MaterialCostFormBloc
           rateStatus: RateStatus.sampleRateUnverified,
           recalledRateId: null,
           isFromSampleFile: true,
-          typedSearchName: e.typedName.trim().isEmpty ? null : e.typedName,
+          typedSearchName: e.typedName,
           savedDefaultRate: null,
         ),
       ),
     );
     on<MaterialRateSavedAsDefault>(
-      (e, emit) => _emit(
-        emit,
-        (d) => d.rate == e.rate
-            ? d.copyWith(
-                rateStatus: RateStatus.ownRateConfirmed,
-                // Your rates holds the price for this unit only.
-                attachedPrice: d.attachedPrice ?? _attach(d.unit),
-                isFromSampleFile: false,
-                recalledRateId: e.savedRateId,
-                savedDefaultRate: e.rate,
-              )
-            : d,
-      ),
+      (e, emit) => _emit(emit, (d) {
+        if (d.rate != e.rate) return d;
+        final saved = d.copyWith(
+          rateStatus: RateStatus.ownRateConfirmed,
+          // Your rates holds the price for this unit only.
+          attachedPrice: d.attachedPrice ?? _attach(e.unit),
+          isFromSampleFile: false,
+          recalledRateId: e.savedRateId,
+          savedDefaultRate: e.rate,
+        );
+        final unit = d.unit;
+        return unit == null ? saved : _withPickedUnit(saved, unit);
+      }),
     );
     on<MaterialRateSaveRunningChanged>(
       (e, emit) =>

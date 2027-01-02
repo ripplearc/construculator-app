@@ -491,6 +491,21 @@ void main() {
         expect(updated.typedSearchName, 'Interior paint');
       });
 
+      for (final (how, typedSearchName, name) in [
+        ('the typed name without the spaces at its ends', ' Paint ', 'Paint'),
+        ('the whole name when nothing was typed', '', 'Renamed'),
+        ('the whole name when no typed name is known', clearField, 'Renamed'),
+      ]) {
+        test('finds the rate by $how', () {
+          final line = calculatorItem.copyWith(
+            itemName: 'Renamed',
+            typedSearchName: typedSearchName,
+          );
+
+          expect(line.nameToFindRateBy, name);
+        });
+      }
+
       test('copyWith can clear typedSearchName using clearField', () {
         expect(
           calculatorItem.copyWith(typedSearchName: clearField).typedSearchName,

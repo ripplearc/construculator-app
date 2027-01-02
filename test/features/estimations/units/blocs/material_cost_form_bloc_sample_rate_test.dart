@@ -33,18 +33,22 @@ void main() {
 
     MaterialSampleRatePicked samplePicked({
       double rate = 52,
+      Unit? unit = Unit.gallons,
       Unit? measureUnit,
       String typedName = 'Interior paint',
     }) => MaterialSampleRatePicked(
       itemName: 'Interior paint · ProClassic',
       rate: rate,
-      unit: Unit.gallons,
+      unit: unit,
       measureUnit: measureUnit,
       typedName: typedName,
     );
 
-    MaterialRateSavedAsDefault savedAsDefault(double rate) =>
-        MaterialRateSavedAsDefault(rate, savedRateId: 'saved-rate');
+    MaterialRateSavedAsDefault savedAsDefault(
+      double rate, {
+      Unit? unit = Unit.gallons,
+    }) =>
+        MaterialRateSavedAsDefault(rate, savedRateId: 'saved-rate', unit: unit);
 
     MaterialRateLookedUp ownRatePicked(double amount) => MaterialRateLookedUp(
       YourRateEntry(
@@ -67,13 +71,14 @@ void main() {
         bloc.add(MaterialCostEditOpened(await storedLine()));
 
     void seedPaintLine({
+      String itemName = 'Interior paint · ProClassic',
       String rateStatus = 'sample_rate_unverified',
       String? typedSearchName = 'Interior paint',
     }) => server.addTableData(DatabaseConstants.costItemsTable, [
       CostItemTestDataMapFactory.createMaterialItemData(
         id: itemId,
         estimateId: estimateId,
-        itemName: 'Interior paint · ProClassic',
+        itemName: itemName,
         unitPrice: 52.0,
         quantity: 3.0,
         unit: 'gallons',
@@ -97,6 +102,17 @@ void main() {
           phone.costItems.rows.single['typed_search_name'],
           'Interior paint',
         ),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'saves an empty typed name when nothing was typed before the pick',
+        build: () => bloc,
+        act: (b) => b
+          ..add(samplePicked(typedName: ''))
+          ..add(const MaterialQuantityUpdated('3'))
+          ..add(const MaterialCostFormSubmitted(estimateId: estimateId)),
+        verify: (_) =>
+            expect(phone.costItems.rows.single['typed_search_name'], ''),
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
@@ -139,6 +155,40 @@ void main() {
           ..add(savedAsDefault(52))
           ..add(const MaterialUnitSelected(Unit.squareFeet)),
         verify: (b) => expect(b.state.data.rate, 52),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'clears a typed price once it is saved as the default, when the unit '
+        'changed while the save ran',
+        build: () => bloc,
+        act: (b) => b
+          ..add(samplePicked())
+          ..add(const MaterialRateUpdated('60'))
+          ..add(const MaterialUnitSelected(Unit.pounds))
+          ..add(savedAsDefault(60)),
+        verify: (b) {
+          expect(b.state.data.unit, Unit.pounds);
+          expect(b.state.data.rate, isNull);
+          expect(b.state.data.rateStatus, RateStatus.missing);
+          expect(b.state.data.savedDefaultRate, 60);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps a price saved as the default without a unit whatever unit is '
+        'picked',
+        build: () => bloc,
+        act: (b) => b
+          ..add(samplePicked(unit: null))
+          ..add(const MaterialRateUpdated('60'))
+          ..add(savedAsDefault(60, unit: null))
+          ..add(const MaterialUnitSelected(Unit.pounds)),
+        verify: (b) {
+          expect(b.state.data.unit, Unit.pounds);
+          expect(b.state.data.rate, 60);
+          expect(b.state.data.rateStatus, RateStatus.ownRateConfirmed);
+          expect(b.state.data.savedDefaultRate, 60);
+        },
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
@@ -201,6 +251,19 @@ void main() {
             'Interior paint · ProClassic',
           );
           expect(bloc.state.data.nameWithoutSampleProduct, isNull);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'is found by its whole name, all of it the product, when nothing was '
+        'typed before the pick',
+        setUp: () => seedPaintLine(itemName: 'ProClassic', typedSearchName: ''),
+        build: () => bloc,
+        act: open,
+        verify: (bloc) {
+          expect(bloc.state.data.offersSaveAsDefault, isTrue);
+          expect(bloc.state.data.nameToFindRateBy, 'ProClassic');
+          expect(bloc.state.data.nameWithoutSampleProduct, '');
         },
       );
 
@@ -276,18 +339,28 @@ void main() {
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-        'saving the price as the default is a change to the line, which takes '
-        'the tag off once the line is saved',
+        'saving the price as the default is a change to the line',
         setUp: seedPaintLine,
         build: () => bloc,
         act: (bloc) async {
           await open(bloc);
           bloc.add(savedAsDefault(52));
-          await bloc.stream.first;
-          expect(bloc.state.data.hasUnsavedChanges, isTrue);
-          bloc.add(const MaterialCostFormSubmitted(estimateId: estimateId));
         },
-        verify: (bloc) async {
+        verify: (bloc) => expect(bloc.state.data.hasUnsavedChanges, isTrue),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'saving the line after its price was saved as the default takes the '
+        'tag off',
+        setUp: seedPaintLine,
+        build: () => bloc,
+        act: (bloc) async {
+          await open(bloc);
+          bloc
+            ..add(savedAsDefault(52))
+            ..add(const MaterialCostFormSubmitted(estimateId: estimateId));
+        },
+        verify: (_) async {
           final line = await storedLine();
           expect(line.rateStatus, RateStatus.ownRateConfirmed);
           expect(line.unitPrice.amount, 52.0);
@@ -443,6 +516,7 @@ void main() {
           'with its price cleared by a unit change',
           const [MaterialUnitSelected(Unit.liters)],
         ),
+        ('with its price saved as the default', [savedAsDefault(52)]),
       ]) {
         blocTest<MaterialCostFormBloc, MaterialCostFormState>(
           'has the typed name as its name without the product, $how',
@@ -460,18 +534,6 @@ void main() {
       }
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-        'keeps its whole name once the price is saved as the default',
-        setUp: seedPaintLine,
-        build: () => bloc,
-        act: (bloc) async {
-          await open(bloc);
-          bloc.add(savedAsDefault(52));
-        },
-        verify: (bloc) =>
-            expect(bloc.state.data.nameWithoutSampleProduct, isNull),
-      );
-
-      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'opens as changed when the app closed after the price was saved as '
         'the default',
         setUp: seedPaintLine,
@@ -479,7 +541,6 @@ void main() {
         act: (bloc) async {
           await open(bloc);
           bloc.add(savedAsDefault(52));
-          await bloc.stream.first;
         },
         verify: (_) async {
           final data = (await reopenAfterClose()).state.data;
@@ -488,6 +549,7 @@ void main() {
           expect(data.savedDefaultRate, 52);
           expect(data.offersSaveAsDefault, isFalse);
           expect(data.hasUnsavedChanges, isTrue);
+          expect(data.nameWithoutSampleProduct, 'Interior paint');
         },
       );
 
@@ -499,7 +561,6 @@ void main() {
         act: (bloc) async {
           await open(bloc);
           bloc.add(savedAsDefault(52));
-          await bloc.stream.first;
         },
         verify: (_) async {
           final reopened = await reopenAfterClose();
@@ -525,14 +586,37 @@ void main() {
         'missing',
       ]) {
         blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-          'offers no Save as my default when its rate is $rateStatus',
+          'offers no Save as my default and no name without the product when '
+          'its rate is $rateStatus',
           setUp: () => seedPaintLine(rateStatus: rateStatus),
           build: () => bloc,
           act: open,
-          verify: (bloc) =>
-              expect(bloc.state.data.offersSaveAsDefault, isFalse),
+          verify: (bloc) {
+            expect(bloc.state.data.typedSearchName, 'Interior paint');
+            expect(bloc.state.data.offersSaveAsDefault, isFalse);
+            expect(bloc.state.data.nameWithoutSampleProduct, isNull);
+          },
         );
       }
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps its whole name and its typed name when one of Your rates is '
+        'picked',
+        setUp: () => seedPaintLine(rateStatus: 'own_rate_confirmed'),
+        build: () => bloc,
+        act: (bloc) async {
+          await open(bloc);
+          bloc
+            ..add(ownRatePicked(40))
+            ..add(const MaterialCostFormSubmitted(estimateId: estimateId));
+        },
+        verify: (_) async {
+          final line = await storedLine();
+          expect(line.unitPrice.amount, 40.0);
+          expect(line.itemName, 'Interior paint · ProClassic');
+          expect(line.typedSearchName, 'Interior paint');
+        },
+      );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'offers no Save as my default when its own price is typed again',

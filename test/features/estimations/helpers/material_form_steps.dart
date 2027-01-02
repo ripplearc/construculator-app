@@ -1,3 +1,4 @@
+import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,6 +24,16 @@ Future<void> pickSample(WidgetTester tester, {String id = 'proclassic'}) async {
   await tester.tap(row);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('material_lookup_use_button')));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the unit sheet on the Material form and picks [unit].
+Future<void> pickUnit(WidgetTester tester, Unit unit) async {
+  await tester.tap(find.byKey(const Key('material_unit_pill')));
+  await tester.pumpAndSettle();
+  final option = find.byKey(Key('unit_option_${unit.name}'));
+  await tester.ensureVisible(option);
+  await tester.tap(option);
   await tester.pumpAndSettle();
 }
 
