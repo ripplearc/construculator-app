@@ -2,11 +2,12 @@ import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
-// TODO: [CA-1341](https://ripplearc.youtrack.cloud/issue/CA-1341) Move this white sheet search box into CoreUI and drop the app copy.
+// TODO: [CA-1341](https://ripplearc.youtrack.cloud/issue/CA-1341) Use the CoreSearchBox Sheet variant directly and drop this wrapper.
 /// Figma node 66342:169083 ("Search Bar", `Property 1=Sheet filled`): the
 /// [CoreSearchBox] Sheet variant, which draws the one 1px
-/// `colorTheme.lineMid` border and the 12px corners, on the sheet's white
-/// fill.
+/// `colorTheme.lineMid` border and the 12px corners, filled with
+/// `colorTheme.pageBackground` as the sheet is: white in the light theme, dark
+/// grey in the dark one.
 class SheetSearchField extends StatelessWidget {
   final TextEditingController controller;
 
