@@ -6010,10 +6010,10 @@ abstract class AppLocalizations {
   /// **'View'**
   String get calculatorViewHistoryButton;
 
-  /// Toast when a closed bracket is reopened on the calculator tape, shown the first three times only (UX Design Doc Section 5.6, 'Editing this group')
+  /// Toast when a closed bracket is reopened on the calculator tape, shown the first three times only (UX Design Doc Section 5.6, 'Editing this group'). The space inside ( ) is a no-break space, so the two brackets stay on one line
   ///
   /// In en, this message translates to:
-  /// **'Editing this group. Press ( ) to close it. If you type nothing, everything stays as it was.'**
+  /// **'Editing this group. Press ( ) to close it. If you type nothing, everything stays as it was.'**
   String get calculatorToastEditingGroup;
 
   /// Title of the red Alert when a digit, or the point closing the minutes, would make the minutes or seconds of an angle 60 or more (UX Design Doc rule 4.10)
@@ -6136,10 +6136,10 @@ abstract class AppLocalizations {
   /// **'Type the number after {operator}, then press =.'**
   String calculatorToastTypeANumberThenEqualsBody(String operator);
 
-  /// Red Alert body when the bracket key would close a bracket on an operator still waiting for its number (decision tree row 154; UX Design Doc Section 7)
+  /// Red Alert body when the bracket key would close a bracket on an operator still waiting for its number (decision tree row 154; UX Design Doc Section 7). The space inside ( ) is a no-break space, so the two brackets stay on one line
   ///
   /// In en, this message translates to:
-  /// **'Type the number after {operator}, then press ( ).'**
+  /// **'Type the number after {operator}, then press ( ).'**
   String calculatorToastTypeANumberThenBracketBody(String operator);
 
   /// Red Alert title when a chip is tapped while ÷ still waits for its divisor (decision tree row 554; UX Design Doc Section 5.1)
@@ -6160,10 +6160,10 @@ abstract class AppLocalizations {
   /// **'Finish the edit first'**
   String get calculatorToastFinishTheEditTitle;
 
-  /// Red Alert body when the bracket key is pressed while a chip is being edited (UX Design Doc Section 5.5, row "Edit cannot be abandoned")
+  /// Red Alert body when the bracket key is pressed while a chip is being edited (UX Design Doc Section 5.5, row "Edit cannot be abandoned"). The space inside ( ) is a no-break space, so the two brackets stay on one line
   ///
   /// In en, this message translates to:
-  /// **'Tap the chip again to finish the edit, then press ( ).'**
+  /// **'Tap the chip again to finish the edit, then press ( ).'**
   String get calculatorToastFinishTheEditBody;
 
   /// Red Alert title when a digit is pressed right after a finished value that takes no more digits, such as a closed bracket (decision tree rows 47 and 574)

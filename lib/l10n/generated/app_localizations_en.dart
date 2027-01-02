@@ -3664,7 +3664,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calculatorToastEditingGroup =>
-      'Editing this group. Press ( ) to close it. If you type nothing, everything stays as it was.';
+      'Editing this group. Press ( ) to close it. If you type nothing, everything stays as it was.';
 
   @override
   String get calculatorToastPartUnderSixtyTitle => 'Minutes must be under 60';
@@ -3744,7 +3744,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calculatorToastTypeANumberThenBracketBody(String operator) {
-    return 'Type the number after $operator, then press ( ).';
+    return 'Type the number after $operator, then press ( ).';
   }
 
   @override
@@ -3759,7 +3759,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calculatorToastFinishTheEditBody =>
-      'Tap the chip again to finish the edit, then press ( ).';
+      'Tap the chip again to finish the edit, then press ( ).';
 
   @override
   String get calculatorToastAddAnOperatorFirstTitle => 'Add an operator first';
