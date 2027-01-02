@@ -219,6 +219,35 @@ void main() {
     );
   });
 
+  testWidgets('moving from the quantity to the note scrolls down to it, with '
+      'no jump back up to the question first', (tester) async {
+    final note = find.byKey(const Key('material_note_field'));
+    final wasteLabel = find.descendant(
+      of: find.byKey(const Key('material_waste_row')),
+      matching: find.textContaining('Waste', findRichText: true),
+    );
+    await openDrywallSheet(tester, size: const Size(360, 640), textScale: 2);
+    await tester.ensureVisible(wasteLabel);
+    await tester.tap(wasteLabel);
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(quantity);
+    await tester.pumpAndSettle();
+
+    final scroll = Scrollable.of(tester.element(quantity)).position;
+    final start = scroll.pixels;
+    var highest = start;
+    void keepHighest() => highest = math.min(highest, scroll.pixels);
+    scroll.addListener(keepHighest);
+
+    await tester.showKeyboard(note);
+    await tester.pumpAndSettle();
+    scroll.removeListener(keepHighest);
+
+    expect(start, greaterThan(0));
+    expect(highest, start);
+    expect(scroll.pixels, greaterThan(start));
+  });
+
   group("over the phone's own keyboard, on the name", () {
     const keyboardHeight = 300.0;
     final name = find.byKey(const Key('material_name_field'));

@@ -230,6 +230,37 @@ void main() {
     });
   });
 
+  testWidgets('a 360 x 680 phone at 200% text has no room to pin the card over '
+      'the amount of a saved job rate: it scrolls with the form', (
+    tester,
+  ) async {
+    final form = formAround(find.byKey(amountKey));
+    await expectOnlyTheRateRowTooWide(
+      () => openSheet(
+        tester,
+        size: const Size(360, 680),
+        textScale: 2,
+        savedRate: backhoeJobRate,
+      ),
+    );
+
+    expect(find.descendant(of: form, matching: card), findsOneWidget);
+    expect(button.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets("a tap on the card keeps the phone's keyboard open", (
+    tester,
+  ) async {
+    await openSheet(tester, size: const Size(412, 917), textScale: 1);
+    await openKeyboardOn(tester, nameKey);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tapAt(tester.getTopLeft(card) + const Offset(30, 6));
+    await tester.pumpAndSettle();
+
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   group('at 200% text, over the keyboard', () {
     for (final size in const [shortPhone, middlePhone]) {
       final phone = '${size.width.toInt()} x ${size.height.toInt()} phone';

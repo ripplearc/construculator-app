@@ -975,7 +975,7 @@ class _FieldHint extends StatelessWidget {
   }
 }
 
-// TODO: [CA-1158] replace with CoreUI's underline-style text field once it exists. https://ripplearc.youtrack.cloud/issue/CA-1158
+// TODO: [CA-1158] replace with CoreUnderlineTextField. https://ripplearc.youtrack.cloud/issue/CA-1158
 class _SheetTextField extends StatelessWidget {
   static const double _minDrawnHeight = CoreSpacing.space6;
   static const double _minTapHeight = CoreSpacing.space12;

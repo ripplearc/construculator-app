@@ -123,9 +123,10 @@ class EquipmentCostFormFields extends StatefulWidget {
   final Widget? trailing;
 
   /// Set to the height of the tallest field row after each layout that
-  /// changes it: Equipment, Duration, and Rate or Amount. The screen pins the
-  /// summary card over the button only while the form has room for this row
-  /// plus 12 (storyboard CUJ 4, "When a keyboard comes up").
+  /// changes it: Equipment, Duration, and Rate or Amount, or on the saved-rate
+  /// screen its one row, Duration or Amount. The screen pins the summary card
+  /// over the button only while the form has room for this row plus 12
+  /// (storyboard CUJ 4, "When a keyboard comes up").
   final ValueNotifier<double>? tallestFieldRow;
 
   const EquipmentCostFormFields({

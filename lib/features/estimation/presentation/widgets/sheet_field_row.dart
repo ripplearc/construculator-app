@@ -13,7 +13,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 ///
 /// The label is drawn but not announced: [child] carries the spoken label, so
 /// a screen reader says it once.
-// TODO: [CA-1158] replace this row with CoreUnderlineTextField once coreui releases it and the app moves to that version. https://ripplearc.youtrack.cloud/issue/CA-1158
+// TODO: [CA-1158] replace this row with CoreUnderlineTextField. https://ripplearc.youtrack.cloud/issue/CA-1158
 class SheetFieldRow extends StatelessWidget {
   /// Key of the divider under the row, so tests can read its colour.
   static const dividerKey = Key('sheet_field_row_divider');
