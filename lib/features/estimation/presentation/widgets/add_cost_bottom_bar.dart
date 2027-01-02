@@ -1,4 +1,3 @@
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/features/estimation/presentation/widgets/side_by_side_or_stacked.dart';
 import 'package:construculator/libraries/estimation/domain/entities/estimate_charge_entity.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
@@ -101,7 +100,7 @@ class AddCostBottomBar extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         boxShadow: CoreShadows.sticky,
-        color: sheetSurface(context),
+        color: colorTheme.pageBackground,
       ),
       child: SafeArea(
         child: Padding(

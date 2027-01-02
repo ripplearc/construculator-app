@@ -1,4 +1,3 @@
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -6,7 +5,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// A single pill in a two-option choice toggle (e.g. Day/Job), matching the
 /// Figma "Choice Chips, Options=2" component (nodes `65814:173087` /
 /// `65814:173092`) exactly: light-blue fill + teal border/text when
-/// selected, white fill + grey border/dark text otherwise.
+/// selected, page background fill (white in the light theme, dark grey in the
+/// dark one) + grey border/dark text otherwise.
 ///
 /// [CoreChip]'s theme resolver can't produce this: its selected background
 /// is always `colors.pageBackground` (see `core_chip_theme.dart`), so this
@@ -111,7 +111,7 @@ class _ChoiceChipToggleState extends State<ChoiceChipToggle> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? colorTheme.backgroundBlueLight
-                        : sheetSurface(context),
+                        : colorTheme.pageBackground,
                     border: Border.all(
                       color: isSelected
                           ? colorTheme.textLink

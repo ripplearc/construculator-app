@@ -26,6 +26,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import '../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../utils/fake_your_rates_database.dart';
 import '../../../utils/start_test_session.dart';
+import '../helpers/sheet_fill_tests.dart';
 
 void main() {
   late FakeSupabaseWrapper fakeSupabase;
@@ -87,10 +88,11 @@ void main() {
     String initialQuery = '',
     EquipmentPricingMethod method = EquipmentPricingMethod.day,
     List<EquipmentPricingMethod>? switchedTo,
+    ThemeData? theme,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: CoreTheme.light(),
+        theme: theme ?? CoreTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -121,6 +123,11 @@ void main() {
     await tester.tap(find.byKey(const Key('open_sheet')));
     await tester.pumpAndSettle();
   }
+
+  testSheetFillInEachTheme(
+    'the equipment look-up sheet',
+    (tester, theme) => openSheet(tester, [], theme: theme),
+  );
 
   group('YourRatesLookupSheet – with no signal', () {
     testWidgets('shows the saved prices, not the no-saved-rates text', (

@@ -1,8 +1,8 @@
 import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,7 +34,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => Scaffold(
-            backgroundColor: sheetSurface(context),
+            backgroundColor: context.colorTheme.pageBackground,
             body: CostSectionsList(
               costs: costs.withUnfinishedLine(unfinishedLine),
               highlightedItemId: highlightedItemId,

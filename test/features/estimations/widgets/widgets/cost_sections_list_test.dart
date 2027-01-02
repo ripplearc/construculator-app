@@ -268,7 +268,7 @@ void main() {
       tester.element(find.byKey(const Key('cost_line_frame_m2'))),
     );
     expect(fillOf('m2'), colors.backgroundBlueLight);
-    expect(fillOf('m1'), colors.buttonInverse);
+    expect(fillOf('m1'), colors.pageBackground);
   });
 
   group('scrolling to the line just added', () {

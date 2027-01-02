@@ -4,7 +4,6 @@ import 'package:construculator/features/estimation/domain/entities/cost_item_ent
 import 'package:construculator/features/estimation/domain/entities/material_unit_list.dart';
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/features/estimation/presentation/widgets/select_unit_sheet.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
@@ -130,7 +129,6 @@ class UnitPill extends StatelessWidget {
     if (!isEnabled) return;
     final picked = await CoreQuickSheet.show<Unit>(
       context: context,
-      backgroundColor: sheetSurface(context),
       child: SelectUnitSheet(groups: imperialMaterialUnits, selected: unit),
     );
     if (picked != null) onUnitSelected(picked);

@@ -19,7 +19,6 @@ import 'package:construculator/features/estimation/presentation/widgets/cost_lin
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
 import 'package:construculator/features/estimation/presentation/widgets/guarded_quick_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_header.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unfinished_cost_line_row.dart';
 import 'package:construculator/features/estimation/presentation/widgets/your_rates_recents_sheet.dart';
 import 'package:construculator/features/project/project_module.dart';
@@ -318,7 +317,7 @@ void main() {
       );
       expect(
         appBar.backgroundColor,
-        sheetSurface(tester.element(find.byType(CoreAppBar))),
+        CoreTheme.light().coreColors.pageBackground,
       );
     });
 
@@ -1070,13 +1069,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('New equipment cost'), findsOneWidget);
-        final surface = sheetSurface(tester.element(find.byType(BottomSheet)));
-        expect(
-          tester
-              .widget<GuardedQuickSheet>(find.byType(GuardedQuickSheet))
-              .backgroundColor,
-          surface,
-        );
         expect(find.byKey(const Key('how_to_calculate_label')), findsNothing);
         expect(find.byKey(const Key('from_cost_file_pill')), findsNothing);
       },

@@ -1,12 +1,12 @@
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// The rounded frame around one cost line on the estimate screen. The line
 /// added last takes a blue border and a blue fill; every other line has a grey
-/// border and a white fill. Every card has the library's small card shadow. The
-/// highlight changes only the colours: it adds no shadow of its own, has no
+/// border and the page background fill, which is white in the light theme and
+/// dark grey in the dark one. Every card has the library's small card shadow.
+/// The highlight changes only the colours: it adds no shadow of its own, has no
 /// animation, and does not change the corners or padding.
 ///
 /// A line that is not a cost yet, such as an unfinished line, takes a dashed
@@ -55,7 +55,7 @@ class CostLineCardFrame extends StatelessWidget {
       decoration: BoxDecoration(
         color: isHighlighted
             ? colorTheme.backgroundBlueLight
-            : sheetSurface(context),
+            : colorTheme.pageBackground,
         borderRadius: BorderRadius.circular(_cornerRadius),
         boxShadow: CoreShadows.small,
         border: isDashed

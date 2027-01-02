@@ -1,5 +1,4 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -27,7 +26,6 @@ class AddCostCategorySheet extends StatelessWidget {
   static Future<CostItemType?> show(BuildContext context) =>
       CoreQuickSheet.show<CostItemType>(
         context: context,
-        backgroundColor: sheetSurface(context),
         useSafeArea: true,
         child: const AddCostCategorySheet(),
       );
@@ -123,56 +121,61 @@ class AddCostCategorySheet extends StatelessWidget {
       excludeSemantics: true,
       label: '$title. $subtitle',
       onTap: () => Navigator.of(context).pop(type),
-      child: InkWell(
-        key: rowKey(type),
-        onTap: () => Navigator.of(context).pop(type),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: _rowHorizontalPadding,
-            vertical: _rowVerticalPadding,
-          ),
-          child: Row(
-            spacing: CoreSpacing.space3,
-            children: [
-              Container(
-                width: _iconTileSize,
-                height: _iconTileSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colorTheme.backgroundGrayLight,
-                  borderRadius: BorderRadius.circular(_iconTileRadius),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: rowKey(type),
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: colorTheme.backgroundGrayMid,
+          onTap: () => Navigator.of(context).pop(type),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: _rowHorizontalPadding,
+              vertical: _rowVerticalPadding,
+            ),
+            child: Row(
+              spacing: CoreSpacing.space3,
+              children: [
+                Container(
+                  width: _iconTileSize,
+                  height: _iconTileSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colorTheme.backgroundGrayLight,
+                    borderRadius: BorderRadius.circular(_iconTileRadius),
+                  ),
+                  child: CoreIconWidget(
+                    icon: icon,
+                    size: CoreIconSize.size20,
+                    color: colorTheme.iconDark,
+                  ),
                 ),
-                child: CoreIconWidget(
-                  icon: icon,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: textTheme.bodyLargeRegular.copyWith(
+                          color: colorTheme.textHeadline,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: textTheme.bodySmallRegular.copyWith(
+                          color: colorTheme.textBody,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                CoreIconWidget(
+                  icon: CoreIcons.arrowRight,
                   size: CoreIconSize.size20,
-                  color: colorTheme.iconDark,
+                  color: colorTheme.iconGrayMid,
                 ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: textTheme.bodyLargeRegular.copyWith(
-                        color: colorTheme.textHeadline,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: textTheme.bodySmallRegular.copyWith(
-                        color: colorTheme.textBody,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              CoreIconWidget(
-                icon: CoreIcons.arrowRight,
-                size: CoreIconSize.size20,
-                color: colorTheme.iconGrayMid,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

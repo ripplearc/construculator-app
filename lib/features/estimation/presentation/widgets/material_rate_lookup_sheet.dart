@@ -5,7 +5,6 @@ import 'package:construculator/features/estimation/presentation/helpers/unit_dis
 import 'package:construculator/features/estimation/presentation/helpers/your_rate_recency_label.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_header.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_search_field.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
@@ -60,7 +59,6 @@ class MaterialRateLookupSheet extends StatefulWidget {
   }) {
     return CoreQuickSheet.show<MaterialLookupPick>(
       context: context,
-      backgroundColor: sheetSurface(context),
       isFixedHeight: true,
       fixedHeightRatio: _storyboardHeightRatio,
       useSafeArea: true,

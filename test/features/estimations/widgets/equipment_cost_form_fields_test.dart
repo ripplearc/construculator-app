@@ -10,7 +10,6 @@ import 'package:construculator/features/estimation/presentation/bloc/your_rates_
 import 'package:construculator/features/estimation/presentation/widgets/choice_chip_toggle.dart';
 import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/equipment_cost_form_fields.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
@@ -436,7 +435,7 @@ void main() {
           final label = find.descendant(of: chip, matching: find.byType(Text));
           final fill = chipName == 'Day'
               ? theme.coreColors.backgroundBlueLight
-              : sheetSurface(tester.element(label));
+              : theme.coreColors.pageBackground;
           final border = chipName == 'Day'
               ? theme.coreColors.textLink
               : theme.coreColors.lineMid;
